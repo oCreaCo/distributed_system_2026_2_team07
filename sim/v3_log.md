@@ -591,3 +591,131 @@ Caches regenerated with `taskset -c 9-11` (`reference.py` 16 min, `baselines.py`
   `git add -f`). `r2_rank.placements()` now reads the v3 placements from `output/sim_v3/` (the regenerated caches in
   `adrs/dtfm_placement/` are v3.1), so `r3_bigN.py` / `r4_rank*.py` still see the same 218 placements (re-run: identical).
 - Timing repeated under a loaded machine (load ~8-10): v2 0.240, v3 0.320, v3.1 0.296 ms per N64 call (v3.1 = 1.2x v2).
+
+# Round 5 (2026-12-05 07:20-): residual cases, smoothness, A100 plan for v3.1 (model unchanged)
+
+Scripts (`sim/scratch/`): `r5_steps.py` (phase times from absolute per-rank timing -> `r5_phases.json`), `r5_fb.py`,
+`r5_resid.py`, `r5_decomp.py`, `r5_pp8P.py`, `r5_stagger.py`, `r5_Pres.py` (diagnosis), `r5_cand.py` (LOTO + strict +
+start band for candidates, same procedure as r4_cand / compare_versions), `r5_forms.py` (kappa candidate), `r5_soft.py`
+(sharing-rule variants), `r5_rank.py` (big-N ranking vs the event model), `r5_smooth.py` / `r5_bsens.py` (smoothness),
+`r5_calib3_kc.py`, `r5_verify.py` (stepsim unchanged vs HEAD). Holdout not used. Default model and `sim/theta.json`
+unchanged.
+
+## Measurement definition (diagnosis D1)
+
+- DT-FM logs per rank and GA step: `forward pass k/G takes` (from the previous phase end to this rank's GPU-complete
+  forward), `backward pass` (includes the pipeline barrier after the forward), `optimizer step` (incl. the final barrier).
+  All ranks leave the iteration-start barrier together, so cumulative sums give absolute end times per rank.
+- `fit.py` (all versions) compares the model's `fwd` / `bwd` (= whole phase, stage 0 start -> last stage end) with rank 0's
+  logged fwd / bwd. Rank 0's fwd ends before the last stage's; its bwd includes the wait for the last stage's forward.
+  The model's phase split is therefore compared with a target that moves (M - 1)-independent fill from fwd into bwd.
+- The summary's per-rank means are also not phase times: the last rank's step-1 forward includes the wait for rank 0's
+  backward (the backward-end stagger, 0.3-3.5 s). The earlier "rank maximum" retarget (simulator.md 5) had this bias.
+- `r5_steps.py`: Tf_k = max over replica-0 ranks of the forward end - rank 0's forward start; Tb_k = rank 0's backward
+  end - that. rank-0 iteration = sum_k (Tf_k + Tb_k) + opt_0 exactly. Tf is now equal across steps in every tc run
+  (e.g. p8d1_T1_identity 4.404 / 4.404 s); in no-tc runs step 1's forward is 0.4-0.6 s longer than step 0's (not explained).
+
+## Residual cases (D2-D5)
+
+- **D2, PP8 decomposition** (in-sample, v3.1 refitted on the phase targets, `r5_decomp.py`; error in % of the measured
+  iteration = forward + backward + optimizer): p8d1_T1_identity +13.7 = +2.4 +8.6 +2.7; c2s323 PP8 +7.1..+9.6 =
+  +1.5..+4.6, +2.9..+4.6, +1.3..+3.1; p8d1_T1_rev +3.4 = -0.7 +1.8 +2.3. Mean over the 10 PP8 tc runs: +1.3 / +2.8 / +2.2.
+  So about one third of the PP8 over-prediction is the optimizer step and two thirds the pipeline phases.
+- **D3, PP8 optimizer step = CPU contention, and this is the c2s323 / PP8 direction effect.** With DP = 1 there is no
+  gradient sync, yet rank 0's optimizer step varies 0.63-2.78 s for the same parameter count. It is monotone in the
+  backward-end stagger (how much earlier the last stage finished its backward than rank 0; Spearman -0.945, n = 11,
+  `r5_stagger.py`): stagger 0.37 s (no tc) -> 2.78 s, 0.41 -> 2.33, 3.54 -> 0.63. Reading: the 8 pods' CPU-offload
+  optimizers (torch Adam on CPU) share one host; when the backward ends are spread out, rank 0's optimizer runs alone.
+  The direction pairs differ only here: c2s323 best / bestrev stagger 0.88 / 1.70 s, opt 2.07 / 0.91 s; their
+  pipeline phases are equal within 0.4% (Tf 15.48 / 15.48 s, Tb 16.21 / 16.15 s from absolute timing; iteration
+  65.44 / 64.17 s, the 1.27 s difference is the optimizer step 2.07 / 0.91 s plus the 2 x 0.06 s backward difference). The stagger depends on where the
+  binding stage sits (upstream stages finish about one period per stage earlier), not on the sum of hop values
+  (best / bestrev have the same sums). Not modelled: the effect is a property of the single-host testbed (the scored
+  N16-N64 settings have no corresponding testbed), and it would need per-stage end times. Shared with the event model,
+  which uses the same optimizer term.
+- **D4, PP8 periods.** Measured per-micro-batch periods (phase - v3.1 fill)/(M - 1) vs v3.1 (`r5_pp8P.py`): v3.1 is
+  higher in 15 of 20 PP8 phases (mean +4.7%, max +20.4% = p8d1_T1_identity backward 85.6 vs 71.1 ms). Measured backward
+  - forward period difference: mean 10.8 ms (median 8.6); v3.1 15.1 ms; the middle-stage compute difference is 19.3 ms.
+  So less of the compute appears in the period than the serialized cycle c_s + recv wait + send wait implies. The event
+  model has the same structure and fails the same way. Mechanism not identified (candidates: partial overlap of the
+  recv kernel of i+1 with compute i, i.e. weaker NCCL serialization than assumed; send-side FIFO). The existing tidy
+  traces would answer it directly (recv(i+1) start vs comp(i) end per micro-batch).
+- **D5, long-RTT hops (T2, homo d50 / d100).** T2_dplocal -10% = forward -4.7, backward -5.7, opt +0.4 (pipeline
+  under-predicted). Its forward is window-limited on the 67 ms / 1.15 Gbit hop: measured period about 138 ms vs
+  xw = A 2d / w = 119 ms; homo_d100 216 vs 178 ms. Equivalent per-connection buffer at these RTTs 3.7-3.9 MiB instead of
+  4.5. A RTT-dependent buffer is not identifiable from the data (the short-RTT PP8 runs want a larger one) and the event
+  model shares the error. Recorded only. Per-cycle grouping (`r5_Pres.py`) is too noisy to say more (sd 20-30%).
+
+## Candidates (#63-#65)
+
+Same LOTO / strict / band procedure as round 4 (`r5_cand.py`; band = optimizer start W 4 / 8 / 12, dp_bw_eff 0.7,
+beta 0.5). "residual" = LOTO errors of p8d1_T1_identity / p8d1_T1_rev / c2s323 PP8 mean / T2 MAPE.
+
+| # | candidate | LOTO MAPE (PP8, PP4, PP2) pairs rho regret | band pairs / rho | PP8-excluded | date split | residual | big N vs event: tau / top-1; tau vs v3.1 | verdict |
+|---|---|---|---|---|---|---|---|---|
+| ref | v3.1 (rank-0 targets) | 4.2 (6.7, 3.9, 3.9) 417 0.947 0.22/1.99 | 416-420 / 0.937-0.955 | 6.1 (+6.0) | 3.64 (5.8) 99/101 0.938 | +14.7 / +4.0 / +8.6 / 4.7 | 0.897 / 9/12 | |
+| 63a | v3.1, targets = rank maximum of the summary means (biased by the stagger) | 3.4 (6.2, 3.2, 2.7) 419 0.942 | 419-420 / 0.942-0.958 | 5.8 (+5.6) | 3.34 (5.6) 101/101 0.972 | +13.3 / +3.2 / +8.2 / 3.6 | | not used: biased target (lucky) |
+| 63 | v3.1, phase targets from absolute timing (`r5_steps.py`) | 3.8 (6.5, 3.5, 3.2) 420 0.951 0.22/1.99 | 419-420 / 0.942-0.955 | 6.0 (+5.9) | 3.48 (5.7) 100/101 0.956 | +14.2 / +3.7 / +8.4 / 4.2 | 0.899 / 9/12; 0.997 | better fit, ranking unchanged; not adopted now (see below) |
+| 63b | v3 with the same phase targets | 4.4 (6.7, 4.3, 2.9) 416 0.940 (v3 rank-0: 5.0, 418, 0.943) | | 14.9 (-14.9) (19.9) | 6.81 (13.6) 95/101 0.907 (8.05) | | | the fix helps every version |
+| 63c | 63 without the opt target | 3.7 (6.9, 3.5, 3.0) 415 0.948 | | 6.3 | 3.44, 101/101 | | | rejected (pairs -5) |
+| 64 | 63 + kappa: A > w middle cycle kappa c_s + recv wait + send wait + q (kappa fitted per fold; all-run fit 0.53) | 3.6 (4.4, 3.5, 3.2) 419 0.951 0.22/1.99 | 419-420 / 0.933-0.955 | 6.0 (+5.9) (kappa not identifiable without PP8) | 3.25 (4.4) 100/101 0.956 | -1.9 / -5.3 / +5.5 / 4.2 | 0.909 / 10/12; 0.981 | **ready, not adopted**: passes the stated checks, but kappa is a fitted correction without an identified mechanism, the strict PP8-excluded check cannot test it, and it departs from the event model. A100 discriminator: c3_p4_T1rnd0_ch1 v3.1 44.6 s vs kappa 39.1 s |
+| 64b | kappa fixed 0.5 / rank-0 targets (kappa 0.56) | 3.5 (3.8) 419 0.933 / 3.9 (4.1) 416 0.941 | | 3.7 (+1.0) / 6.1 | 3.20 / 3.40 | +0.8 / -3.8 / +4.7 / 4.2 | | kappa robust to the target choice |
+| 65a | sharing rule: never shared | 4.8 (6.6, 4.7, 4.3) 409 0.917 | | 6.3 | 5.01, 93/101 0.877 | | N8/N16 fresh tau 0.908, regret max 12.9% | rejected: sharing is supported by the data |
+| 65b | soft sharing, weight max(0, 1 - r/0.1) (r = relative (delay, bw) difference of in- and out-hop) | 4.2 417->416 0.937 | | 6.1 | 3.74, 99/101 | unchanged | 0.899; 0.997 | rejected: rho at the band edge and still 0.34% jumps > 6% |
+| 65c | soft sharing, eps 0.3 | 4.3 407 0.904 | | 6.1 | 3.84, 94/101 0.908 | | | rejected (smooth, but pairs -10) |
+
+Why #63 is not adopted although it is better on every number: it changes the fitted theta of every version (v2 / v3 /
+v3.1 reproducibility by `fit.py --init` and all quoted numbers), the ranking gain is inside the noise band (tau vs
+v3.1 0.997 on the 218 placements), and the residual cases do not move. Recommended for the next recalibration
+(with the calib3 data): switch `fit.py` breakdown targets to `r5_steps.phases()` for all versions at once.
+
+## Smoothness (goal 2, `r5_smooth.py`, `r5_bsens.py`)
+
+24,000 perturbations: seeds 1000-4999 (1000 topologies per N in 8 / 16 / 32 / 64), a random and a region-sorted
+placement each, 3 changes of one symmetric pod pair (pipeline hop 2/3, DP-chain pair 1/3), delay or bandwidth +-5%.
+A bandwidth-bound time can move by 5.26% for a 5% change, so > 6% is excess.
+
+| model | > 5% | > 6% | > 10% | p99 | max | > 6% by N (8 / 16 / 32 / 64) |
+|---|---|---|---|---|---|---|
+| v2 | 0 | 0 | 0 | 2.82% | 4.2% | 0 |
+| v3 | 0 | 0 | 0 | 2.84% | 6.1% | 0 / 0 / 0.02% / 0 |
+| v3.1 | 1.05% | 1.00% | 0.52% | 5.84% | 16.6% | 2.78 / 1.20 / 0 / 0% |
+| v3.1, sharing decided on the unperturbed matrices | 0 | 0 | 0 | 2.12% | 4.2% | 0 |
+| v3.1 soft 0.1 / 0.3 | 0.59 / 0 | 0.34 / 0 | 0 / 0 | 3.69 / 2.43% | 9.1 / 4.2% | |
+
+- Every v3.1 jump comes from the netem-class rule (a stage "shares" when its in- and out-hop have exactly equal
+  (delay, bw), as `k8s/test.py` builds one qdisc per distinct pair). With the classes frozen, v3.1 is as smooth as v2.
+- This is the testbed's behaviour, not a model artefact, and it is supported by the measured runs (#65a). An optimizer
+  cannot perturb link values; in the benchmark topologies equal values come from equal region pairs (rounded matrix
+  entries), so the rule acts on placements as a discrete property (stage between two hops of the same region pair).
+- Regime switch: S is fixed per N (`PARALLELISM`: N8 / N16 PP4, N32 / N64 PP8), so an optimizer cannot cross it.
+- Socket buffer b (fixed): +-5% moves predictions by 1.2-1.3% on average (max 4.2%, never > 6%). The cliff is at
+  b = 4.0 MiB for PP <= 4 (2b = A): crossing it (4.0 -> 3.99) changes N8 / N16 predictions by 14.7-15.3% on average,
+  max 47%; b = 4.5 sits 12.5% above it. The PP8 cliff (b = A = 8 MiB) is far.
+- Conclusion: keep v3.1 as is; no smooth variant matches it (#65).
+
+## A100 plan with v3.1 (goal 3)
+
+- `stepsim.RunSpec(..., p2p_channels=None)`: v3.1-only, prediction-only override of the NCCL p2p channels per peer
+  (None = rule c(S)). v2 / v3 / v3.1 predictions are bit-identical to HEAD over 338 specs (`r5_verify.py`).
+- `k8s/make_calib3_configs.py` now also writes `v3.1` (sim/theta.json) and `v3.1_mech` (with the run's channel count, or
+  sock_buf_mb 16 for the sysctl run, as `event_mech`) into `k8s/calib3/predictions.json`. Configs unchanged.
+
+| run | measured before | v3 | event | event_mech | v3.1 | v3.1_mech | kappa (#64) |
+|---|---|---|---|---|---|---|---|
+| c3_p8_T1rev | 37.8 | 35.4 | 39.8 | | 39.2 | | 36.4 |
+| c3_p8_T1rev_ch2 | | 35.4 | 39.8 | 27.6 | 39.2 | 26.9 | 26.9 |
+| c3_p4_T1rnd0_ch1 | | 27.3 | 29.8 | 44.9 | 29.5 | 44.6 | 39.1 |
+| c3_p8_T1rev_b16 | | 13.4 | 16.2 | | 15.5 | | 14.8 |
+| c3_p8_T1rev_bigbuf | | 35.4 | 39.8 | 23.9 | 39.2 | 23.2 | 23.2 |
+| c3_p4_T1rnd0 | 28.4 | 27.3 | 29.8 | | 29.5 | | 29.4 |
+| c3_p2d4_c2s305_chainA | | 62.1 | 63.4 | | 63.4 | | 62.4 |
+| c3_p2d4_c2s305_chainB | | 83.8 | 86.3 | | 86.1 | | 85.1 |
+| c3_p4d2_c2s305_best | 52.2 | 44.1 | 52.9 | | 53.0 | | 53.1 |
+| c3_p4d2_c2s305_bestrev | 50.6 | 43.5 | 51.4 | | 51.4 | | 51.4 |
+
+- v3.1_mech reproduces event_mech within 3% on all three mechanism runs: the two decisive channel runs test v3.1's
+  core assumption the same way as the event model's (v3: no change).
+- c3_p4_T1rnd0_ch1 separates the serialized cycle (v3.1 44.6 s) from the kappa reading (39.1 s).
+- Trace questions added for step 0 (existing tidy traces): recv(i+1) start vs comp(i) end (D4), per-rank opt_comp
+  duration vs the backward-end stagger and the pod's CPU count (D3).

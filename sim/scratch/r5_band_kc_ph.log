@@ -1,0 +1,5 @@
+kc free/ph W4.0 e0.9 b0.1    MAPE  3.6 (03  3.8, 15  3.2, PP8  4.4, PP4  3.5, PP2  3.2) pairs 420/438 rho 0.955 regret 0.22/1.99 {}
+kc free/ph W8.0 e0.9 b0.1    MAPE  3.6 (03  3.8, 15  3.2, PP8  4.4, PP4  3.5, PP2  3.2) pairs 419/438 rho 0.933 regret 0.23/1.99 {}
+kc free/ph W12.0 e0.9 b0.1   MAPE  3.6 (03  3.8, 15  3.2, PP8  4.4, PP4  3.5, PP2  3.2) pairs 419/438 rho 0.941 regret 0.23/1.99 {}
+kc free/ph W8.0 e0.7 b0.1    MAPE  3.6 (03  3.8, 15  3.2, PP8  4.4, PP4  3.5, PP2  3.2) pairs 420/438 rho 0.951 regret 0.22/1.99 {}
+kc free/ph W8.0 e0.9 b0.5    MAPE  3.6 (03  3.9, 15  3.2, PP8  4.4, PP4  3.6, PP2  3.0) pairs 419/438 rho 0.951 regret 0.22/1.99 {}

@@ -1,0 +1,13 @@
+p8d1_T1_identity         stagger  0.41 opt0  2.33  sum d 0.017  sum A/B 0.140
+p8d1_T1_rev              stagger  0.63 opt0  2.03  sum d 0.077  sum A/B 0.419
+p8d1_notc_identity       stagger  0.37 opt0  2.78  sum d 0.000  sum A/B 0.000
+p8_c2s305_best           stagger  1.49 opt0  0.80  sum d 0.186  sum A/B 0.444
+p8_c2s305_bestrev        stagger  1.02 opt0  1.30  sum d 0.186  sum A/B 0.444
+p8_c2s305_median         stagger  1.76 opt0  0.93  sum d 0.165  sum A/B 0.449
+p8_c2s305_worst          stagger  0.90 opt0  1.84  sum d 0.182  sum A/B 0.476
+p8_c2s323_best           stagger  0.88 opt0  2.07  sum d 0.103  sum A/B 0.365
+p8_c2s323_bestrev        stagger  1.70 opt0  0.91  sum d 0.103  sum A/B 0.365
+p8_c2s323_median         stagger  0.95 opt0  1.85  sum d 0.182  sum A/B 0.633
+p8_c2s323_worst          stagger  3.48 opt0  0.63  sum d 0.245  sum A/B 0.802
+Spearman(opt0, stagger) = -0.945 (n=11)
+stagger ~ -0.006 + 2.30 sum d + 2.27 sum A/B ; resid rms 0.565

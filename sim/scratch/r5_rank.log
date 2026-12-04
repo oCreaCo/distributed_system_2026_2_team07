@@ -1,0 +1,11 @@
+v3.1                               vs event: tau mean 0.897 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+v3.1 ph                            vs event: tau mean 0.899 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+kc free ph                         vs event: tau mean 0.909 min 0.593 top-1 10/12 regret mean 0.05 max 0.46  MAPE 3.0
+tau(v3.1 ph, v3.1) on the 218 set: mean 0.997 min 0.984
+tau(kc free ph, v3.1) on the 218 set: mean 0.981 min 0.926
+fresh2000_2009: v3.1                           tau mean 0.930 min 0.602 top-1 18/20 regret mean 0.10 max 1.37 MAPE 1.1
+fresh2000_2009: v3.1 ph                        tau mean 0.930 min 0.602 top-1 18/20 regret mean 0.10 max 1.37 MAPE 1.1
+fresh2000_2009: kc free ph                     tau mean 0.930 min 0.602 top-1 18/20 regret mean 0.10 max 1.37 MAPE 3.0
+fresh2000_2009_n8_16: v3.1                           tau mean 0.990 min 0.935 top-1 19/20 regret mean 0.05 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 ph                        tau mean 0.987 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: kc free ph                     tau mean 0.987 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.5

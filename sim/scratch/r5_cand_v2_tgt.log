@@ -1,0 +1,5 @@
+v2/tgt                       MAPE 10.4 (03  7.7, 15 14.3, PP8 26.0, PP4  8.8, PP2  9.5) pairs 392/438 rho 0.855 regret 1.19/6.66 {'s100/pp4dp2': np.float64(6.7), 'c2s305/pp4dp2': np.float64(3.2), 'c2s305/pp2dp4': np.float64(5.6)}
+   theta_all [0.0047, 0.0102, 0.016, 0.0163, 0.0, 0.1894, 13.5642, 0.0, 10.125, 0.9699]
+   strict PP8-excluded: MAPE 26.0 bias -24.2 | date split: MAPE 14.46 PP8 26.5 pairs 87/101 rho 0.817 regret 2.12/6.66
+   residual cases: {'p8d1_T1_identity': np.float64(8.8), 'p8d1_T1_rev': np.float64(-39.0), 'T2_dplocal': np.float64(8.0), 'T2_identity': np.float64(4.1)} c2s323 PP8 mean -18.6 T2 MAPE 7.3
+   1 s

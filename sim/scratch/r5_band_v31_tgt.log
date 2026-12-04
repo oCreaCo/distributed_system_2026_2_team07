@@ -1,0 +1,5 @@
+v3.1/tgt W4.0 e0.9 b0.1      MAPE  3.4 (03  3.5, 15  3.3, PP8  6.2, PP4  3.2, PP2  2.7) pairs 420/438 rho 0.951 regret 0.22/1.99 {}
+v3.1/tgt W8.0 e0.9 b0.1      MAPE  3.4 (03  3.5, 15  3.3, PP8  6.2, PP4  3.2, PP2  2.7) pairs 420/438 rho 0.955 regret 0.22/1.99 {}
+v3.1/tgt W12.0 e0.9 b0.1     MAPE  3.4 (03  3.5, 15  3.3, PP8  6.2, PP4  3.2, PP2  2.7) pairs 419/438 rho 0.942 regret 0.22/1.99 {}
+v3.1/tgt W8.0 e0.7 b0.1      MAPE  3.4 (03  3.5, 15  3.3, PP8  6.2, PP4  3.2, PP2  2.7) pairs 419/438 rho 0.951 regret 0.22/1.99 {}
+v3.1/tgt W8.0 e0.9 b0.5      MAPE  3.4 (03  3.6, 15  3.3, PP8  6.1, PP4  3.3, PP2  2.5) pairs 420/438 rho 0.958 regret 0.10/1.38 {}

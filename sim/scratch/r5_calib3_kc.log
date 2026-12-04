@@ -1,0 +1,11 @@
+kappa theta [0.0045, 0.0104, 0.0142, 0.0202, 0.0, 0.063, 13.5214, 0.0, 7.513, 0.9036, 4.5, 14.0, 0.5289]
+c3_p8_T1rev                v3.1   39.2  kappa   36.4
+c3_p8_T1rev_ch2            v3.1   39.2  kappa   36.4  | mech: v3.1   26.9  kappa   26.9
+c3_p4_T1rnd0_ch1           v3.1   29.5  kappa   29.4  | mech: v3.1   44.6  kappa   39.1
+c3_p8_T1rev_b16            v3.1   15.5  kappa   14.8
+c3_p8_T1rev_bigbuf         v3.1   39.2  kappa   36.4  | mech: v3.1   23.2  kappa   23.2
+c3_p4_T1rnd0               v3.1   29.5  kappa   29.4
+c3_p2d4_c2s305_chainA      v3.1   63.4  kappa   62.4
+c3_p2d4_c2s305_chainB      v3.1   86.1  kappa   85.1
+c3_p4d2_c2s305_best        v3.1   53.0  kappa   53.1
+c3_p4d2_c2s305_bestrev     v3.1   51.4  kappa   51.4

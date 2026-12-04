@@ -1,0 +1,5 @@
+v3.1/orig W4.0 e0.9 b0.1     MAPE  4.2 (03  4.5, 15  3.6, PP8  6.7, PP4  3.9, PP2  3.9) pairs 417/438 rho 0.947 regret 0.22/1.99 {}
+v3.1/orig W8.0 e0.9 b0.1     MAPE  4.2 (03  4.5, 15  3.6, PP8  6.7, PP4  3.9, PP2  3.9) pairs 416/438 rho 0.937 regret 0.22/1.99 {}
+v3.1/orig W12.0 e0.9 b0.1    MAPE  4.2 (03  4.5, 15  3.6, PP8  6.7, PP4  3.9, PP2  3.9) pairs 417/438 rho 0.947 regret 0.22/1.99 {}
+v3.1/orig W8.0 e0.7 b0.1     MAPE  4.2 (03  4.5, 15  3.6, PP8  6.7, PP4  3.9, PP2  3.9) pairs 416/438 rho 0.938 regret 0.22/1.99 {}
+v3.1/orig W8.0 e0.9 b0.5     MAPE  4.2 (03  4.6, 15  3.6, PP8  6.4, PP4  4.0, PP2  3.7) pairs 420/438 rho 0.955 regret 0.22/1.99 {}

@@ -68,10 +68,13 @@ LINK_SUM = False                   # v2 only: stage comm = max(upstream, downstr
 
 class RunSpec:
     def __init__(self, delay_ms, bw_gbps, rank_map, pp=4, dp=2, micro_batches=64, ga_steps=2,
-                 layers=6, offload=True):
+                 layers=6, offload=True, p2p_channels=None):
         n = len(rank_map)
         assert n == pp * dp
         self.pp, self.dp, self.M, self.G, self.layers, self.offload = pp, dp, micro_batches, ga_steps, layers, offload
+        # v3.1 only, for what-if predictions (e.g. NCCL_NCHANNELS_PER_NET_PEER runs): NCCL p2p channels per peer.
+        # None = the NCCL 2.20.5 rule assumed by v3.1 (2 for pp <= 4, else 1). v2 / v3 ignore it.
+        self.p2p_channels = p2p_channels
         self.delay = None if delay_ms is None else np.asarray(delay_ms, float)
         self.bw = None if bw_gbps is None else np.asarray(bw_gbps, float)
         # pod holding (stage, dp_idx)
@@ -148,7 +151,7 @@ def _pipe_v31(spec, fs, bs, lat_fixed_ms, sock_buf_mb, fill_k):
     """v3.1: forward / backward phase time (s, one gradient-accumulation step) of the slowest pipeline replica.
     Per replica and phase (stages in data-flow order; hop h = stage h -> h+1 with one-way delay d_h, rate B_h; c_s =
     per-micro-batch compute of stage s; A = activation bytes; w = c(S) * sock_buf = socket buffer per NCCL peer with
-    c(S) = 2 p2p channels for S <= 4, else 1; NF = NCCL read-ahead):
+    c(S) = 2 p2p channels for S <= 4, else 1, or spec.p2p_channels if set; NF = NCCL read-ahead):
       P = max of the cycle means below; T = (M - 1) P + sum_s c_s + fill_k * sum_h d_h.
       always:   c_s;  xw_h = A * max(1 / B_h, 2 d_h / w)                   (compute; rate / window limit of a hop)
       A > w:    first stage 2 d_0 + (A - w) / B_0;  last stage 2 d + (A - w - NF) / B
@@ -163,7 +166,7 @@ def _pipe_v31(spec, fs, bs, lat_fixed_ms, sock_buf_mb, fill_k):
     if S == 1:
         return M * fs[0], M * bs[0]
     A = float(ACT_BYTES)
-    w = (2 if S <= 4 else 1) * sock_buf_mb * (1 << 20)
+    w = (spec.p2p_channels or (2 if S <= 4 else 1)) * sock_buf_mb * (1 << 20)
     pods = np.array([[spec.pod[(s, d)] for s in range(S)] for d in range(spec.dp)])
     out = []
     for comp, order in ((fs, pods), (bs, pods[:, ::-1])):

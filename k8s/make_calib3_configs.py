@@ -9,6 +9,9 @@ Per run: an optional "env" dict (NCCL_* variables) and "sysctl" list, which k8s/
   event   sim/scratch/r3_iter.py event model (b4.5: 4.5 MiB socket buffers per TCP connection, p2p channels per peer
           from the NCCL 2.20.5 rule, TCP slow start / idle restart), with the run's channel count / buffers / batch
   star    v3 with the v2 star DP model (round 2 variant #28 theta), for the DP runs only
+  v3.1    sim/stepsim.py + sim/theta.json (current default, closed form distilled from the event model)
+  v3.1_mech  v3.1 with the run's channels per peer (RunSpec.p2p_channels) or socket buffer (sock_buf_mb 16 for the
+          sysctl run, as event_mech), prediction-only overrides; the default v3.1 path derives channels from S
 """
 import io
 import itertools
@@ -33,6 +36,8 @@ COMMON = json.load(open(os.path.join(ROOT, "k8s", "calib", "manifest.json")))["c
 TOPO = json.load(open(os.path.join(ROOT, "k8s", "calib", "manifest.json")))["topologies"]
 C2 = {r["tag"]: r for r in json.load(open(os.path.join(ROOT, "k8s", "calib2", "p2d4.json")))["runs"]}
 TH3 = list(json.load(open(os.path.join(ROOT, "sim", "theta_v3.json"))).values())
+TH31 = list(json.load(open(os.path.join(ROOT, "sim", "theta.json"))).values())
+assert len(TH31) == 13, "sim/theta.json is expected to be the v3.1 theta"
 MB = 1 << 20
 NCCL_DEBUG = {"NCCL_DEBUG": "INFO", "NCCL_DEBUG_SUBSYS": "INIT,GRAPH,P2P,NET,TUNING"}
 PP8 = ["--pipeline-group-size", "8", "--data-group-size", "1", "--num-layers", "3"]
@@ -137,9 +142,13 @@ def main():
             sp = spec_of(r)
             ch = int(r.get("env", {}).get("NCCL_NCHANNELS_PER_NET_PEER", 0)) or None
             buf = 16 if r.get("sysctl") else 4.5
-            p = {"v3": SS.predict(TH3, sp), "event": event_pred(sp), "star": STAR["pb"](TH_STAR, sp)["iter"]}
+            p = {"v3": SS.predict(TH3, sp), "event": event_pred(sp), "star": STAR["pb"](TH_STAR, sp)["iter"],
+                 "v3.1": SS.predict(TH31, sp)}
             if ch or r.get("sysctl"):
                 p["event_mech"] = event_pred(sp, chan=ch, buf=buf)     # event model with the run's channels / buffers
+                sp.p2p_channels = ch                                   # v3.1 with the same overrides
+                th = list(TH31); th[11] = buf
+                p["v3.1_mech"] = SS.predict(th, sp)
             preds[r["tag"]] = {k: round(v, 1) for k, v in p.items()}
             print(f"{batch:4s} {r['tag']:26s} " + "  ".join(f"{k} {v:6.1f}" for k, v in preds[r["tag"]].items()))
     json.dump(preds, open(os.path.join(OUT, "predictions.json"), "w"), indent=1)

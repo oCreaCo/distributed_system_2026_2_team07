@@ -1,0 +1,8 @@
+24000 perturbations, 27 s
+v2        all: >5%  0.00  >6%  0.00  >10%  0.00  p99  2.82  max    4.2 | class change (n=23322): >6%  0.00 max   4.2 | no class change: >6%  0.00 max   3.0 | >6% by N 8:0.00, 16:0.00, 32:0.00, 64:0.00
+v3        all: >5%  0.00  >6%  0.00  >10%  0.00  p99  2.84  max    6.1 | class change (n=23322): >6%  0.00 max   6.1 | no class change: >6%  0.00 max   3.4 | >6% by N 8:0.00, 16:0.00, 32:0.02, 64:0.00
+v3.1      all: >5%  1.05  >6%  1.00  >10%  0.52  p99  5.84  max   16.6 | class change (n=23322): >6%  1.02 max  16.6 | no class change: >6%  0.00 max   2.9 | >6% by N 8:2.78, 16:1.20, 32:0.00, 64:0.00
+v3.1 frozen all: >5%  0.00  >6%  0.00  >10%  0.00  p99  2.12  max    4.2 | class change (n=23322): >6%  0.00 max   4.2 | no class change: >6%  0.00 max   2.9 | >6% by N 8:0.00, 16:0.00, 32:0.00, 64:0.00
+v3.1 none all: >5%  0.00  >6%  0.00  >10%  0.00  p99  2.16  max    4.2 | class change (n=23322): >6%  0.00 max   4.2 | no class change: >6%  0.00 max   2.9 | >6% by N 8:0.00, 16:0.00, 32:0.00, 64:0.00
+v3.1 soft0.1 all: >5%  0.59  >6%  0.34  >10%  0.00  p99  3.69  max    9.1 | class change (n=23322): >6%  0.35 max   9.1 | no class change: >6%  0.00 max   5.4 | >6% by N 8:0.97, 16:0.38, 32:0.00, 64:0.00
+v3.1 soft0.3 all: >5%  0.00  >6%  0.00  >10%  0.00  p99  2.43  max    4.2 | class change (n=23322): >6%  0.00 max   4.2 | no class change: >6%  0.00 max   2.9 | >6% by N 8:0.00, 16:0.00, 32:0.00, 64:0.00

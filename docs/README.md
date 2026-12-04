@@ -2,7 +2,7 @@
 
 - [`handoff.md`](handoff.md): 이어받는 사람용. 현재 상태, 다음 단계, 주의사항, 레포 지도
 - [`overview.md`](overview.md): 목표별 상태와 주요 수치 요약 (항상 최신 상태로 유지)
-- [`simulator.md`](simulator.md): 시뮬레이터 v3 모델, 파라미터, 정확도, 알려진 오차
+- [`simulator.md`](simulator.md): 시뮬레이터 v3.1 모델, 파라미터, 정확도, 알려진 오차
 - [`milp-exact-optimum.md`](milp-exact-optimum.md): 시뮬레이터 목적함수의 정확한 최적값(MILP) 정식화, 결과, 한계
 - [`policies.md`](policies.md): adaevolve·EvoX·agent_cc 최고 프로그램의 점수, 구조, 한계
 - [`reproduce.md`](reproduce.md): 보정, 채점, 탐색, 분석, A100 실측 재현 절차
@@ -38,3 +38,4 @@
 | 2026-12-05 05:30 | [simulator-v3-round2](worklog/2026-12-05_0530_simulator-v3-round2.md) | v3 2차 (모델 변경 없음): reference·baselines 캐시를 v3로 재생성하고 재채점. agent_cc 1.269/1.304 → 1.172/1.200, EvoX 1.259/1.300 → 1.157/1.195, adaevolve 1.251/1.278 → 1.229/1.294 (v3에서는 adaevolve만 ga_sim 초과, 순위 역전). 큰 N 민감도: λ–S 형태는 순위에 거의 무관(τ ≥ 0.976), DP8 chain vs star와 포화 의존 hop 지연이 N64 결정을 10–20% 움직일 수 있음, v2와 v3는 N32·N64에서 τ 0.07. PP8·방향 효과 후보 20개 기각 (DP head start는 작지만 일관된 이득) |
 | 2026-12-05 06:00 | [simulator-v3-round3](worklog/2026-12-05_0600_simulator-v3-round3.md) | v3 3차 (모델 코드 변경 없음): DT-FM·NCCL 2.20.5·tc 설정에서 유도한 이벤트 모델(λ 없음, 자유 파라미터는 연결당 소켓 버퍼 하나). NCCL이 PP8에서 peer당 p2p channel(=TCP 연결)을 2→1로 줄여 hop당 버퍼가 activation보다 작아진다는 가설로 PP8 재현. LOTO 3.7% (v3 5.0), PP8 제외 보정→PP8 6.4% (v3 19.9), 날짜 분할 3.4% (v3 8.1), holdout 3.2% (v3 5.2). 1회 ~0.4–1.7 s라 cost_fn 불가 → 오프라인 기준 모델, 닫힌 식 근사는 v3(S/4 = 2/c(S), S∈{4,8}). A100 계획 `k8s/calib3/` (10 run + 기존 tidy trace 수집) |
 | 2026-12-05 06:25 | [simulator-v3-round4](worklog/2026-12-05_0625_simulator-v3-round4.md) | **시뮬레이터 v3.1 채택**: 큰 N에서 v3와 이벤트 모델이 다른 이유를 분해 (PP8은 NCCL 커널 직렬화로 stage 주기 = 계산 + 인접 hop의 recv·send round trip의 합. v3의 '모든 hop 지연 합'은 구조가 다름). 이벤트 모델의 cycle 평균을 닫힌 식으로 옮기고(파이프라인 적합 파라미터 없음, 소켓 버퍼 4.5 MiB·fill 14 고정, θ 13개, N64 0.154 ms) LOTO 4.2% (v3 5.0), 순서 쌍 417 (잡음 안), PP8 제외→PP8 6.1% (v3 19.9), 날짜 분할 3.6% (v3 8.1), 이벤트 모델 대비 큰 N τ 0.90 (v3 0.67), 새 topology τ 0.93/0.99. 캐시 재생성·재채점: agent_cc 1.191/1.188, EvoX 1.192/1.176, adaevolve 1.230/1.304 (순서 동일) |
+| 2026-12-05 07:40 | [simulator-v3-round5](worklog/2026-12-05_0740_simulator-v3-round5.md) | v3.1 5차 (모델 변경 없음): 보정 목표(rank 0 fwd/bwd)가 phase 시간과 다름을 확인, 절대 시각으로 phase를 다시 뽑으면 LOTO 4.2→3.8% (순위 불변, 미채택·다음 재보정 때 권장). c2s323·PP8 방향 효과는 파이프라인이 아니라 rank 0 optimizer의 CPU 경합(backward 종료 시차와 Spearman −0.945). PP8 주기에 계산이 덜 드러남(κ≈0.53 후보: T1_identity +14.7→−1.9%, 메커니즘 미확인으로 미채택). 링크 ±5% 변화 24,000회: v3.1만 1.0%가 6% 넘게 튐, 전부 netem 공유 규칙(testbed 규칙, 데이터가 지지) → 유지. `RunSpec.p2p_channels`(예측 전용)로 calib3 예측에 v3.1 열 추가: ch2 26.9 s, ch1 44.6 s (이벤트 27.6, 44.9) |
