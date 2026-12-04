@@ -170,3 +170,133 @@ Open after #26:
   Needs tidy_profiling traces + NCCL_DEBUG=INFO (channels per peer) for PP8 and PP4 on one topology.
 - DP chain verified on DP4 only (8 runs); DP8 (N64) is extrapolation. A PP1 x DP8 run on 8 GPUs would test it.
 - Pipeline direction effect in PP4 / PP8 (1-3%) not modelled.
+
+# Round 2 (2026-12-05 04:45-12:00): robustness, PP8 / direction follow-ups, scoring under v3
+
+Scripts: `sim/scratch/cands3.py` (v3-based candidate family + `strict()`: PP8-excluded fit -> PP8 runs, and 11-03-only fit ->
+11-15 runs), `r2_groups.py` (per group), `r2_noise.py` (start-point noise), `r2_folds.py` (per-fold theta),
+`r2_implied.py` (per-run implied lambda), `r2_variants.py` / `r2_reopt.py` / `r2_rank.py` (big-N sensitivity),
+`score_ver.py` + `r2_score_all.sh` (v2 vs v3 scoring). Holdout (17 runs) not used for any choice in this round.
+
+## Measurement noise of the LOTO ranking metrics (`r2_noise.py`)
+
+The same model refitted from hop_lat start 0.3-0.7 gives identical MAPE / regret but pairs 417-418 and Spearman
+0.934-0.943 (one near-tie pair flips; the v3 numbers 418 / 0.943 are the upper end). Differences of 1 pair / 0.01 rho
+between candidates are noise. Compare candidates over the same 5 starts.
+
+## Per-fold theta (v3 LOTO, `r2_folds.py`)
+
+Compute parameters identical across folds (stage-1 notc fit). Spread (max-min)/fit-on-all over the 12 folds: hop_lat 0.393-0.422
+(7%), tcp_window_mb 7.79-8.37 (7%), dp_bw_eff 0.891-0.912 (2%), beta 0.030-0.140 (97%, T5 fold low; beta only matters
+where DP and optimizer overlap), alpha and lat_fixed ~0 in every fold. Note: refitting stage 1 from theta_all moves
+opt_per_gparam 13.48 -> 13.71 (+1.7%): the notc fit is flat in that direction (start-point dependence, already known).
+
+## Implied lambda per run (`r2_implied.py`, v3 theta)
+
+PP4 median 0.48 (IQR 0.40-0.64), PP8 median 1.00 (IQR 0.89-1.06). Runs with a single long-latency hop and nearly no
+other slow hop (T4, T5_paper, s100/s102 dtfm, s101 adaevolve/evox, c2s323 PP4 median) have implied lambda 1.7-3.0, i.e. are
+under-predicted: part (~0.07-0.24) of the bottleneck's own latency is visible. Runs whose hops are all near-saturated
+(c2s305 PP4 best 0.93, s100 sim375 0.87, and the holdout N8_s1 agentcc slow replica ~0.9 from its fwd phase) have high lambda;
+hops with slack have ~0.4-0.5. Within PP8 lambda falls with the rest-latency sum (corr -0.67).
+
+## Candidates (LOTO from the v3 start, strict checks; v3 reference: 5.0 (PP8 8.4) | 417-418 | 0.934-0.943 | 0.22/1.99 |
+PP8-excluded 19.9% (bias -19.9) | date split 8.05% (PP8 17.1) 96/101 0.924 0.40/1.99)
+
+| # | candidate | extra | LOTO MAPE (PP8) | pairs | rho | regret | PP8-excl | date split MAPE (PP8) pairs rho regret | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 29 | + mu * l_b (bottleneck latency, x S/4 or not) | 1 | 5.0 (8.4) | 418 | 0.943 | 0.22/1.99 | 19.9 | same | mu -> 0 again |
+| 30 | lam ~ (S-1)/3 (hop count) | 0 | **4.9 (6.5)** | 417-418 | 0.934-0.943 | 0.22/1.99 | 16.5 | 7.6 (13.8) 95 0.907 0.40/1.99 | small MAPE gain, ranking equal; not adopted |
+| 31 | lam ~ (S/4)^2 | 0 | 5.3 (6.0) | 414 | 0.914 | 0.22/1.99 | **5.9 (bias +0.9)** | 7.1 (6.8) 95 0.912 | extrapolates PP8 but loses s102 pairs (14 -> 11); the exponent is chosen knowing PP8, so the PP8-excluded number is not out of sample |
+| 32 | lam constant (= #23) | 0 | 6.3 (21.1) | 410 | 0.928 | 0.22/1.99 | 30.3 | 10.5 (30.9) | rejected (as round 1) |
+| 33 | + c0 per non-bottleneck hop | 1 | 4.9 (8.3) | 418 | 0.943 | 0.22/1.99 | 18.2 | 7.2 (14.5) | c0 -> 0 |
+| 34 | upstream / downstream of bottleneck: lam, r*lam | 1 | 5.0 (6.6) | 414 | 0.914 | 0.30/3.18 | 8.4 | 8.7 (19.5) 94 0.811 | r = 3.0; worse ranking |
+| 35 | only hops upstream of the bottleneck | 0 | 5.2 (5.9) | 415 | 0.926 | 0.14/1.99 | 21.2 | 8.3 93 0.828 regret max 14.1 | rejected |
+| 36 | only hops downstream | 0 | 5.2 (6.4) | 410 | 0.885 | 1.17/14.1 | 7.1 | 7.5 (12.1) 95 0.921 | rejected: c2s305 PP8 top-1 14% |
+| 37 | absolute position weights (h+1)/2 fwd, (S-1-h)/2 bwd | 0 | 5.2 (10.2) | 415 | 0.929 | 0.22/1.99 | 16.6 | 8.4 (18.1) | no gain |
+| 38 | #37 reversed | 0 | 5.3 (10.7) | 417 | 0.939 | | 20.6 | 8.2 | no gain |
+| 39 | #37 squared | 0 | 5.7 (7.9) | 414 | 0.926 | 0.10/1.38 | 17.9 (bias +) | 8.0 (11.2) | no gain |
+| 40 | other hops weighted by load min(1, x_h/x_b) | 0 | 5.5 (10.5) | 416 | 0.941 | 0.22/1.99 | 12.7 | 8.8 (20.0) 96 0.878 regret max 14.1 | hop_lat stable without PP8 (0.43 vs 0.48) but worse MAPE |
+| 41 | load weights squared | 0 | 6.0 (13.8) | 417 | 0.934 | 0.23/1.99 | 8.7 (bias +3.3) | **7.6 (11.6) 98/101 0.948 0.40/1.99** | best date split, worst LOTO MAPE; not adopted |
+| 42 | plain lam + load-weighted lam2 | 1 | = #40 | | | | | | plain lam -> 0 (data prefer load weighting) |
+| 43 | #40 / #41 without S scaling | 0 | 7.2 / 7.5 (21.7 / 22.0) | 408 / 403 | | | 28.1 / 26.1 | | load weighting does not replace the S scaling |
+| 44 | DP chain + 4 MB chunk fill per chain link | 0 | 5.0 (8.3) | 418 | 0.943 | 0.22/1.99 | 19.9 | 8.07 | no effect at DP <= 4 |
+| 45 | star DP with S scaling (= #28) | 0 | 5.3 (8.4) | 415 | 0.902 | 0.58/5.65 | 20.2 | 9.1 93 0.851 | rejected (as round 1) |
+| 46 | **DP head start**: T_dp = max_s (DP_s - s * P_bwd) | 0 | 5.1 (8.3) | 417-418 | **0.938-0.947** | **0.13/1.99** | 19.8 | 8.2 (17.1) 96 **0.931 0.23/1.99** | consistent small gain (fixes c2s323 PP4 top-1 1.38% -> 0); see below |
+| 47 | #46 per stage: max_s [overlap(opt_s, DP_s, beta) - s * P_bwd] | 0 | 5.1 (8.3) | 418 | 0.947 | 0.13/1.99 | 19.8 | 8.2 96 0.931 0.23 | same as #46 |
+| 48 | #30 + #46 | 0 | 5.0 (6.4) | 417-418 | 0.939-0.948 | 0.13/1.99 | 16.4 | 7.7 (13.8) 95 0.919 0.23/1.99 | best LOTO overall but every delta is within ~1 noise band; not adopted |
+
+#46 mechanism: GPipe backward ends at stage S-1 first; stage s finishes s backward periods before stage 0, and DT-FM calls
+the DP reduce / optimizer right after its own backward (no barrier in between: `sgd_iter` barrier is after optimizer_step).
+So the DP sync of a later stage has a head start of s * P_bwd. Zero parameters, physically grounded, but only a few
+tenths of a second at PP4 and the measured PP4 direction effect is larger (below).
+
+## Direction effect (PP4 / PP8), from per-rank phases
+
+| pair | measured rev/best | v3 | rank-0 opt phase best / rev (measured) | v3 opt |
+|---|---|---|---|---|
+| p4d2 c2s305 | 0.969 | 0.987 | 16.41 / 14.65 | 14.64 / 14.09 |
+| p4d2 c2s323 | 0.986 | 1.000 | 13.29 / 12.83 | 13.65 / 13.65 |
+| p8 c2s305 | 1.001 | 1.000 | 0.80 / 1.30 | 2.89 |
+| p8 c2s323 | 0.980 | 1.000 | 2.07 / 0.91 | 2.89 |
+
+The PP4 x DP2 difference sits in the optimizer phase (fwd / bwd per GA step agree within 0.1-0.3 s), i.e. in the DP sync: v3
+gets the c2s305 direction (the 0.72 Gbit DP link carries stage 1 in best, stage 2 in rev) but 1/3 of the size. PP8 x DP1
+has no DP; its 2% difference also shows up only in rank 0's "optimizer" phase, which for DP1 is CPU optimizer + the
+final barrier wait and is affected by host-side timing (the host returns from backward_stage before the GPU finishes),
+so it cannot be attributed. Not modelled.
+
+## Scoring under v3 (problem 4)
+
+v2 caches backed up to `adrs/dtfm_placement/output/sim_v2/` (reference.json, baselines.json identical to the main
+checkout's; theta.json = git dae7feb). `reference.py` (14 min) and `baselines.py` (7 min) rerun under v3 with
+`taskset -c 9-11`. paper_ga placements are unchanged (GA on the paper cost model); their v3 times are 4-21% lower than v2
+except N32_s1 (+0.1%), N32_s102 (+2.6%), N64_s102 (+7.2%). Random-best (2000 random placements) is much worse under v3
+at N32/N64 (114-134 s vs 58-88 s for paper_ga): the PP8 hop-latency term punishes pipelines that cross regions.
+ga_sim (GCMA with simulator calls) now beats paper_ga by 15-35% at N64.
+
+Scoring: `sim/scratch/score_ver.py` = evaluator code with the candidate in a 3-process pool (each topology still has its
+own 30 s alarm), v2 by swapping theta / caches in-process. v2 numbers reproduce policies.md (agent_cc 1.2690 / 1.3044 vs
+1.2694 / 1.3057, EvoX 1.2592 / 1.3004, adaevolve 1.2506 / 1.2781). Official CLI (`evaluator.py <prog> <split>`, 14
+processes on 3 cores) gives identical numbers for EvoX and adaevolve; agent_cc (wall-clock capped search) drops to
+1.137 train / 1.201 heldout under CPU contention, no timeouts in any run.
+
+| program | v2 train / heldout | v3 train / heldout | v3 vs ga_sim (train / heldout) | v3 N8 / N16 / N32 / N64 (train) |
+|---|---|---|---|---|
+| agent_cc | 1.269 / 1.304 | 1.172 / 1.200 | 0.962 / 0.958 | 1.257 / 1.097 / 1.094 / 1.250 |
+| EvoX | 1.259 / 1.300 | 1.157 / 1.195 | 0.949 / 0.953 | 1.257 / 1.131 / 1.044 / 1.207 |
+| adaevolve | 1.251 / 1.278 | **1.229 / 1.294** | **1.008 / 1.033** | 1.257 / 1.129 / 1.200 / 1.337 |
+
+The order flips: under v3 adaevolve is best and the only program above ga_sim; agent_cc and EvoX fall below the
+same-budget GA baseline (agent_cc's construction assumes v2's slowest-link + star-hub DP structure, per its docstring;
+EvoX's construction not inspected; their cost_fn refinement does
+not recover). N8 is the exhaustive optimum for all three.
+
+## Big-N sensitivity (problem 3; `r2_variants.py`, `r2_reopt.py`, `r2_rank.py`, `r2_rank_folds.py`)
+
+Variants (each refitted on all 120 runs, same procedure): S1, S2, const lam, star DP, load-weighted w2, DP chunk fill,
+DP head start, S1 + head start, and v2. Placement set per N32 / N64 topology (6 + 6, train + heldout): paper_ga,
+random-best and ga_sim (v2 and v3 searches), greedy, the three programs' placements (searched under v2 and v3), and
+agent_cc re-run with each variant as cost_fn: about 21 distinct placements per topology.
+
+| truth = | Kendall tau vs v3 (mean / min) | v3's best = variant's best | regret of v3's best under variant (mean / max) | agent_cc / EvoX / adaevolve N64 score |
+|---|---|---|---|---|
+| v3 | 1 | 12/12 | 0 | 1.127 / 1.117 / 1.318 |
+| v3 with the 12 LOTO fold thetas | 0.991 / 0.890 (144 cases) | 139/144 | 0.01 / 0.62% | adaevolve per-topology score within 3.4% |
+| S1 (lam ~ (S-1)/3) | 0.985 / 0.926 | 11/12 | 0.01 / 0.10% | 1.116 / 1.109 / 1.314 |
+| S2 (lam ~ (S/4)^2) | 0.976 / 0.895 | 9/12 | 1.33 / 7.73% | 1.096 / 1.090 / 1.284 |
+| const lam | 0.883 / 0.752 | 10/12 | 0.01 / 0.14% | 1.197 / 1.165 / 1.325 |
+| DP chunk fill 4 MB | 0.968 / 0.890 | 10/12 | 0.01 / 0.17% | 1.133 / 1.119 / 1.323 |
+| DP head start | 0.900 / 0.726 | 9/12 | 0.30 / 1.66% | 1.136 / 1.120 / 1.320 |
+| star DP | 0.845 / 0.639 | 6/12 | 1.77 / 12.0% | 1.056 / 1.076 / 1.164 |
+| load-weighted w2 | 0.766 / 0.269 | 5/12 | 4.59 / 20.5% | 0.958 / 0.971 / 1.212 |
+| v2 | 0.069 / -0.134 | 0/12 | 11.2 / 19.8% | 1.197 / 1.205 / 1.186 |
+
+- Within the v3 family the uncertain lambda-vs-S form (the PP8 question) barely changes rankings (tau >= 0.976, regret
+  <= 7.7% max, mostly 0). The DP model (chain vs star at DP8) and a saturation-dependent hop penalty are the two pieces
+  that can move N64 decisions by 10-20%. v2 and v3 disagree almost completely at N32 / N64 (tau 0.07).
+- w2 is contradicted by the PP8 data: LOTO bias c2s305 PP8 +14.0% vs c2s323 PP8 -19.2% (v3: -7.4 / -9.7%), so its large
+  sensitivity is the least credible of the list. The DP chain at DP8 is the most important unverified assumption.
+- Under every v3-family variant adaevolve > agent_cc > EvoX at N32 / N64; under v2 agent_cc ~ EvoX > adaevolve at N64.
+- agent_cc's own search is noisy at N64: re-searching with a slightly different cost_fn gives placements up to 12%
+  better or worse under the same model (`r2_reopt.py`, negative regrets), so per-topology regrets from a single search
+  are search noise + model difference; `r2_rank.py` therefore compares against the best of the whole placement set.

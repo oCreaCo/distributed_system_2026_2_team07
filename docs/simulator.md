@@ -1,6 +1,6 @@
 # 시뮬레이터 현재 상태 (v3)
 
-최종 갱신: 2026-12-05. 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
+최종 갱신: 2026-12-05 (round 2: 재채점·민감도, 모델 변경 없음). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
 변경 이력은 [v3 worklog](worklog/2026-12-05_0440_simulator-v3.md)(탐색 기록 전체는 `sim/v3_log.md`),
 [v2 worklog](worklog/2026-11-15_1500_simulator-v2.md), v1 분석은 [0941](worklog/2026-11-15_0941_calib2-analysis-and-optimization-status.md).
 
@@ -127,13 +127,20 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 | 외삽 | 보정은 N = 8뿐인데 N = 64(PP8×DP8)까지 채점한다 | DP chain은 DP8에서 v2 star와 크게 다를 수 있다. DP4(PP2) 8 run으로만 확인했다. hop 항은 PP8 3 topology로만 확인했다 |
 
 - 이 오차들은 N32·N64 채점(PP8)에 직접 영향을 준다. 실측 확인은 GPU 8장 제약 때문에 N8에서만 가능하다.
+- **큰 N 민감도** (round 2, N32·N64 topology 12개 × 배치 약 21개, 변형마다 120 run으로 재보정):
+  - λ–S 형태(S, S−1, S²)와 LOTO fold θ는 순위를 거의 바꾸지 않는다 (Kendall τ ≥ 0.976, v3 top-1 손해 최대 7.7%, 대부분 0).
+  - DP8에서 chain 대신 star면 τ 0.85, top-1 일치 6/12, 손해 최대 12%다.
+  - hop 지연을 부하로 가중하면 τ 0.77, 손해 최대 20%다 (PP8 데이터와 모순되는 변형).
+  - v2와 v3는 N32·N64에서 순위가 거의 무관하다 (τ 0.07).
+  - 따라서 N64 점수에서 가장 중요한 미검증 가정은 DP8 chain이다.
+- LOTO 순위 지표의 최적화 잡음: 시작값만 바꿔도 순서 쌍 417–418, Spearman 0.934–0.943이다. 1쌍 차이는 잡음이다.
 - 수치를 인용할 때는 LOTO 값을 쓴다. `fit.py`의 "fit on all"은 검증용 topology까지 보정에 넣은 값이다.
   `stepsim.fit()`과 `fit_two_stage` 안의 `residuals`는 쓰이지 않는 코드다.
 - `fit_two_stage`의 phase 잔차는 rank 0의 fwd/bwd를 쓴다. rank 0의 fwd는 파이프라인 전체를 반영하지 않는다(v2 worklog).
   파이프라인 전체(rank 최댓값)로 바꾸면 (S 비례 도입 전 후보 기준) PP8 MAPE 21 → 14.9%, 쌍 410이지만 11-03 MAPE가 5.3 → 7.1%로 나빠지고,
   v2도 함께 바뀌므로(쌍 387) 바꾸지 않았다.
-- 시도했지만 채택하지 않은 수정: v2 이전 것은 [1500 worklog](worklog/2026-11-15_1500_simulator-v2.md), v3 탐색 25개 후보는
-  `sim/v3_log.md`.
+- 시도했지만 채택하지 않은 수정: v2 이전 것은 [1500 worklog](worklog/2026-11-15_1500_simulator-v2.md), v3 탐색 후보 48개는
+  `sim/v3_log.md` (round 2의 #29–#48 포함: λ ∝ S−1·S², 위치·부하 가중, DP head start 등).
 
 ## 6. MILP와 탐색에 주는 영향
 
@@ -145,8 +152,17 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
     max 항을 epigraph 변수로 써야 한다. 다시 쓰지 않았다.
   - `adrs/dtfm_placement/exact_milp.py`는 θ의 앞 10개만 읽고 v2 식을 쓴다. v3 θ로 실행하면 자체 검증(시뮬레이터 예측과
     비교)이 맞지 않는다. v2 전용으로 봐야 한다.
-- `reference.json`·`baselines.json` 캐시(gitignore)는 현재 시뮬레이터로 만든다. v3로 바꾸면 다시 만들어야 하고,
-  모든 정책 점수가 바뀐다. 정책들은 v1(일부 v2) 목적함수에서 만들어졌다.
+- `reference.json`·`baselines.json` 캐시(gitignore)는 현재 시뮬레이터로 만든다. 12-05에 v3로 다시 만들었다
+  (v2 캐시 백업: `adrs/dtfm_placement/output/sim_v2/`). 정책들은 v1(일부 v2) 목적함수에서 만들어졌다.
+- **v3 재채점** ([round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)):
+
+  | 프로그램 | v2 train / held-out | v3 train / held-out | v3 vs_ga_sim |
+  |---|---|---|---|
+  | agent_cc | 1.269 / 1.304 | 1.172 / 1.200 | 0.962 / 0.958 |
+  | EvoX | 1.259 / 1.300 | 1.157 / 1.195 | 0.949 / 0.953 |
+  | adaevolve | 1.251 / 1.278 | **1.229 / 1.294** | **1.008 / 1.033** |
+
+  v3에서는 순위가 뒤집히고, ga_sim을 넘는 것은 adaevolve뿐이다.
 - `adrs/dtfm_placement/a100_score.py`의 "v2" 열은 현재 `sim/theta.json`을 읽으므로 이제 v3 값이다.
 - 계산 비용: `predict` 1회 v2 대비 1.3–1.5배 (같은 기계, N8 0.022 vs 0.015 ms, N64 PP8×DP8 0.16 vs 0.12 ms).
 
@@ -159,5 +175,5 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 | **v3 (12-05, 현재)** | `sim/stepsim.py`, `sim/theta.json` | 파이프라인 링크 시간에서 지연 제거 + 병목이 아닌 hop의 지연 합 항(`hop_lat`·S/4), DP를 NCCL ring chain으로. 같은 120 run으로 재보정 |
 
 - **모든 진화·에이전트 탐색(adaevolve, EvoX, CEGAS, agent_cc)은 v1에서 이뤄졌다.**
-- v2로 다시 채점한 값은 [policies.md](policies.md)에 있다. v3 재채점은 아직 하지 않았다.
+- v2로 다시 채점한 값은 [policies.md](policies.md)에, v3 재채점은 6절과 [round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)에 있다.
 - v1 환경을 다시 만드는 방법은 [reproduce.md](reproduce.md#3-v1-환경-진화-당시-재현)에 있다.

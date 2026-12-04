@@ -1,0 +1,38 @@
+== agent_cc train v3 05:08:38
+ "combined_score": 1.171915114328066,
+== agent_cc train v2 05:09:22
+ "combined_score": 1.2690352455513876,
+== agent_cc heldout v3 05:10:01
+ "combined_score": 1.2001974159793725,
+== agent_cc heldout v2 05:10:55
+ "combined_score": 1.3043913013011375,
+== evox train v3 05:11:39
+ "combined_score": 1.1567655428252346,
+== evox train v2 05:12:09
+ "combined_score": 1.2592159893979367,
+== evox heldout v3 05:12:46
+ "combined_score": 1.1945808580816923,
+== evox heldout v2 05:13:24
+ "combined_score": 1.3004456029158,
+== adaevolve train v3 05:13:49
+ "combined_score": 1.2286769540078752,
+== adaevolve train v2 05:13:54
+ "combined_score": 1.2506017688567752,
+== adaevolve heldout v3 05:13:57
+ "combined_score": 1.2943532241166764,
+== adaevolve heldout v2 05:14:00
+ "combined_score": 1.278136473296142,
+== CLI agent_cc train v3 05:14:04
+ "combined_score": 1.1372495586321534,
+== CLI agent_cc heldout v3 05:14:22
+ "combined_score": 1.2013328976897044,
+== CLI evox train v3 05:14:41
+ "combined_score": 1.1567655428252346,
+== CLI evox heldout v3 05:15:01
+ "combined_score": 1.1945808580816923,
+== CLI adaevolve train v3 05:15:21
+ "combined_score": 1.2286769540078752,
+== CLI adaevolve heldout v3 05:15:25
+ "combined_score": 1.2943532241166764,
+== reopt 05:15:29
+== done 05:25:19
