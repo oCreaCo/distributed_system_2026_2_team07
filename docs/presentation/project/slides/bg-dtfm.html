@@ -1,0 +1,29 @@
+<section id="bg-dtfm">
+<div class="head">
+<p class="eyebrow">배경 3</p>
+<h2>기존 방법 DT-FM: 통신 비용 모델 + 유전 알고리즘</h2>
+</div>
+<svg width="1664" height="260" viewBox="0 0 1664 260" aria-label="DT-FM의 흐름: topology가 통신 비용 모델로 들어가고, 유전 알고리즘이 그 비용을 줄이는 배치를 찾는다.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g fill="#FFFFFF" stroke="#14213D" stroke-width="3">
+<rect x="0" y="40" width="300" height="180" rx="18"/>
+<rect x="420" y="40" width="420" height="180" rx="18" stroke="#B4531A" stroke-width="5"/>
+<rect x="930" y="40" width="390" height="180" rx="18"/>
+<rect x="1420" y="40" width="244" height="180" rx="18"/>
+</g>
+<g stroke="#46516A" stroke-width="6"><line x1="305" y1="130" x2="400" y2="130"/><line x1="845" y1="130" x2="910" y2="130"/><line x1="1325" y1="130" x2="1400" y2="130"/></g>
+<g fill="#46516A"><polygon points="415,130 395,118 395,142"/><polygon points="925,130 905,118 905,142"/><polygon points="1415,130 1395,118 1395,142"/></g>
+<text x="150" y="143" font-size="40" font-weight="700" fill="#14213D" text-anchor="middle">topology</text>
+<text x="630" y="118" font-size="40" font-weight="700" fill="#14213D" text-anchor="middle">통신 비용 모델</text>
+<text x="630" y="174" font-size="32" fill="#46516A" text-anchor="middle">지연 + 크기 / 대역폭</text>
+<text x="1125" y="118" font-size="40" font-weight="700" fill="#14213D" text-anchor="middle">유전 알고리즘</text>
+<text x="1125" y="174" font-size="32" fill="#46516A" text-anchor="middle">비용을 줄이는 배치 탐색</text>
+<text x="1542" y="143" font-size="40" font-weight="700" fill="#14213D" text-anchor="middle">배치</text>
+</g>
+</svg>
+<div class="row" style="align-items:stretch">
+<div class="col" style="background:#ECEAE3;border-radius:18px;padding:36px"><h3>질문 1</h3><p>이 비용 모델이 <b>실제 학습 시간</b>을 맞출까?</p></div>
+<div class="col" style="background:#ECEAE3;border-radius:18px;padding:36px"><h3>질문 2</h3><p>같은 목표에서 <b>더 나은 탐색 알고리즘</b>이 있을까?</p></div>
+</div>
+<aside>DT-FM(NeurIPS 2022)은 통신 시간만 보는 간단한 비용 모델을 만들고, 유전 알고리즘으로 그 비용을 줄이는 배치를 찾습니다. 유전 알고리즘은 후보 배치를 섞고 좋은 것을 남기는 진화 탐색입니다. 우리는 두 가지를 물었습니다. 비용 모델이 실제를 맞추는가, 그리고 더 나은 탐색 알고리즘이 있는가.</aside>
+</section>

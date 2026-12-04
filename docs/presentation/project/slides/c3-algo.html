@@ -1,0 +1,30 @@
+<section id="c3-algo" class="alt">
+<div class="head">
+<p class="eyebrow">C3 · 찾은 알고리즘</p>
+<h2>DT-FM의 뼈대에 "가장 느린 링크 줄이기"를 입혔다</h2>
+</div>
+<svg width="1664" height="420" viewBox="0 0 1664 420" aria-label="AdaEvolve가 찾은 알고리즘의 네 단계: 링크 시간 표, replica 그룹 나누기, stage 순서 정하기, 후보 거르기와 시뮬레이터 확인.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g fill="#F7F6F2" stroke="#14213D" stroke-width="3">
+<rect x="0" y="40" width="370" height="340" rx="20"/><rect x="431" y="40" width="370" height="340" rx="20"/><rect x="862" y="40" width="370" height="340" rx="20"/><rect x="1294" y="40" width="370" height="340" rx="20" stroke="#B4531A" stroke-width="5"/>
+</g>
+<g stroke="#46516A" stroke-width="6"><line x1="375" y1="210" x2="412" y2="210"/><line x1="806" y1="210" x2="843" y2="210"/><line x1="1237" y1="210" x2="1275" y2="210"/></g>
+<g fill="#46516A"><polygon points="427,210 409,199 409,221"/><polygon points="858,210 840,199 840,221"/><polygon points="1290,210 1272,199 1272,221"/></g>
+<g font-size="56" font-weight="900" fill="#B4531A" text-anchor="middle"><text x="185" y="125">1</text><text x="616" y="125">2</text><text x="1047" y="125">3</text><text x="1479" y="125">4</text></g>
+<g font-size="36" font-weight="700" fill="#14213D" text-anchor="middle">
+<text x="185" y="200">링크 시간 표</text>
+<text x="616" y="200">replica 그룹</text><text x="616" y="245">나누기</text>
+<text x="1047" y="200">stage 순서</text><text x="1047" y="245">정하기</text>
+<text x="1479" y="200">빠르게 거르고</text><text x="1479" y="245">시뮬레이터로 확인</text>
+</g>
+<g font-size="28" fill="#46516A" text-anchor="middle">
+<text x="185" y="320">TCP window 반영</text>
+<text x="616" y="320">가까운 GPU끼리</text>
+<text x="1047" y="320">가장 느린 구간 최소</text>
+<text x="1479" y="320">예산 2,000번 안에서</text>
+</g>
+</g>
+</svg>
+<p style="font-size:34px">2·3단계는 DT-FM과 같은 뼈대, 기준만 "합"에서 <b>"가장 느린 링크"</b>로 바뀜</p>
+<aside>AdaEvolve가 만든 프로그램은 1,091줄입니다. 구조는 네 단계입니다. TCP window를 반영한 링크 시간 표를 만들고, GPU를 replica 그룹으로 나누고, 각 파이프라인의 stage 순서를 정한 뒤, 간단한 추정으로 후보를 걸러 시뮬레이터로 확인합니다. 2, 3단계는 DT-FM의 뼈대와 같습니다. 다른 점은 통신 시간의 합 대신 가장 느린 링크를 줄이도록 바뀌었다는 것으로, C2에서 본 시뮬레이터의 성질과 맞습니다. stage 순서는 작은 경우 정확한 동적 계획법, 큰 경우 근사 알고리즘으로 풉니다.</aside>
+</section>

@@ -1,13 +1,6 @@
-<section id="cover" class="dark" style="justify-content:space-between">
-<p class="eyebrow">분산시스템 2026-2 · team07 · 프로젝트 발표</p>
-<div class="head" style="gap:32px">
-<h1 style="width:1560px">이종 네트워크에서의 GPU 배치:<br>DT-FM 재현, 실측 보정 시뮬레이터, LLM 기반 알고리즘 탐색</h1>
-<p class="lead" style="width:1500px">A100 실측 → 시뮬레이터 보정 → AdaEvolve로 배치 알고리즘 진화 → 정확 최적값(MILP)과 비교 → A100 재검증</p>
-</div>
-<div class="row">
-<div class="kpi rise d1"><p class="num acc">1.16×</p><p>A100 실측, DT-FM 배치 대비 iteration 속도 (AdaEvolve 알고리즘, 처음 보는 N=8 topology 3개)</p></div>
-<div class="kpi rise d2"><p class="num">+4.4%</p><p>같은 시뮬레이터·같은 예산의 DT-FM 탐색(ga_sim) 대비 (train)</p></div>
-<div class="kpi rise d3"><p class="num">137</p><p>A100 학습 run (11-03 74 + 11-15 63)</p></div>
-</div>
-<aside>오늘 발표는 DT-FM의 GPU 배치 문제를 출발점으로, 실측으로 보정한 시뮬레이터를 만들고, 그 위에서 AdaEvolve(LLM 기반 프로그램 진화)로 더 나은 배치 알고리즘을 찾은 뒤, 시뮬레이터의 정확 최적값과 비교하고 다시 A100에서 확인한 과정입니다. 1.16배는 진화에 쓰지 않은 N=8 topology 3개에서 원 DT-FM 배치 대비 실측 속도입니다.</aside>
+<section id="cover" class="dark" style="justify-content:center">
+<p class="eyebrow">분산시스템 2026-2 · team07</p>
+<h1 style="width:1600px">지역이 흩어진 GPU에<br>학습을 어떻게 배치할까</h1>
+<p style="font-size:44px;width:1500px">DT-FM 재현 · 실측 보정 시뮬레이터 · LLM 기반 알고리즘 탐색</p>
+<aside>이종 네트워크에서 대규모 모델을 학습할 때 GPU 배치를 어떻게 정할지에 대한 프로젝트입니다. 먼저 배경을 짧게 설명하고, 전체 흐름을 보여 드린 뒤 네 가지 기여를 차례로 설명하겠습니다.</aside>
 </section>

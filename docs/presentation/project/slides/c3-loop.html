@@ -1,0 +1,43 @@
+<section id="c3-loop">
+<div class="head">
+<p class="eyebrow">C3 · 방법</p>
+<h2>LLM이 배치가 아니라 "배치를 찾는 프로그램"을 고친다</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="1000" height="600" viewBox="0 0 1000 600" aria-label="AdaEvolve의 반복 구조. LLM이 배치 알고리즘 프로그램을 고치고, 평가기가 topology 12개에서 시뮬레이터로 채점하고, AdaEvolve가 점수를 보고 다음에 고칠 프로그램과 방향을 고른다.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g fill="#FFFFFF" stroke="#14213D" stroke-width="3">
+<rect x="330" y="10" width="340" height="140" rx="20"/>
+<rect x="640" y="400" width="350" height="180" rx="20"/>
+<rect x="10" y="400" width="350" height="180" rx="20" stroke="#B4531A" stroke-width="5"/>
+</g>
+<text x="500" y="70" font-size="36" font-weight="700" fill="#14213D" text-anchor="middle">LLM</text>
+<text x="500" y="118" font-size="28" fill="#46516A" text-anchor="middle">DeepSeek v4.1 flash</text>
+<text x="815" y="460" font-size="34" font-weight="700" fill="#14213D" text-anchor="middle">평가기</text>
+<text x="815" y="506" font-size="28" fill="#46516A" text-anchor="middle">topology 12개에서 실행</text>
+<text x="815" y="546" font-size="28" fill="#46516A" text-anchor="middle">시뮬레이터로 채점</text>
+<text x="185" y="460" font-size="34" font-weight="700" fill="#B4531A" text-anchor="middle">AdaEvolve</text>
+<text x="185" y="506" font-size="28" fill="#46516A" text-anchor="middle">다음에 고칠 프로그램과</text>
+<text x="185" y="546" font-size="28" fill="#46516A" text-anchor="middle">방향을 고른다</text>
+<g stroke="#46516A" stroke-width="6" fill="none">
+<path d="M680 110 Q 830 160 815 380"/>
+<path d="M630 490 L 380 490"/>
+<path d="M185 390 Q 170 160 320 110"/>
+</g>
+<g fill="#46516A">
+<polygon points="815,395 803,372 827,372"/><polygon points="365,490 388,478 388,502"/><polygon points="330,106 306,98 314,122"/>
+</g>
+<text x="890" y="230" font-size="30" font-weight="700" fill="#14213D" text-anchor="middle">수정한</text>
+<text x="890" y="268" font-size="30" font-weight="700" fill="#14213D" text-anchor="middle">프로그램</text>
+<text x="505" y="470" font-size="30" font-weight="700" fill="#14213D" text-anchor="middle">점수</text>
+<text x="105" y="230" font-size="30" font-weight="700" fill="#14213D" text-anchor="middle">지시</text>
+</g>
+</svg>
+<div class="col">
+<p><b>프로그램</b><br>topology를 받아 배치를 돌려준다</p>
+<p><b>예산</b><br>topology당 시뮬레이터 2,000번, 30초</p>
+<p><b>점수</b><br>DT-FM 배치보다 몇 배 빠른가<br>(12개의 기하평균)</p>
+</div>
+</div>
+<aside>C3에서는 시뮬레이터를 채점기로 써서 배치 알고리즘 자체를 찾았습니다. LLM이 고치는 대상은 배치 하나가 아니라, topology를 받아 배치를 돌려주는 프로그램입니다. 프로그램은 topology당 시뮬레이터를 2,000번까지, 30초 안에만 쓸 수 있습니다. 점수는 원 DT-FM 배치보다 몇 배 빠른지를 12개 topology에서 기하평균한 값입니다. AdaEvolve는 SkyDiscover의 진화 탐색 방법으로, 여러 프로그램 집단을 두고 최근에 점수가 오른 집단에 기회를 더 주며, 정체되면 LLM에게 새로운 전략 방향을 제시합니다.</aside>
+</section>

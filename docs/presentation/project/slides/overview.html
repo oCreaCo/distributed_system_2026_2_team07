@@ -1,0 +1,32 @@
+<section id="overview" class="dark">
+<div class="head">
+<p class="eyebrow">전체 흐름</p>
+<h2>재현 → 시뮬레이터 → 탐색 → 검증</h2>
+</div>
+<svg width="1664" height="560" viewBox="0 0 1664 560" aria-label="네 단계 흐름. C1 A100에서 DT-FM 재현, C2 실측으로 보정한 시뮬레이터, C3 AdaEvolve로 배치 알고리즘 탐색, C4 정확 최적값과 비교하고 A100에서 재검증. C4의 실측 오차는 다시 C2 시뮬레이터 개선으로 돌아간다.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g fill="#1F2E52" stroke="#F0A868" stroke-width="3">
+<rect x="0" y="60" width="350" height="260" rx="20"/>
+<rect x="438" y="60" width="350" height="260" rx="20"/>
+<rect x="876" y="60" width="350" height="260" rx="20"/>
+<rect x="1314" y="60" width="350" height="260" rx="20"/>
+</g>
+<g stroke="#C9D2E3" stroke-width="6"><line x1="355" y1="190" x2="420" y2="190"/><line x1="793" y1="190" x2="858" y2="190"/><line x1="1231" y1="190" x2="1296" y2="190"/></g>
+<g fill="#C9D2E3"><polygon points="435,190 415,178 415,202"/><polygon points="873,190 853,178 853,202"/><polygon points="1311,190 1291,178 1291,202"/></g>
+<g font-size="40" font-weight="700" fill="#F0A868" text-anchor="middle">
+<text x="175" y="125">C1</text><text x="613" y="125">C2</text><text x="1051" y="125">C3</text><text x="1489" y="125">C4</text>
+</g>
+<g font-size="38" font-weight="700" fill="#F7F6F2" text-anchor="middle">
+<text x="175" y="200">A100에서</text><text x="175" y="250">DT-FM 재현</text>
+<text x="613" y="200">실측으로 맞춘</text><text x="613" y="250">시뮬레이터</text>
+<text x="1051" y="200">LLM으로 배치</text><text x="1051" y="250">알고리즘 탐색</text>
+<text x="1489" y="200">최적값 비교</text><text x="1489" y="250">A100 재검증</text>
+</g>
+<path d="M1489 330 L1489 440 L613 440 L613 340" fill="none" stroke="#F0A868" stroke-width="5" stroke-dasharray="14 10"/>
+<polygon points="613,325 601,348 625,348" fill="#F0A868"/>
+<text x="1051" y="500" font-size="32" fill="#C9D2E3" text-anchor="middle">실측 오차를 보고 시뮬레이터를 다시 고친다</text>
+</g>
+</svg>
+<p style="font-size:34px">질문 1의 답은 <b>C1</b>, 질문 2의 답은 <b>C3·C4</b>에서</p>
+<aside>전체 흐름입니다. 먼저 A100에서 DT-FM을 그대로 재현해 실측 데이터를 얻었습니다(C1). 그 데이터로 시뮬레이터를 만들고 보정했습니다(C2). 시뮬레이터는 배치 하나를 1초 안에 평가할 수 있어서, 그 위에서 LLM이 배치 알고리즘을 진화시키게 했습니다(C3). 마지막으로 찾은 알고리즘을 시뮬레이터의 정확한 최적값과 비교하고, A100에서 다시 쟀습니다(C4). 실측에서 나온 오차는 다시 시뮬레이터를 고치는 데 썼습니다.</aside>
+</section>

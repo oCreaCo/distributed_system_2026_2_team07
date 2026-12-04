@@ -1,0 +1,46 @@
+<section id="bg-parallel">
+<div class="head">
+<p class="eyebrow">배경 1</p>
+<h2>큰 모델은 GPU 여러 대에 나눠 학습한다</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="980" height="560" viewBox="0 0 980 560" aria-label="GPU 8개를 4개 stage와 2개 replica 격자로 배치한 그림. 같은 replica 안에서는 stage 사이로 activation이 흐르고, 같은 stage끼리는 replica 0으로 gradient를 모은다.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<text x="250" y="50" font-size="30" fill="#46516A" text-anchor="middle">stage 0</text>
+<text x="460" y="50" font-size="30" fill="#46516A" text-anchor="middle">stage 1</text>
+<text x="670" y="50" font-size="30" fill="#46516A" text-anchor="middle">stage 2</text>
+<text x="880" y="50" font-size="30" fill="#46516A" text-anchor="middle">stage 3</text>
+<text x="20" y="152" font-size="30" fill="#46516A">replica 0</text>
+<text x="20" y="402" font-size="30" fill="#46516A">replica 1</text>
+<g stroke="#2F5F98" stroke-width="5" stroke-dasharray="12 9">
+<line x1="250" y1="190" x2="250" y2="350"/><line x1="460" y1="190" x2="460" y2="350"/><line x1="670" y1="190" x2="670" y2="350"/><line x1="880" y1="190" x2="880" y2="350"/>
+</g>
+<g stroke="#B4531A" stroke-width="7">
+<line x1="315" y1="140" x2="385" y2="140"/><line x1="525" y1="140" x2="595" y2="140"/><line x1="735" y1="140" x2="805" y2="140"/>
+<line x1="315" y1="390" x2="385" y2="390"/><line x1="525" y1="390" x2="595" y2="390"/><line x1="735" y1="390" x2="805" y2="390"/>
+</g>
+<g fill="#B4531A">
+<polygon points="395,140 380,130 380,150"/><polygon points="605,140 590,130 590,150"/><polygon points="815,140 800,130 800,150"/>
+<polygon points="395,390 380,380 380,400"/><polygon points="605,390 590,380 590,400"/><polygon points="815,390 800,380 800,400"/>
+</g>
+<g fill="#FFFFFF" stroke="#14213D" stroke-width="3">
+<rect x="185" y="90" width="130" height="100" rx="14"/><rect x="395" y="90" width="130" height="100" rx="14"/><rect x="605" y="90" width="130" height="100" rx="14"/><rect x="815" y="90" width="130" height="100" rx="14"/>
+<rect x="185" y="340" width="130" height="100" rx="14"/><rect x="395" y="340" width="130" height="100" rx="14"/><rect x="605" y="340" width="130" height="100" rx="14"/><rect x="815" y="340" width="130" height="100" rx="14"/>
+</g>
+<g font-size="30" font-weight="700" fill="#14213D" text-anchor="middle">
+<text x="250" y="151">GPU</text><text x="460" y="151">GPU</text><text x="670" y="151">GPU</text><text x="880" y="151">GPU</text>
+<text x="250" y="401">GPU</text><text x="460" y="401">GPU</text><text x="670" y="401">GPU</text><text x="880" y="401">GPU</text>
+</g>
+<line x1="190" y1="510" x2="250" y2="510" stroke="#B4531A" stroke-width="7"/>
+<text x="265" y="520" font-size="30" fill="#14213D">activation (작고 자주)</text>
+<line x1="600" y1="510" x2="660" y2="510" stroke="#2F5F98" stroke-width="5" stroke-dasharray="12 9"/>
+<text x="675" y="520" font-size="30" fill="#14213D">gradient (크고 가끔)</text>
+</g>
+</svg>
+<div class="col">
+<p><b>파이프라인 병렬(PP)</b><br>모델을 층 묶음(<b>stage</b>)으로 잘라 차례로 넘긴다</p>
+<p><b>데이터 병렬(DP)</b><br>같은 파이프라인을 여러 벌(<b>replica</b>) 두고 gradient를 모은다</p>
+</div>
+</div>
+<aside>GPT-3 XL 같은 큰 모델은 한 GPU에 다 들어가지 않습니다. 그래서 모델을 층 묶음, 즉 stage로 잘라 파이프라인처럼 넘기고(PP), 같은 파이프라인을 여러 벌 두어 데이터를 나눠 처리합니다(DP). 파이프라인에서는 작은 activation이 매우 자주 오가고, DP에서는 수백 MB짜리 gradient를 iteration마다 replica 0으로 모읍니다.</aside>
+</section>

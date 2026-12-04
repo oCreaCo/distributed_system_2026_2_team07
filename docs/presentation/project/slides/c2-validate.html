@@ -1,0 +1,29 @@
+<section id="c2-validate" class="alt">
+<div class="head">
+<p class="eyebrow">C2 · 검증</p>
+<h2>처음 보는 네트워크에서도 시뮬레이터가 훨씬 정확하다</h2>
+</div>
+<p style="font-size:32px">검증 방법: topology 하나를 빼고 맞춘 모델로 그 topology의 실측을 예측</p>
+<div class="row" style="flex:1">
+<svg class="fig" width="1030" height="420" viewBox="0 0 1030 420" aria-label="topology별 시간 예측 오차 범위. DT-FM 비용 모델은 13.7에서 40 퍼센트, 우리 시뮬레이터는 3.2에서 14.6 퍼센트.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<text x="0" y="40" font-size="32" font-weight="700" fill="#14213D">시간 예측 오차 (topology별 범위, 74 run)</text>
+<g stroke="#CFCBC0" stroke-width="2">
+<line x1="300" y1="80" x2="300" y2="340"/><line x1="470" y1="80" x2="470" y2="340"/><line x1="640" y1="80" x2="640" y2="340"/><line x1="810" y1="80" x2="810" y2="340"/><line x1="980" y1="80" x2="980" y2="340"/>
+</g>
+<g font-size="28" fill="#46516A" text-anchor="middle">
+<text x="300" y="385">0%</text><text x="470" y="385">10%</text><text x="640" y="385">20%</text><text x="810" y="385">30%</text><text x="980" y="385">40%</text>
+</g>
+<text x="280" y="160" font-size="32" fill="#14213D" text-anchor="end">DT-FM 비용 모델</text>
+<rect x="533" y="122" width="447" height="56" rx="10" fill="#2F5F98"/>
+<text x="280" y="280" font-size="32" font-weight="700" fill="#14213D" text-anchor="end">우리 시뮬레이터</text>
+<rect x="354" y="242" width="194" height="56" rx="10" fill="#B4531A"/>
+</g>
+</svg>
+<div class="col">
+<div class="kpi"><p class="big">0 s</p><p>"가장 빠르다"고 고른 배치의 손해<br>(비용 모델은 최대 13 s)</p></div>
+<div class="kpi"><p class="big">89%</p><p>배치 두 개 중 빠른 쪽을 맞힌 비율<br>(데이터 120 run으로 늘린 v2)</p></div>
+</div>
+</div>
+<aside>검증은 보정에 쓰지 않은 topology로 했습니다. topology 하나를 빼고 나머지로 파라미터를 맞춘 뒤, 뺀 topology의 실측을 예측합니다. DT-FM 비용 모델은 topology에 따라 14에서 40% 틀렸고, 시뮬레이터는 3에서 15%였습니다. 더 중요한 것은 순위입니다. 시뮬레이터가 가장 빠르다고 고른 배치는 실제로도 가장 빨랐고, 비용 모델은 최대 13초 손해를 봤습니다. 이후 데이터를 120 run으로 늘리고 로그에서 찾은 파라미터 오류를 고친 v2에서는 배치 쌍 순서를 89% 맞힙니다.</aside>
+</section>

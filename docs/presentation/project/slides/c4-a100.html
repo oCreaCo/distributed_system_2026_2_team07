@@ -1,0 +1,28 @@
+<section id="c4-a100" class="dark">
+<div class="head">
+<p class="eyebrow">C4 · A100 재검증</p>
+<h2>실제 학습에서도 DT-FM보다 1.16배 빠르다</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="1050" height="560" viewBox="0 0 1050 560" aria-label="처음 보는 N=8 topology 3개에서 실측 iteration 시간. topology A는 DT-FM 77.8초, AdaEvolve 59.6초. B는 73.0초와 67.2초. C는 95.5초와 86.3초.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g stroke="#2E3D63" stroke-width="2"><line x1="80" y1="460" x2="1040" y2="460"/><line x1="80" y1="340" x2="1040" y2="340"/><line x1="80" y1="220" x2="1040" y2="220"/><line x1="80" y1="100" x2="1040" y2="100"/></g>
+<g font-size="26" fill="#9FB0CC" text-anchor="end"><text x="65" y="469">0</text><text x="65" y="349">30</text><text x="65" y="229">60</text><text x="65" y="109">90 s</text></g>
+<g fill="#7F8DAA"><rect x="130" y="149" width="110" height="311"/><rect x="450" y="168" width="110" height="292"/><rect x="770" y="78" width="110" height="382"/></g>
+<g fill="#F0A868"><rect x="250" y="222" width="110" height="238"/><rect x="570" y="191" width="110" height="269"/><rect x="890" y="115" width="110" height="345"/></g>
+<g font-size="28" font-weight="700" fill="#F7F6F2" text-anchor="middle" font-family="JetBrains Mono, Courier New, monospace">
+<text x="185" y="137">77.8</text><text x="305" y="210">59.6</text><text x="505" y="156">73.0</text><text x="625" y="179">67.2</text><text x="825" y="66">95.5</text><text x="945" y="103">86.3</text>
+</g>
+<g font-size="32" font-weight="700" fill="#F7F6F2" text-anchor="middle"><text x="245" y="505">topology A</text><text x="565" y="505">B</text><text x="885" y="505">C</text></g>
+<g font-size="30" fill="#F0A868" text-anchor="middle" font-family="JetBrains Mono, Courier New, monospace"><text x="245" y="548">1.31×</text><text x="565" y="548">1.09×</text><text x="885" y="548">1.11×</text></g>
+</g>
+</svg>
+<div class="col">
+<p style="font-size:32px"><span style="color:#7F8DAA">■</span> DT-FM 배치</p>
+<p style="font-size:32px"><span style="color:#F0A868">■</span> AdaEvolve 배치</p>
+<div class="kpi"><p class="big">1.16×</p><p>기하평균, 3개 모두 더 빠름</p></div>
+<p class="small">GPU 8장, 진화에 안 쓴 topology<br>iteration당 시간(초)</p>
+</div>
+</div>
+<aside>마지막으로 A100에서 다시 쟀습니다. GPU가 8장이라 N=8만 가능합니다. 진화에 쓰지 않은 topology 세 개 모두에서 AdaEvolve 알고리즘의 배치가 DT-FM 배치보다 빨랐고, 기하평균 1.16배입니다. 시뮬레이터는 이 이득을 1.20배로 조금 과장했고, 데이터를 늘린 v2 시뮬레이터는 1.17배로 실측에 더 가깝습니다. 다만 v2 보정에는 이 세 topology의 측정도 들어갔습니다.</aside>
+</section>

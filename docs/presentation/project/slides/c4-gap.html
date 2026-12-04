@@ -1,0 +1,27 @@
+<section id="c4-gap" class="alt">
+<div class="head">
+<p class="eyebrow">C4 · 최적값과 비교</p>
+<h2>처음 보는 topology에서도 AdaEvolve는 최적의 3.4% 안</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="1150" height="560" viewBox="0 0 1150 560" aria-label="처음 보는 topology에서 정확 최적값보다 얼마나 느린지 막대 그래프. N16, N32, N64, N128 순서로 DT-FM GA + 시뮬레이터 3.3, 6.4, 5.6, 9.4 퍼센트, EvoX 0.5, 1.7, 13.9, 3.0 퍼센트, AdaEvolve 0.0, 3.1, 3.4, 3.2 퍼센트.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g stroke="#CFCBC0" stroke-width="2"><line x1="90" y1="460" x2="1140" y2="460"/><line x1="90" y1="327" x2="1140" y2="327"/><line x1="90" y1="193" x2="1140" y2="193"/><line x1="90" y1="60" x2="1140" y2="60"/></g>
+<g font-size="26" fill="#46516A" text-anchor="end"><text x="75" y="469">0%</text><text x="75" y="336">5%</text><text x="75" y="202">10%</text><text x="75" y="69">15%</text></g>
+<g fill="#2F5F98"><rect x="130" y="372" width="60" height="88"/><rect x="390" y="289" width="60" height="171"/><rect x="650" y="311" width="60" height="149"/><rect x="910" y="209" width="60" height="251"/></g>
+<g fill="#9AA5BA"><rect x="195" y="447" width="60" height="13"/><rect x="455" y="415" width="60" height="45"/><rect x="715" y="89" width="60" height="371"/><rect x="975" y="380" width="60" height="80"/></g>
+<g fill="#B4531A"><rect x="260" y="458" width="60" height="2"/><rect x="520" y="377" width="60" height="83"/><rect x="780" y="369" width="60" height="91"/><rect x="1040" y="375" width="60" height="85"/></g>
+<g font-size="32" font-weight="700" fill="#14213D" text-anchor="middle"><text x="225" y="505">N16</text><text x="485" y="505">N32</text><text x="745" y="505">N64</text><text x="1005" y="505">N128</text></g>
+<text x="745" y="78" font-size="26" font-weight="700" fill="#46516A" text-anchor="middle">EvoX 13.9%</text>
+<text x="1005" y="548" font-size="24" fill="#46516A" text-anchor="middle">(탐색 중 안 본 크기)</text>
+</g>
+</svg>
+<div class="col">
+<p style="font-size:32px"><span style="color:#2F5F98;font-weight:700">■</span> DT-FM GA + 시뮬레이터</p>
+<p style="font-size:32px"><span style="color:#9AA5BA;font-weight:700">■</span> EvoX</p>
+<p style="font-size:32px"><span style="color:#B4531A;font-weight:700">■</span> <b>AdaEvolve</b></p>
+<p class="small">최적보다 몇 % 느린가 (낮을수록 좋음)<br>원 DT-FM은 12–43%</p>
+</div>
+</div>
+<aside>진화 중에 쓰지 않은 새 topology 20개에서, 각 방법의 배치가 정확한 최적보다 몇 퍼센트 느린지 비교했습니다. 원 DT-FM은 12에서 43% 느리고, 같은 시뮬레이터를 쓴 DT-FM GA도 3에서 9% 느립니다. AdaEvolve 알고리즘은 모든 크기에서 3.4% 안이고, 탐색 중 한 번도 본 적 없는 N=128에서도 그렇습니다. EvoX는 N=64에서 14%로 크게 벌어지는데, 학습용 topology 12개에 맞춰진 흔적입니다. 그래서 주 방법으로 AdaEvolve를 택했습니다. 값은 진화 당시의 시뮬레이터 기준입니다.</aside>
+</section>

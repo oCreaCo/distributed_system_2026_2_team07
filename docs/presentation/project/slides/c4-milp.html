@@ -1,0 +1,29 @@
+<section id="c4-milp">
+<div class="head">
+<p class="eyebrow">C4 · 정확한 최적값</p>
+<h2>"두 가장 느린 링크" 덕분에 최적 배치를 정확히 구할 수 있다</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="900" height="580" viewBox="0 0 900 580" aria-label="가로축 C, 세로축 D 평면. 계단 모양 경계 위쪽은 그런 배치가 존재하는 영역, 아래쪽은 존재하지 않는 영역. 경계의 모서리 중 시간이 가장 작은 점이 최적.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<path d="M150 40 L150 170 L300 170 L300 270 L480 270 L480 380 L700 380 L700 470 L860 470 L860 40 Z" fill="#F3E3D6"/>
+<path d="M150 40 L150 170 L300 170 L300 270 L480 270 L480 380 L700 380 L700 470 L860 470" fill="none" stroke="#B4531A" stroke-width="6"/>
+<line x1="110" y1="500" x2="870" y2="500" stroke="#14213D" stroke-width="4"/>
+<line x1="110" y1="500" x2="110" y2="30" stroke="#14213D" stroke-width="4"/>
+<text x="490" y="550" font-size="32" fill="#14213D" text-anchor="middle">C (파이프라인 병목) 허용치 →</text>
+<text x="55" y="265" font-size="32" fill="#14213D" text-anchor="middle" transform="rotate(-90 55 265)">D (gradient 병목) 허용치 →</text>
+<text x="640" y="150" font-size="34" font-weight="700" fill="#B4531A" text-anchor="middle">이런 배치가 있다</text>
+<text x="290" y="430" font-size="34" font-weight="700" fill="#46516A" text-anchor="middle">없다</text>
+<g fill="#14213D"><circle cx="150" cy="170" r="10"/><circle cx="300" cy="270" r="10"/><circle cx="700" cy="470" r="10"/></g>
+<circle cx="480" cy="380" r="18" fill="#2F5F98"/>
+<text x="500" y="355" font-size="30" font-weight="700" fill="#2F5F98">최적</text>
+</g>
+</svg>
+<div class="col">
+<p><b>판정</b><br>"C·D 허용치를 넘지 않는 배치가 있나?"를 정수계획(MILP)으로 정확히 푼다</p>
+<p><b>탐색</b><br>계단의 모서리만 확인 → 시간이 가장 작은 점</p>
+<p><b>축소</b><br>GPU 대신 지역 단위로 묶어 N=128까지</p>
+</div>
+</div>
+<aside>C2에서 iteration 시간이 C와 D 두 값으로 정해진다고 했습니다. 그러면 질문을 바꿀 수 있습니다. 가장 빠른 배치를 찾는 대신, C와 D의 허용치를 정했을 때 그것을 넘지 않는 배치가 존재하는지만 묻는 것입니다. 이 존재 여부는 0과 1 변수의 선형 제약, 즉 정수계획으로 정확히 풀 수 있습니다. 존재하는 영역의 경계는 계단 모양이고, 그 모서리들 중 시간이 가장 작은 점이 정확한 최적입니다. 링크 성능이 지역 쌍에만 달려 있어서 GPU 대신 지역 단위로 풀 수 있고, 덕분에 N=128까지 풀립니다. 이것은 과제 규칙 안의 알고리즘이 아니라 시뮬레이터 식을 직접 쓰는 비교 기준입니다.</aside>
+</section>

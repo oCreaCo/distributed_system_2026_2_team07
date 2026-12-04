@@ -1,0 +1,41 @@
+<section id="c4-limit">
+<div class="head">
+<p class="eyebrow">C4 · 실측이 알려준 것</p>
+<h2>느린 링크는 하나만 세면 안 된다 — 쌓인다</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="1000" height="580" viewBox="0 0 1000 580" aria-label="같은 topology에서 두 배치의 파이프라인. 위 DT-FM 배치는 느린 hop이 1개, 아래 시뮬레이터 최적화 배치는 느린 hop이 4개. 가장 느린 링크는 둘 다 39 ms로 같다.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<text x="20" y="45" font-size="34" font-weight="700" fill="#14213D">DT-FM 배치</text>
+<text x="20" y="335" font-size="34" font-weight="700" fill="#14213D">시뮬레이터 최적화 배치</text>
+<g fill="#FFFFFF" stroke="#14213D" stroke-width="3">
+<circle cx="80" cy="110" r="30"/><circle cx="310" cy="110" r="30"/><circle cx="540" cy="110" r="30"/><circle cx="770" cy="110" r="30"/>
+<circle cx="80" cy="210" r="30"/><circle cx="310" cy="210" r="30"/><circle cx="540" cy="210" r="30"/><circle cx="770" cy="210" r="30"/>
+<circle cx="80" cy="400" r="30"/><circle cx="310" cy="400" r="30"/><circle cx="540" cy="400" r="30"/><circle cx="770" cy="400" r="30"/>
+<circle cx="80" cy="500" r="30"/><circle cx="310" cy="500" r="30"/><circle cx="540" cy="500" r="30"/><circle cx="770" cy="500" r="30"/>
+</g>
+<g stroke="#9AA5BA" stroke-width="5">
+<line x1="110" y1="110" x2="280" y2="110"/><line x1="340" y1="110" x2="510" y2="110"/>
+<line x1="110" y1="210" x2="280" y2="210"/><line x1="340" y1="210" x2="510" y2="210"/><line x1="570" y1="210" x2="740" y2="210"/>
+<line x1="340" y1="400" x2="510" y2="400"/><line x1="570" y1="400" x2="740" y2="400"/>
+</g>
+<g stroke="#B4531A" stroke-width="12">
+<line x1="570" y1="110" x2="740" y2="110"/>
+<line x1="110" y1="400" x2="280" y2="400"/>
+<line x1="110" y1="500" x2="280" y2="500"/><line x1="340" y1="500" x2="510" y2="500"/><line x1="570" y1="500" x2="740" y2="500"/>
+</g>
+<g font-size="28" font-weight="700" fill="#B4531A" text-anchor="middle">
+<text x="655" y="90">39 ms</text><text x="195" y="380">30 ms</text>
+<text x="195" y="480">39 ms</text><text x="425" y="480">39 ms</text><text x="655" y="480">30 ms</text>
+</g>
+<g font-size="30" fill="#14213D"><text x="830" y="170">느린 hop</text><text x="830" y="210" font-weight="700">1개</text><text x="830" y="460">느린 hop</text><text x="830" y="500" font-weight="700" fill="#B4531A">4개</text></g>
+</g>
+</svg>
+<div class="col">
+<p><b>시뮬레이터 예측</b><br>아래 배치가 2–6% 빠름</p>
+<p><b>실측</b><br>아래 배치가 <b>22% 느림</b></p>
+<p><b>원인</b><br>느린 hop마다 지연이 더해진다<br>→ 시뮬레이터 v3에 반영할 항</p>
+</div>
+</div>
+<aside>시뮬레이터 기준으로 최적화한 배치를 10개 topology에서 실측했을 때, 한 곳에서 오히려 22% 느렸습니다. 두 배치의 가장 느린 링크는 똑같이 39 ms입니다. 시뮬레이터는 가장 느린 링크 하나만 보기 때문에, 가장 느린 링크가 같으면 gradient 시간을 줄인 아래 배치를 더 빠르다고 봤습니다. 실측에서는 느린 hop이 하나 늘 때마다 micro-batch마다 그 지연만큼 시간이 늘었습니다. 즉 탐색이 틀린 것이 아니라 목적함수가 틀린 경우입니다. 이 항을 넣은 모델은 시험 단계에서 순위 예측이 좋아졌고, 다음 단계의 핵심 작업입니다. 이 배치는 AdaEvolve가 아니라 시뮬레이터 구조를 직접 이용한 별도 탐색 프로그램의 결과입니다.</aside>
+</section>

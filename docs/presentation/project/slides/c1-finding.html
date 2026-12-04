@@ -1,0 +1,26 @@
+<section id="c1-finding" class="alt">
+<div class="head">
+<p class="eyebrow">C1 · 발견</p>
+<h2>먼 링크는 대역폭보다 훨씬 느리다 — 비용 모델은 이를 모른다</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="860" height="560" viewBox="0 0 860 560" aria-label="개념도. 가로축은 왕복 지연, 세로축은 실효 대역폭. 논문 비용 모델은 대역폭이 일정하다고 보지만, 실제로는 지연이 커지면 TCP window 때문에 대역폭이 window 나누기 왕복 지연으로 떨어진다.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<line x1="110" y1="460" x2="820" y2="460" stroke="#14213D" stroke-width="4"/>
+<line x1="110" y1="460" x2="110" y2="50" stroke="#14213D" stroke-width="4"/>
+<text x="465" y="520" font-size="32" fill="#14213D" text-anchor="middle">왕복 지연 →</text>
+<text x="60" y="255" font-size="32" fill="#14213D" text-anchor="middle" transform="rotate(-90 60 255)">실효 대역폭 →</text>
+<line x1="110" y1="120" x2="800" y2="120" stroke="#2F5F98" stroke-width="6" stroke-dasharray="16 10"/>
+<text x="800" y="100" font-size="30" font-weight="700" fill="#2F5F98" text-anchor="end">비용 모델의 가정</text>
+<path d="M110 120 L300 120 Q360 120 420 200 Q520 330 800 410" fill="none" stroke="#B4531A" stroke-width="8"/>
+<text x="560" y="300" font-size="30" font-weight="700" fill="#B4531A">실제 (TCP window)</text>
+</g>
+</svg>
+<div class="col">
+<p><b>관측</b><br>1 Gbit 링크의 지연 10 → 50 ms에<br>학습 시간이 <b>2배</b></p>
+<p><b>원인</b><br>한 번에 보낼 수 있는 양(TCP window)이 정해져 있어, 실효 대역폭 ≈ window ÷ 왕복 지연</p>
+<p><b>결과</b><br>비용 모델은 배치의 순위를 틀린다 → <b>C2</b></p>
+</div>
+</div>
+<aside>DT-FM의 비용 모델은 링크 시간을 지연 더하기 크기 나누기 대역폭으로 봅니다. 그런데 실측에서는 1 Gbit 링크의 지연만 10에서 50 ms로 늘렸는데 학습 시간이 두 배가 됐습니다. 지연 자체로는 설명되지 않는 크기입니다. 원인은 TCP window입니다. 응답을 받기 전에 보낼 수 있는 양이 정해져 있어서, 먼 링크에서는 대역폭을 다 쓰지 못합니다. 이 때문에 비용 모델은 어떤 배치가 더 빠른지 순위를 틀리게 매깁니다. 원래 GA 코드의 seed 설정과 비교식에도 버그가 있었는데, 고치지 않고 기록만 했습니다.</aside>
+</section>

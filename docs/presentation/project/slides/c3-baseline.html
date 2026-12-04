@@ -1,0 +1,27 @@
+<section id="c3-baseline" class="alt">
+<div class="head">
+<p class="eyebrow">C3 · 공정한 비교</p>
+<h2>시뮬레이터만 바꿔도 빨라진다 — 그래서 기준을 다시 잡았다</h2>
+</div>
+<svg width="1664" height="560" viewBox="0 0 1664 560" aria-label="DT-FM 배치 대비 점수 막대 그래프. 무작위 탐색 1.050, 작은 GA 1.048, 탐욕법 1.087, DT-FM GA에 시뮬레이터를 쓴 것 1.217, AdaEvolve 1.270.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g stroke="#CFCBC0" stroke-width="2"><line x1="560" y1="20" x2="560" y2="500"/><line x1="910" y1="20" x2="910" y2="500"/><line x1="1260" y1="20" x2="1260" y2="500"/><line x1="1610" y1="20" x2="1610" y2="500"/></g>
+<g font-size="28" fill="#46516A" text-anchor="middle"><text x="560" y="545">1.0</text><text x="910" y="545">1.1</text><text x="1260" y="545">1.2</text><text x="1610" y="545">1.3</text></g>
+<g font-size="34" fill="#14213D" text-anchor="end">
+<text x="530" y="72">무작위 탐색</text>
+<text x="530" y="167">작은 GA (출발점)</text>
+<text x="530" y="262">탐욕법</text>
+<text x="530" y="357" font-weight="700">DT-FM GA + 시뮬레이터</text>
+<text x="530" y="452" font-weight="700" fill="#B4531A">AdaEvolve</text>
+</g>
+<g fill="#9AA5BA"><rect x="560" y="35" width="175" height="54" rx="8"/><rect x="560" y="130" width="168" height="54" rx="8"/><rect x="560" y="225" width="305" height="54" rx="8"/></g>
+<rect x="560" y="320" width="760" height="54" rx="8" fill="#2F5F98"/>
+<rect x="560" y="415" width="945" height="54" rx="8" fill="#B4531A"/>
+<g font-size="32" font-weight="700" fill="#14213D" font-family="JetBrains Mono, Courier New, monospace">
+<text x="750" y="73">1.050</text><text x="743" y="168">1.048</text><text x="880" y="263">1.087</text><text x="1335" y="358">1.217</text><text x="1520" y="453">1.270</text>
+</g>
+</g>
+</svg>
+<p style="font-size:34px">무작위 탐색도 1.05 → 그 몫은 <b>시뮬레이터</b> 덕분. 탐색 실력은 <b>DT-FM GA + 시뮬레이터(1.217)</b>와 비교한다.</p>
+<aside>점수를 원 DT-FM과만 비교하면 오해가 생깁니다. 원 DT-FM은 부정확한 비용 모델로 탐색하기 때문에, 무작위로 찾아도 시뮬레이터로 고르기만 하면 1.05가 나옵니다. 그래서 DT-FM의 유전 알고리즘은 그대로 두고 비용 모델만 우리 시뮬레이터로 바꾼 기준선을 같은 예산으로 돌렸습니다. 이것이 1.217이고, 탐색 알고리즘의 실력은 이 값과 비교해야 합니다. AdaEvolve가 찾은 알고리즘은 1.270으로, 이 기준보다 4.4% 빠릅니다. 이 기준선의 seed 간 편차는 1.1%입니다.</aside>
+</section>

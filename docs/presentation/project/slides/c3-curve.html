@@ -1,0 +1,29 @@
+<section id="c3-curve">
+<div class="head">
+<p class="eyebrow">C3 · 결과</p>
+<h2>25번 고치면 기준선을 4% 넘고, 그 뒤로는 거의 그대로</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="1040" height="560" viewBox="0 0 1040 560" aria-label="iteration에 따른 최고 점수 그래프. AdaEvolve는 5회 1.229에서 25회 1.267, 100회 1.270. EvoX는 5회 1.254에서 100회 1.267. 기준선 DT-FM GA + 시뮬레이터는 1.217.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g stroke="#CFCBC0" stroke-width="2"><line x1="120" y1="60" x2="940" y2="60"/><line x1="120" y1="150" x2="940" y2="150"/><line x1="120" y1="240" x2="940" y2="240"/><line x1="120" y1="330" x2="940" y2="330"/></g>
+<line x1="120" y1="420" x2="940" y2="420" stroke="#14213D" stroke-width="3"/>
+<g font-size="26" fill="#46516A" text-anchor="end" font-family="JetBrains Mono, Courier New, monospace"><text x="105" y="69">1.28</text><text x="105" y="159">1.26</text><text x="105" y="249">1.24</text><text x="105" y="339">1.22</text><text x="105" y="429">1.20</text></g>
+<g font-size="28" fill="#46516A" text-anchor="middle"><text x="120" y="462">0</text><text x="325" y="462">25</text><text x="530" y="462">50</text><text x="735" y="462">75</text><text x="940" y="462">100</text></g>
+<text x="530" y="510" font-size="30" fill="#14213D" text-anchor="middle">LLM 수정 횟수 (iteration)</text>
+<line x1="120" y1="343" x2="940" y2="343" stroke="#2F5F98" stroke-width="4" stroke-dasharray="14 10"/>
+<text x="935" y="385" font-size="28" font-weight="700" fill="#2F5F98" text-anchor="end">DT-FM GA + 시뮬레이터</text>
+<polyline points="161,177 202,146 325,123 530,123 940,119" fill="none" stroke="#9AA5BA" stroke-width="5"/>
+<polyline points="161,290 202,236 284,157 325,120 366,116 489,108 653,107 940,107" fill="none" stroke="#B4531A" stroke-width="7"/>
+<g fill="#B4531A"><circle cx="161" cy="290" r="8"/><circle cx="202" cy="236" r="8"/><circle cx="284" cy="157" r="8"/><circle cx="325" cy="120" r="8"/><circle cx="940" cy="107" r="8"/></g>
+<text x="940" y="88" font-size="30" font-weight="700" fill="#B4531A" text-anchor="end">AdaEvolve 1.270</text>
+<text x="640" y="200" font-size="28" fill="#46516A">EvoX (비교) 1.267</text>
+</g>
+</svg>
+<div class="col">
+<div class="kpi"><p class="big">+4.4%</p><p>기준선 대비 (같은 예산)</p></div>
+<div class="kpi"><p class="big">$2.68</p><p>100번 수정의 LLM 비용, 73분</p></div>
+</div>
+</div>
+<aside>AdaEvolve의 최고 점수 변화입니다. 25번째 수정에서 이미 1.267로 기준선을 4% 넘었고, 이후 75번은 0.3%만 더 올렸습니다. 같은 LLM과 같은 횟수로 돌린 다른 방법 EvoX도 비슷한 값에서 멈췄습니다. 두 방법이 같은 곳에서 멈춘다는 것은 탐색이 막혔다기보다 상한에 가까울 수 있다는 신호이고, 이것은 C4에서 확인합니다. 100번 수정에 든 LLM 비용은 2.68달러였습니다.</aside>
+</section>

@@ -1,0 +1,41 @@
+<section id="c2-model">
+<div class="head">
+<p class="eyebrow">C2 · 시뮬레이터</p>
+<h2>학습 시간은 두 개의 가장 느린 링크가 정한다</h2>
+</div>
+<div class="row" style="flex:1">
+<svg class="fig" width="980" height="560" viewBox="0 0 980 560" aria-label="4 stage, 2 replica 격자에서 가장 느린 파이프라인 링크 C를 주황 굵은 선으로, 가장 느린 gradient 링크 D를 파랑 굵은 선으로 표시한 그림.">
+<g font-family="Noto Sans KR, Arial, sans-serif">
+<g stroke="#2F5F98" stroke-width="4" stroke-dasharray="10 8" opacity="0.45">
+<line x1="250" y1="190" x2="250" y2="350"/><line x1="460" y1="190" x2="460" y2="350"/><line x1="880" y1="190" x2="880" y2="350"/>
+</g>
+<line x1="670" y1="190" x2="670" y2="350" stroke="#2F5F98" stroke-width="12"/>
+<g stroke="#B4531A" stroke-width="5" opacity="0.45">
+<line x1="315" y1="140" x2="395" y2="140"/><line x1="735" y1="140" x2="815" y2="140"/>
+<line x1="315" y1="390" x2="395" y2="390"/><line x1="525" y1="390" x2="605" y2="390"/><line x1="735" y1="390" x2="815" y2="390"/>
+</g>
+<line x1="525" y1="140" x2="605" y2="140" stroke="#B4531A" stroke-width="14"/>
+<g fill="#FFFFFF" stroke="#14213D" stroke-width="3">
+<rect x="185" y="90" width="130" height="100" rx="14"/><rect x="395" y="90" width="130" height="100" rx="14"/><rect x="605" y="90" width="130" height="100" rx="14"/><rect x="815" y="90" width="130" height="100" rx="14"/>
+<rect x="185" y="340" width="130" height="100" rx="14"/><rect x="395" y="340" width="130" height="100" rx="14"/><rect x="605" y="340" width="130" height="100" rx="14"/><rect x="815" y="340" width="130" height="100" rx="14"/>
+</g>
+<g font-size="30" font-weight="700" fill="#14213D" text-anchor="middle">
+<text x="250" y="151">GPU</text><text x="460" y="151">GPU</text><text x="670" y="151">GPU</text><text x="880" y="151">GPU</text>
+<text x="250" y="401">GPU</text><text x="460" y="401">GPU</text><text x="670" y="401">GPU</text><text x="880" y="401">GPU</text>
+</g>
+<text x="565" y="60" font-size="44" font-weight="900" fill="#B4531A" text-anchor="middle">C</text>
+<text x="700" y="285" font-size="44" font-weight="900" fill="#2F5F98">D</text>
+<text x="20" y="152" font-size="30" fill="#46516A">replica 0</text>
+<text x="20" y="402" font-size="30" fill="#46516A">replica 1</text>
+<text x="190" y="520" font-size="30" fill="#14213D"><tspan fill="#B4531A" font-weight="700">C</tspan> 가장 느린 파이프라인 링크</text>
+<text x="190" y="555" font-size="30" fill="#14213D"><tspan fill="#2F5F98" font-weight="700">D</tspan> 가장 느린 gradient 링크</text>
+</g>
+</svg>
+<div class="col">
+<p><b>링크 하나의 시간</b><br>지연 + 크기 ÷ min(대역폭, window ÷ 왕복 지연)</p>
+<p><b>1 iteration 시간</b><br>≈ f(C, D), C·D가 커지면 늘어남</p>
+<p><b>보정</b><br>계산 시간 등 10개 값을 실측에 맞춤</p>
+</div>
+</div>
+<aside>시뮬레이터는 실측 현상을 식으로 옮긴 모델입니다. 링크 시간에 TCP window 효과를 넣었고, 나머지 계산 시간과 통신·계산이 겹치는 비율 같은 10개 값은 실측 137 run 중 보정용 데이터에 맞췄습니다. 핵심 성질은 iteration 시간이 사실상 두 값, 가장 느린 파이프라인 링크 C와 가장 느린 gradient 링크 D로 정해진다는 것입니다. 이 성질은 C4에서 정확한 최적값을 구할 때 다시 씁니다.</aside>
+</section>
