@@ -11,7 +11,7 @@ DT-FM의 GPU 배치 알고리즘(Hybrid GA + Local Search)을 ADRS(LLM 기반 �
 | 목표 | 상태 |
 |---|---|
 | G1. DT-FM 배치 탐색 재현 | 완료. 원 scheduler 호출(`k8s/run_scheduler.py`). A100 실측은 11-03에 74 run, 11-15에 63 run과 NCCL bench 2개 |
-| G2. 유용한 시뮬레이터 | v2: 120 run LOTO MAPE 10.8%, 순서 쌍 391/438, Spearman 0.854. 느린 hop 누적과 PP8 오차(26%)는 미반영 → [simulator.md](simulator.md) |
+| G2. 유용한 시뮬레이터 | v3 (12-05): 120 run LOTO MAPE 5.0% (PP8 8.4%), 순서 쌍 418/438, Spearman 0.943, top-1 손해 최대 1.99% (v2 10.8%, 26%, 391, 0.854, 6.66%). 보정 밖 실측 17 run MAPE 5.2%, 이득 방향 10/10. 정책 점수는 아직 v2 기준 → [simulator.md](simulator.md) |
 | G3. 자동 탐색 성능 평가 | adaevolve·EvoX·CEGAS 모두 train 1.27 근처에서 포화. agent_cc가 최고이고, MILP 정확 최적값 대비 0.1–2.6% 차이 → [policies.md](policies.md), [MILP](milp-exact-optimum.md) |
 | G4. 일반화·재현성 | 실측에서 agent_cc가 DT-FM보다 평균 1.139배 빠르다 (N8, 10 topology). 처음 보는 topology에서는 1.089배. 재현 절차와 검증 결과 → [reproduce.md](reproduce.md) |
 | G5. 남은 여지 | 탐색 여지는 v2 기준 N64 2.6%. 실측 여지는 주로 시뮬레이터 정확도에 있다 → [handoff.md](handoff.md#3-다음-단계-우선순위-순) |
@@ -20,7 +20,7 @@ DT-FM의 GPU 배치 알고리즘(Hybrid GA + Local Search)을 ADRS(LLM 기반 �
 
 | 문서 | 내용 |
 |---|---|
-| [simulator.md](simulator.md) | 시뮬레이터 v2: 모델, 파라미터, 보정 데이터, 정확도, 알려진 오차, 버전 |
+| [simulator.md](simulator.md) | 시뮬레이터 v3: 모델, 파라미터, 보정 데이터, 정확도, 알려진 오차, MILP 영향, 버전 |
 | [milp-exact-optimum.md](milp-exact-optimum.md) | MILP 정확 최적값: 정식화, 결과(v1·v2), 가능한 이유와 범위, 한계 |
 | [policies.md](policies.md) | best program 상태: 파일, 점수(v1·v2), 일반화, 최적값 차이, 실측, 구조 |
 | [reproduce.md](reproduce.md) | 재현 절차: 보정, 캐시, v1 환경, 채점, adaevolve·EvoX·agent_cc 재실행, 분석, A100 |

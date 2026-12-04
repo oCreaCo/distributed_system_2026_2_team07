@@ -1,19 +1,33 @@
 """Calibrated step-time simulator for DT-FM placements (GPipe + central_ps DP).
 
-Model (per training iteration, S pipeline stages, M micro-batches per gradient-accumulation
-step, G accumulation steps):
+Model v3 (2026-12-05; per training iteration, S pipeline stages, M micro-batches per gradient-accumulation
+step, G accumulation steps; pipeline terms per DP replica d, the slowest replica counts):
 
   f_s, b_s        = per-micro-batch forward / backward compute of stage s
-                    = (f_layer, b_layer) * layers_s + (f_emb, b_emb) if the stage holds the embedding
-  c_s             = activation transfer time on the link s -> s+1 = lat + act_bytes / bw
+                    = (f_layer, b_layer) * layers_s + (f_emb, b_emb) on the first and the last stage
+  l_h, x_h        = one-way latency and activation transfer time act_bytes / bw_eff of pipeline hop h (stage h -> h+1)
+  c_s             = max(x_{s-1}, x_s)                 (transfer time on the stage's upstream / downstream hop)
+  H_d             = lam * (sum_h l_h - l_b)           lam = hop_lat * S / 4, b = argmax_h (x_h - lam * l_h) (bottleneck)
   overlap(x, y, k)= max(x, y) + k * min(x, y)        (k = 0: perfect overlap, k = 1: none)
-  T_pipe          = G * (M + S - 1) * [ max_s overlap(f_s, c_s, alpha) + max_s overlap(b_s, c_s, alpha) ]
-  T_dp            = max_s 2 * (lat_dp(s) + grad_bytes_s / bw_dp(s))             (central_ps push + pull)
+  P_fwd           = max_d [ max_s overlap(f_s, c_s, alpha) + H_d ]      (P_bwd likewise with b_s)
+  T_pipe          = G * (M + S - 1) * (P_fwd + P_bwd)
+  T_dp            = max_s [reduce + broadcast of stage s's gradients]          (central_ps = NCCL reduce + bcast)
+                    each = grad_bytes_s / min bw over the NCCL ring chain + sum of the chain latencies
   T_opt           = overlap(opt_per_gparam * params_max, T_dp, beta)             (CPU-offload optimizer)
   T_iter          = T_pipe + T_opt
 
+The bottleneck hop streams micro-batches back to back, so its own latency is hidden; every other hop adds lam times its
+one-way latency to each micro-batch (measured: one more slow hop costs about its latency per micro-batch, worklog
+2026-11-15 16:33; analysis in sim/v3_log.md). lam is proportional to the pipeline group size S (about 0.4 at PP4, 0.8
+at PP8): fitted, not derived; one candidate cause is that NCCL gives each peer fewer p2p channels (less data in flight)
+in a larger communicator. The DP sync follows DT-FM's CentralPSDP
+(data_parallel/dist_dp_central_ps.py: NCCL reduce to rank 0, then broadcast), i.e. a chain along the NCCL ring in
+DP-rank order, not a star around the hub; identical to the star for DP = 2.
+v2 used c_s = lat + x of the slowest adjacent link, no hop term (H_d = 0) and the star DP model: a theta with 10
+entries (v1/v2 files) is evaluated with that v2 model.
+
 Free parameters theta = [f_layer, b_layer, f_emb, b_emb, alpha, beta, opt_per_gparam, lat_fixed_ms, tcp_window_mb,
-dp_bw_eff].
+dp_bw_eff, hop_lat].
 Effective link bandwidth is min(bw, tcp_window / RTT): measured iteration time doubled going from
 10 ms to 50 ms one-way delay at 1 Gbit, which the paper's pure delay+size/bw model cannot produce.
 alpha / beta in [0,1] are the non-overlapped fractions for PP activation transfer vs compute and
@@ -31,12 +45,14 @@ from scipy.optimize import least_squares
 from scipy.stats import spearmanr
 
 PARAM_NAMES = ["f_layer", "b_layer", "f_emb", "b_emb", "alpha", "beta", "opt_per_gparam", "lat_fixed_ms", "tcp_window_mb",
-               "dp_bw_eff"]
+               "dp_bw_eff", "hop_lat"]
+THETA_LO = [0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.3, 0]
+THETA_HI = [1, 1, 1, 1, 1, 3, 100, 5, 1000, 1.0, 3]
 LAYER_PARAMS = 50_358_272          # measured: 302,149,632 / 6 layers (hidden 2048)
 EMB_PARAMS = 63_582_208            # measured: 365,731,840 - 302,149,632 (stage 0 only: word embedding)
 HEAD_PARAMS = 4_200_450            # measured: 306,350,082 - 302,149,632 (last stage: classification head)
 ACT_BYTES = 2048 * 2048 * 2        # seq x hidden x fp16 per micro-batch (micro-batch size 1)
-LINK_SUM = False                   # stage comm = max(upstream, downstream) link time; True (sum) fits worse overall
+LINK_SUM = False                   # v2 only: stage comm = max(upstream, downstream) link time; True (sum) fits worse
 
 
 class RunSpec:
@@ -73,15 +89,78 @@ def overlap(compute, comm, k):
 
 
 def predict_breakdown(theta, spec):
-    f_layer, b_layer, f_emb, b_emb, alpha, beta, opt_per_gparam, lat_fixed_ms, tcp_window_mb, dp_bw_eff = theta
+    f_layer, b_layer, f_emb, b_emb, alpha, beta, opt_per_gparam, lat_fixed_ms, tcp_window_mb, dp_bw_eff = theta[:10]
     S, M, G = spec.pp, spec.M, spec.G
-    fwd_terms, bwd_terms, dp_terms = [], [], []
+    fs = [f_layer * spec.layers + (f_emb if s in (0, S - 1) else 0) for s in range(S)]
+    bs = [b_layer * spec.layers + (b_emb if s in (0, S - 1) else 0) for s in range(S)]
+    if len(theta) == 10:
+        p_fwd, p_bwd = _pipe_v2(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb)
+    else:
+        p_fwd, p_bwd = _pipe_v3(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb, theta[10])
+    t_fwd = G * (M + S - 1) * p_fwd
+    t_bwd = G * (M + S - 1) * p_bwd
+    t_dp = max((_dp_v2 if len(theta) == 10 else _dp_v3)(spec, s, lat_fixed_ms, tcp_window_mb, dp_bw_eff) for s in range(S))
+    t_opt0 = opt_per_gparam * max(spec.params(s) for s in range(S)) / 1e9 * (1.0 if spec.offload else 0.3)
+    # gradient sync overlaps with the (CPU-offloaded) optimizer work; only the excess shows up
+    t_opt = overlap(t_opt0, t_dp, beta)
+    return {"iter": t_fwd + t_bwd + t_opt,
+            "fwd": t_fwd / G, "bwd": t_bwd / G,      # per gradient-accumulation step, as rank 0 logs them
+            "opt": t_opt}                            # rank 0's "optimizer step" covers DP sync + optimizer
+
+
+def _pipe_v3(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb, hop_lat):
+    """Per-micro-batch forward / backward period (s) of the slowest pipeline replica."""
+    S = spec.pp
+    lam = hop_lat * S / 4      # per-hop penalty grows with the pipeline group size (hop_lat is the PP4 value)
+    p_fwd = p_bwd = 0.0
+    for d in range(spec.dp):
+        lats, xs = [], []
+        for h in range(S - 1):
+            lat, bw = spec.link(spec.pod[(h, d)], spec.pod[(h + 1, d)], lat_fixed_ms, tcp_window_mb)
+            lats.append(lat)
+            xs.append(ACT_BYTES / bw)
+        hop_term = 0.0
+        if xs:   # the bottleneck hop hides its own latency; every other hop adds lam * its latency
+            b = max(range(S - 1), key=lambda h: xs[h] - lam * lats[h])
+            hop_term = lam * (sum(lats) - lats[b])
+        for s in range(S):
+            c = max(xs[s - 1] if s > 0 else 0.0, xs[s] if s < S - 1 else 0.0)
+            p_fwd = max(p_fwd, overlap(fs[s], c, alpha) + hop_term)
+            p_bwd = max(p_bwd, overlap(bs[s], c, alpha) + hop_term)
+    return p_fwd, p_bwd
+
+
+def _dp_v3(spec, s, lat_fixed_ms, tcp_window_mb, dp_bw_eff):
+    """Gradient sync of stage s: DT-FM central_ps = NCCL reduce to DP rank 0, then NCCL broadcast from DP rank 0.
+    Both run as a chunk-pipelined chain along the NCCL ring in DP-rank order: reduce 1 -> 2 -> ... -> D-1 -> 0,
+    broadcast 0 -> 1 -> ... -> D-1. Each takes grad_bytes / (slowest chain link) + the chain's latencies.
+    For DP = 2 this equals v2's 2 * (lat + grad_bytes / bw)."""
+    D = spec.dp
+    if D == 1:
+        return 0.0
+    grad_bytes = spec.params(s) * 2
+    t = 0.0
+    for chain in ([(d, (d + 1) % D) for d in range(1, D)], [(d, d + 1) for d in range(D - 1)]):
+        links = [spec.link(spec.pod[(s, a)], spec.pod[(s, b)], lat_fixed_ms, tcp_window_mb, dp_bw_eff) for a, b in chain]
+        t += grad_bytes / min(bw for _, bw in links) + sum(lat for lat, _ in links)
+    return t
+
+
+def _dp_v2(spec, s, lat_fixed_ms, tcp_window_mb, dp_bw_eff):
+    """v2: every replica of stage s exchanges grads/params with the replica-0 "server" (star)."""
+    grad_bytes = spec.params(s) * 2
+    terms = [0.0]
+    for d in range(1, spec.dp):
+        lat, bw = spec.link(spec.pod[(s, d)], spec.pod[(s, 0)], lat_fixed_ms, tcp_window_mb, dp_bw_eff)
+        terms.append(2 * (lat + grad_bytes / bw))
+    return max(terms)
+
+
+def _pipe_v2(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb):
+    """v2 (2026-11-15): stage comm = lat + x of the slowest adjacent link over all replicas, no hop term."""
+    S = spec.pp
+    fwd_terms, bwd_terms = [], []
     for s in range(S):
-        emb = s in (0, S - 1)
-        f_s = f_layer * spec.layers + (f_emb if emb else 0)
-        b_s = b_layer * spec.layers + (b_emb if emb else 0)
-        # per micro-batch, a stage both receives on its upstream link and sends on its downstream link;
-        # the two are serialized (PP8 zigzag measured 2x the single-crossing time), so they add up.
         # Each link: worst over the DP replicas (pipelines run in lockstep per replica).
         c_s = 0.0
         for t in (s - 1, s + 1):
@@ -92,22 +171,9 @@ def predict_breakdown(theta, spec):
                     worst = max(worst, lat + ACT_BYTES / bw)
                 c_s = c_s + worst if LINK_SUM else max(c_s, worst)
         # per micro-batch: activation transfer overlaps with compute of the neighbouring micro-batch
-        fwd_terms.append(overlap(f_s, c_s, alpha))
-        bwd_terms.append(overlap(b_s, c_s, alpha))
-        # DP: every replica of stage s exchanges grads/params with the replica-0 "server"
-        grad_bytes = spec.params(s) * 2
-        for d in range(1, spec.dp):
-            lat, bw = spec.link(spec.pod[(s, d)], spec.pod[(s, 0)], lat_fixed_ms, tcp_window_mb, dp_bw_eff)
-            dp_terms.append(2 * (lat + grad_bytes / bw))
-    t_fwd = G * (M + S - 1) * max(fwd_terms)
-    t_bwd = G * (M + S - 1) * max(bwd_terms)
-    t_dp = max(dp_terms) if dp_terms else 0.0
-    t_opt0 = opt_per_gparam * max(spec.params(s) for s in range(S)) / 1e9 * (1.0 if spec.offload else 0.3)
-    # gradient sync overlaps with the (CPU-offloaded) optimizer work; only the excess shows up
-    t_opt = overlap(t_opt0, t_dp, beta)
-    return {"iter": t_fwd + t_bwd + t_opt,
-            "fwd": t_fwd / G, "bwd": t_bwd / G,      # per gradient-accumulation step, as rank 0 logs them
-            "opt": t_opt}                            # rank 0's "optimizer step" covers DP sync + optimizer
+        fwd_terms.append(overlap(fs[s], c_s, alpha))
+        bwd_terms.append(overlap(bs[s], c_s, alpha))
+    return max(fwd_terms), max(bwd_terms)
 
 
 def predict(theta, spec):
@@ -117,9 +183,8 @@ def predict(theta, spec):
 def fit(specs, measured, theta0=None, breakdowns=None):
     """measured: iteration times; breakdowns (optional): per-run dicts with any of fwd/bwd/opt
     (rank-0 phase means) used as extra relative residuals so the parameters are identifiable."""
-    theta0 = theta0 or [0.05, 0.08, 0.01, 0.01, 0.3, 1.0, 8.0, 0.1, 6.0, 1.0]
-    lo = [0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.3]
-    hi = [1, 1, 1, 1, 1.0, 3.0, 100, 5, 1000, 1.0]
+    theta0 = theta0 or [0.05, 0.08, 0.01, 0.01, 0.3, 1.0, 8.0, 0.1, 6.0, 1.0, 0.5]
+    lo, hi = THETA_LO[:len(theta0)], THETA_HI[:len(theta0)]
     breakdowns = breakdowns or [{} for _ in specs]
 
     def residuals(th):
@@ -175,16 +240,15 @@ def spec_from_summary(run, topologies):
 
 
 COMPUTE_IDX = [0, 1, 2, 3, 6]      # f_layer, b_layer, f_emb, b_emb, opt_per_gparam
-NET_IDX = [4, 5, 7, 8, 9]          # alpha, beta, lat_fixed_ms, tcp_window_mb, dp_bw_eff
+NET_IDX = [4, 5, 7, 8, 9, 10]      # alpha, beta, lat_fixed_ms, tcp_window_mb, dp_bw_eff, hop_lat
 
 
 def fit_two_stage(specs, measured, breakdowns, is_notc, theta0=None):
     """Stage 1: compute + optimizer parameters on runs without tc (network terms cannot matter there).
     Stage 2: network parameters on all runs with the compute parameters frozen. Avoids the trade-off
-    where the joint fit shrinks compute to absorb network error."""
-    theta = list(theta0 or [0.0066, 0.0095, 0.004, 0.025, 0.0, 0.13, 13.7, 0.0, 9.6, 0.9])
-    lo = [0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.3]
-    hi = [1, 1, 1, 1, 1, 3, 100, 5, 1000, 1.0]
+    where the joint fit shrinks compute to absorb network error. A 10-entry theta0 fits the v2 model."""
+    theta = list(theta0 or [0.0066, 0.0095, 0.004, 0.025, 0.0, 0.13, 13.7, 0.0, 9.6, 0.9, 0.5])
+    lo, hi = THETA_LO[:len(theta)], THETA_HI[:len(theta)]
 
     def residuals(th, idxs):
         out = []
@@ -211,7 +275,7 @@ def fit_two_stage(specs, measured, breakdowns, is_notc, theta0=None):
             theta[i] = float(v)
 
     sub_fit(COMPUTE_IDX, is_notc)
-    sub_fit(NET_IDX, [True] * len(specs))
+    sub_fit([i for i in NET_IDX if i < len(theta)], [True] * len(specs))
     return theta
 
 

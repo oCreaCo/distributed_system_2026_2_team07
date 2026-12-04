@@ -28,18 +28,19 @@ export OPENROUTER_COURSE_PROJECT_KEY=...     # LLM 실행에만 필요 (과목 �
 
 ## 1. 시뮬레이터 보정
 
-현재 v2 θ는 `sim/theta.json`으로 커밋되어 있어 보통 다시 만들 필요가 없다. 다시 만들 때는 다음과 같이 한다.
+현재 v3 θ는 `sim/theta.json`으로 커밋되어 있어 보통 다시 만들 필요가 없다. 다시 만들 때는 다음과 같이 한다.
 
 ```bash
 P=skydiscover/.venv/bin/python
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
-json.dump(t, open('/tmp/init_v2.json','w'))"
-$P sim/fit.py --init /tmp/init_v2.json --out /tmp/theta_v2.json     # sim/theta.json과 차이 0 (2026-11-15 확인)
-$P sim/compare_versions.py                                          # v1 / v2 LOTO 비교 -> sim/loto_v1_v2.json
+t['hop_lat']=0.5; json.dump(t, open('/tmp/init_v3.json','w'))"
+$P sim/fit.py --init /tmp/init_v3.json --out /tmp/theta_v3.json     # sim/theta.json과 차이 0 (2026-12-05 확인)
+$P sim/compare_versions.py                                          # v1 / v2 / v3 LOTO + holdout 비교 -> sim/loto_versions.json
 ```
 
+- v2 θ는 `hop_lat` 없이(10개) 같은 방법으로 만든다. 10개짜리 θ는 `stepsim`이 v2 식으로 계산한다.
 - `fit.py`의 기본 `--out`은 `sim/theta.json`이라 덮어쓴다. 비교할 때는 다른 경로를 준다.
-- `--init` 없이 돌리면 `beta`가 3.5% 다른 값이 나온다 ([simulator.md](simulator.md#2-파라미터-v2-simthetajson)).
+- `--init` 없이 돌리면 `beta`가 9.1% 다른 값이 나온다 ([simulator.md](simulator.md#2-파라미터-v3-simthetajson)).
 - 보정 데이터는 `A100_results/summary.json`과 `fit.py`의 `INLINE_CONFIGS`에 적힌 배치 구성 파일이다. 둘 다 커밋되어 있다.
 
 ## 2. 기준선 캐시

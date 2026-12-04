@@ -1,15 +1,23 @@
-"""Leave-one-topology-out comparison of simulator v1 (2026-11-03) and v2 (2026-11-15) on all measured runs.
+"""Leave-one-topology-out comparison of simulator v1 (2026-11-03), v2 (2026-11-15) and v3 (2026-12-05) on all measured
+runs, plus the untouched holdout check (agent_cc vs DT-FM scoring runs of 2026-11-15, not in the calibration set).
 
-  skydiscover/.venv/bin/python sim/compare_versions.py      # -> table + sim/loto_v1_v2.json
+  skydiscover/.venv/bin/python sim/compare_versions.py      # -> table + sim/loto_versions.json
 
 v1 = embedding parameters on the first and the last stage, no DP bandwidth efficiency (dp_bw_eff fixed at 1).
-v2 = current sim/stepsim.py (embedding on stage 0 only, classification head on the last stage, dp_bw_eff fitted).
+v2 = embedding on stage 0 only, classification head on the last stage, dp_bw_eff fitted (10-entry theta: stepsim's v2
+     pipeline model, link time lat + x of the slowest adjacent link).
+v3 = current sim/stepsim.py: pipeline link time x only, plus hop_lat * (sum of the non-bottleneck hops' latencies).
 "P only" (v2 parameter counts, dp_bw_eff fixed at 1) is reported too. Every variant is fitted with
-stepsim.fit_two_stage on the runs of all other topologies and scored on the held-out topology. Ranking metrics
-compare placements within one (topology, PP x DP) group; pairs closer than 1% in measured time are skipped.
+stepsim.fit_two_stage on all runs from the same start (v1 theta + dp_bw_eff 0.9 [+ hop_lat 0.5]), then refitted from
+that point on the runs of all other topologies and scored on the held-out topology. Ranking metrics compare
+placements within one (topology, PP x DP) group; pairs closer than 1% in measured time are skipped.
+Holdout: each variant's fit on all 120 runs predicts the 17 holdout runs; DT-FM/agent_cc ratio per topology as in
+adrs/dtfm_placement/a100_score.py (the DT-FM runs of seeds 100-102 are calibration runs and only enter the ratio).
 """
+import glob
 import itertools
 import json
+import math
 import os
 import sys
 
@@ -29,7 +37,9 @@ def v1_params(self, s):
     return self.layers * SS.LAYER_PARAMS + (SS.EMB_PARAMS if s in (0, self.pp - 1) else 0)
 
 
-VARIANTS = {"v1": (v1_params, False), "P only": (V2_PARAMS, False), "v2": (V2_PARAMS, True)}
+# name -> (parameter counts, dp_bw_eff fitted, extra start values: [] = v2 pipeline model, [hop_lat] = v3)
+VARIANTS = {"v1": (v1_params, False, []), "P only": (V2_PARAMS, False, []), "v2": (V2_PARAMS, True, []),
+            "v3": (V2_PARAMS, True, [0.5])}
 
 
 def fit(runs, theta0, dp_eff_free):
@@ -38,15 +48,50 @@ def fit(runs, theta0, dp_eff_free):
                             [r["topology"] == "notc" for r in runs], theta0=theta0)
 
 
+def holdout_runs(calib_tags):
+    """(topology, {"dtfm": run, "agentcc": run}) for the 2026-11-15 scoring batches; run = config entry + measured."""
+    summary = json.load(open(os.path.join(ROOT, "A100_results", "summary.json")))
+    cfgs = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, "adrs", "dtfm_placement", "output", "a100_N8_*.json"))):
+        cfg = json.load(open(path))
+        for r in cfg["runs"]:
+            cfgs.setdefault(r["tag"], dict(r, args=cfg["common_args"] + r.get("args", [])))
+    out = []
+    for tag in sorted(cfgs):
+        if not tag.endswith("_agentcc"):
+            continue
+        topo = tag[len("adrs_"):-len("_agentcc")]
+        pair = {}
+        for k, t in (("dtfm", f"adrs_{topo}_dtfm"), ("agentcc", tag)):
+            if t in summary and t in cfgs:
+                pair[k] = {"spec": SS.spec_from_summary(cfgs[t], {}), "measured": summary[t]["iter_s"],
+                           "holdout": t not in calib_tags}
+        if len(pair) == 2:
+            out.append((topo, pair))
+    return out
+
+
+def holdout_metrics(pairs, theta):
+    hold = [r for _, p in pairs for r in p.values() if r["holdout"]]
+    mape = 100 * float(np.mean([abs(SS.predict(theta, r["spec"]) / r["measured"] - 1) for r in hold]))
+    meas = [p["dtfm"]["measured"] / p["agentcc"]["measured"] for _, p in pairs]
+    pred = [SS.predict(theta, p["dtfm"]["spec"]) / SS.predict(theta, p["agentcc"]["spec"]) for _, p in pairs]
+    gm = lambda xs: math.exp(sum(map(math.log, xs)) / len(xs))  # noqa: E731
+    return dict(n_runs=len(hold), mape=mape, ratio_abs_err=100 * float(np.mean([abs(p / m - 1) for p, m in zip(pred, meas)])),
+                sign=f"{sum((p > 1) == (m > 1) for p, m in zip(pred, meas))}/{len(meas)}", geomean_pred=gm(pred),
+                geomean_meas=gm(meas), ratios={t: [round(m, 3), round(p, 3)] for (t, _), m, p in zip(pairs, meas, pred)})
+
+
 def main():
     runs = FIT.load()
     v1_theta = os.path.join(ROOT, "adrs", "dtfm_placement", "output", "sim_v1", "theta.json")
     theta0 = list(json.load(open(v1_theta)).values())[:9]
     topos = sorted({r["topology"] for r in runs} - {"notc"})
+    pairs = holdout_runs({r["tag"] for r in runs})
     out = {}
-    for name, (params, eff_free) in VARIANTS.items():
+    for name, (params, eff_free, extra) in VARIANTS.items():
         SS.RunSpec.params = params
-        th0 = theta0 + [0.9 if eff_free else 1.0]
+        th0 = theta0 + [0.9 if eff_free else 1.0] + extra
         th_all = fit(runs, th0, eff_free)
         for t in topos:
             th = fit([r for r in runs if r["topology"] != t], th_all, eff_free)
@@ -77,14 +122,17 @@ def main():
                  mape_1115=mape(lambda r: "group" in r), mape_pp8=mape(lambda r: r["spec"].pp == 8),
                  pairs=f"{agree}/{tot}", spearman=float(np.mean(rhos)), top1_regret_mean=100 * float(np.mean(regrets)),
                  top1_regret_max=100 * float(np.max(regrets)), top1_misses_over_2pct=misses,
-                 theta_fit_all=dict(zip(SS.PARAM_NAMES, th_all)))
+                 theta_fit_all=dict(zip(SS.PARAM_NAMES, th_all)), holdout=holdout_metrics(pairs, th_all))
         out[name] = o
         print(f"{name:7s} LOTO MAPE all {o['mape_all']:.1f}% (11-03 {o['mape_1103']:.1f}%, 11-15 {o['mape_1115']:.1f}%, "
               f"PP8 {o['mape_pp8']:.1f}%) | pairs {o['pairs']} | Spearman {o['spearman']:.3f} | top-1 regret mean "
               f"{o['top1_regret_mean']:.2f}% max {o['top1_regret_max']:.2f}% {misses}")
+        h = o["holdout"]
+        print(f"{'':7s} holdout ({h['n_runs']} runs): MAPE {h['mape']:.1f}% | DT-FM/agent_cc ratio |err| {h['ratio_abs_err']:.1f}% | "
+              f"sign {h['sign']} | geomean ratio {h['geomean_pred']:.3f} (measured {h['geomean_meas']:.3f})")
     SS.RunSpec.params = V2_PARAMS
     SS.NET_IDX[:] = NET_V2
-    json.dump(out, open(os.path.join(ROOT, "sim", "loto_v1_v2.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(ROOT, "sim", "loto_versions.json"), "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":
