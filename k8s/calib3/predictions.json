@@ -1,0 +1,55 @@
+{
+ "c3_p8_T1rev": {
+  "v3": 35.4,
+  "event": 39.8,
+  "star": 35.3
+ },
+ "c3_p8_T1rev_ch2": {
+  "v3": 35.4,
+  "event": 39.8,
+  "star": 35.3,
+  "event_mech": 27.6
+ },
+ "c3_p4_T1rnd0_ch1": {
+  "v3": 27.3,
+  "event": 29.8,
+  "star": 27.3,
+  "event_mech": 44.9
+ },
+ "c3_p8_T1rev_b16": {
+  "v3": 13.4,
+  "event": 16.2,
+  "star": 13.4
+ },
+ "c3_p8_T1rev_bigbuf": {
+  "v3": 35.4,
+  "event": 39.8,
+  "star": 35.3,
+  "event_mech": 23.9
+ },
+ "c3_p4_T1rnd0": {
+  "v3": 27.3,
+  "event": 29.8,
+  "star": 27.3
+ },
+ "c3_p2d4_c2s305_chainA": {
+  "v3": 62.1,
+  "event": 63.4,
+  "star": 90.9
+ },
+ "c3_p2d4_c2s305_chainB": {
+  "v3": 83.8,
+  "event": 86.3,
+  "star": 66.6
+ },
+ "c3_p4d2_c2s305_best": {
+  "v3": 44.1,
+  "event": 52.9,
+  "star": 44.1
+ },
+ "c3_p4d2_c2s305_bestrev": {
+  "v3": 43.5,
+  "event": 51.4,
+  "star": 43.6
+ }
+}

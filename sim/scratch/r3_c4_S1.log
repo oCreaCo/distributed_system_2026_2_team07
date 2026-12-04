@@ -1,0 +1,8 @@
+== nom_S1
+/home/yeomjy/dist2026/team07_wt/simv3/skydiscover/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:3824: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/home/yeomjy/dist2026/team07_wt/simv3/skydiscover/.venv/lib/python3.12/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+nom_S1                       MAPE  6.4 (03  7.4, 15  5.0, PP8  7.1, PP4  6.6, PP2  3.7) pairs 405/438 rho 0.916 regret 2.07/29.53 {'T2': np.float64(29.5)}
+   W 7.15 dp_eff 0.895 beta 0.072 extras [('hop_lat', 0.4174), ('e_pp', 1.0)]
+   strict: PP8-excluded MAPE 7.1 bias 3.4 (extras [0.456, 1.0]) | date split {'mape': 5.352480106046646, 'pp8': 10.978811180024769, 'pairs': '96/101', 'rho': 0.9429426411024053, 'regret': (0.3954164049649285, 1.9888988138281327)}

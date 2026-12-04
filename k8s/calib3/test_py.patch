@@ -1,0 +1,28 @@
+--- a/k8s/test.py
++++ b/k8s/test.py
+@@ -192,6 +192,13 @@
+         os.makedirs(out_dir, exist_ok=True)
+         log_path = os.path.join(out_dir, f"rank{rank}_pod{idx}.log")
+         run_env = dict(env, RANK=str(rank), WORLD_SIZE=str(world_size), MASTER_ADDR=master, MASTER_PORT=str(port))
++        run_env.update({k: str(v) for k, v in r.get("env", {}).items()})   # e.g. NCCL_DEBUG, NCCL_NCHANNELS_PER_NET_PEER
++        saved_sysctl = []
++        for kv in r.get("sysctl", []):   # pod network namespace only; restored after the run
++            key = kv.split("=", 1)[0]
++            old_val = subprocess.run(["sysctl", "-n", key], capture_output=True, text=True).stdout.strip()
++            saved_sysctl.append(f"{key}={old_val}")
++            run(["sysctl", "-w", kv], check=False)
+         try:
+             apply_tc(idx, peer_ips, r.get("delay_ms"), r.get("bandwidth_gbps"))
+             if r.get("type") == "bench":
+@@ -209,6 +216,11 @@
+         except Exception as e:  # e.g. a tc command rejected: record it and move on to the next run
+             log(f"run {tag} failed before/while launching: {e!r}")
+             ret = -1
++        for kv in saved_sysctl:
++            run(["sysctl", "-w", kv], check=False)
++        # DT-FM's tidy_profiling trace (default --profiling) of this rank: per micro-batch recv / compute / send CUDA events
++        for tr in glob.glob(os.path.join(DTFM_DIR, "trace_json", f"*_tidy_profiling_{tag}.json")):
++            shutil.copy(tr, out_dir)
+         log(f"run {tag} exited with {ret}")
+         statuses.append((tag, ret))
+         with open(os.path.join(out_dir, f"status_pod{idx}.txt"), "w") as f:

@@ -1,6 +1,6 @@
 # 시뮬레이터 현재 상태 (v3)
 
-최종 갱신: 2026-12-05 (round 2: 재채점·민감도, 모델 변경 없음). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
+최종 갱신: 2026-12-05 (round 3: 이벤트 모델과 λ ∝ S의 원인 후보, A100 계획. 모델 코드 변경 없음). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
 변경 이력은 [v3 worklog](worklog/2026-12-05_0440_simulator-v3.md)(탐색 기록 전체는 `sim/v3_log.md`),
 [v2 worklog](worklog/2026-11-15_1500_simulator-v2.md), v1 분석은 [0941](worklog/2026-11-15_0941_calib2-analysis-and-optimization-status.md).
 
@@ -25,9 +25,14 @@ bw_eff = min(bw, tcp_window / RTT),   overlap(x, y, k) = max(x, y) + k·min(x, y
   micro-batch마다 자기 단방향 지연의 λ배를 더한다. 느린 hop이 하나 늘 때마다 micro-batch당 그 지연만큼
   느려지는 실측 현상([1633](worklog/2026-11-15_1633_a100-measured-score-agent-cc.md))을 반영한 현상론적 항이다.
   - λ는 파이프라인 크기 S에 비례한다: PP4 0.41, PP8 0.83. 같은 topology에서 PP8의 λ가 PP4의 약 2배로 측정됐다.
-  - 원인은 확인하지 못했다. 후보는 NCCL이 communicator가 클수록 peer당 p2p channel(동시에 보내는 데이터)을 줄이는 동작이다.
-    NCCL 최신 소스(`src/graph/paths.cc`, multi-node에서 peer 수에 맞춰 `p2pnChannelsPerPeer`를 반으로 줄임)에서는 확인했지만,
-    pod에서 쓴 NCCL 버전에서는 확인하지 않았다.
+  - 원인 후보 (round 3, pod에서는 미확인)
+    - pod의 NCCL 2.20.5는 네트워크 peer당 p2p channel을 2개로 시작한다. communicator가 4 rank를 넘으면 1개로 줄인다
+      (`paths.cc` ncclTopoGetNchannels, p2pnChannels = 2 가정).
+    - channel 하나가 TCP 연결 하나이고, 연결마다 소켓 버퍼(약 4–5 MiB)가 따로 있다.
+    - PP8에서는 hop당 버퍼가 activation 한 개(8 MiB)보다 작아진다. 그래서 micro-batch마다 window update를 기다리고,
+      hop 지연이 약 2배 드러난다.
+    - 이 규칙을 넣은 이벤트 모델(아래 5절)은 λ 없이 PP8을 재현한다.
+    - 식으로 쓰면 λ_S = hop_lat·2/c(S)다. 채점에 쓰는 S ∈ {4, 8}에서 v3의 S/4와 같다.
 - **DP (v3에서 바뀜).** DT-FM의 `CentralPSDP`(`DT-FM/data_parallel/dist_dp_central_ps.py`)는 gradient 하나(flatten)를
   `reduce(dst=0)` 한 뒤 `broadcast(src=0)` 한다. NCCL은 이를 ring을 따라 chunk 단위로 흘리는 chain으로 실행한다.
   ring 순서는 DP rank 순서로 가정했다.
@@ -121,9 +126,9 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 | 문제 | 크기 | 상태 |
 |---|---|---|
 | 느린 파이프라인 hop의 누적 | 느린 hop이 하나 늘 때마다 micro-batch당 약 그 링크의 단방향 지연만큼 느려진다 | **v3에서 반영** (`hop_lat`·S/4). run별로 역산한 계수는 PP4 안에서도 0.4–1.0으로 흩어진다 (11-03 T 계열 ≈ 0.55, 1 Gbit hop ≈ 1) |
-| PP8 과소 추정 | LOTO MAPE 8.4% (v2 26%) | 대부분 해소 (λ ∝ S). 다만 근거는 PP8 topology 3개이고, PP8을 빼고 보정하면 아직 20% 과소 추정한다. λ ∝ S의 원인은 미확인 |
-| 파이프라인 방향 효과 | 같은 배치의 역순이 최대 7.6% 다르다 | PP2×DP4의 6–8%는 v3 DP chain이 설명한다 (방향을 바꾸면 큰 stage-0 gradient가 다른 chain을 탄다). PP4·PP8의 1–3%는 미반영 |
-| 링크 대역폭 과대 가정 | NCCL 실측은 tc 설정의 50–88% (지연이 클수록 낮음) | DP 링크에만 0.917 반영. 모든 링크에 적용하면 PP4×DP2를 과대 추정한다 (v2 worklog) |
+| PP8 과소 추정 | LOTO MAPE 8.4% (v2 26%) | 대부분 해소 (λ ∝ S). 다만 근거는 PP8 topology 3개이고, PP8을 빼고 보정하면 아직 20% 과소 추정한다. 원인 후보는 NCCL p2p channel 수(위). 이벤트 모델은 PP8 제외 보정에서도 6.4%다. A100 run 2개로 판정할 수 있다 (`k8s/calib3/`) |
+| 파이프라인 방향 효과 | 같은 배치의 역순이 최대 7.6% 다르다 | PP2×DP4의 6–8%는 v3 DP chain이 설명한다 (방향을 바꾸면 큰 stage-0 gradient가 다른 chain을 탄다). PP4·PP8의 1–3%는 미반영이다. 이벤트 모델은 c2s305 PP4(실측 0.969, 예측 0.971)만 설명한다 |
+| 링크 대역폭 과대 가정 | NCCL 실측은 tc 설정의 50–88% (지연이 클수록 낮음, 대역폭과는 무관) | DP 링크에만 0.917 반영. 모든 링크에 적용하면 PP4×DP2를 과대 추정한다 (v2 worklog). 효율이 지연에만 의존하는 것은 전송마다 RTT 4–8개가 더 드는 TCP slow start와 맞는다 (round 3) |
 | 외삽 | 보정은 N = 8뿐인데 N = 64(PP8×DP8)까지 채점한다 | DP chain은 DP8에서 v2 star와 크게 다를 수 있다. DP4(PP2) 8 run으로만 확인했다. hop 항은 PP8 3 topology로만 확인했다 |
 
 - 이 오차들은 N32·N64 채점(PP8)에 직접 영향을 준다. 실측 확인은 GPU 8장 제약 때문에 N8에서만 가능하다.
@@ -139,8 +144,32 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 - `fit_two_stage`의 phase 잔차는 rank 0의 fwd/bwd를 쓴다. rank 0의 fwd는 파이프라인 전체를 반영하지 않는다(v2 worklog).
   파이프라인 전체(rank 최댓값)로 바꾸면 (S 비례 도입 전 후보 기준) PP8 MAPE 21 → 14.9%, 쌍 410이지만 11-03 MAPE가 5.3 → 7.1%로 나빠지고,
   v2도 함께 바뀌므로(쌍 387) 바꾸지 않았다.
-- 시도했지만 채택하지 않은 수정: v2 이전 것은 [1500 worklog](worklog/2026-11-15_1500_simulator-v2.md), v3 탐색 후보 48개는
-  `sim/v3_log.md` (round 2의 #29–#48 포함: λ ∝ S−1·S², 위치·부하 가중, DP head start 등).
+- 시도했지만 채택하지 않은 수정: v2 이전 것은 [1500 worklog](worklog/2026-11-15_1500_simulator-v2.md), v3 탐색 후보는
+  `sim/v3_log.md` (round 2의 #29–#48: λ ∝ S−1·S², 위치·부하 가중, DP head start 등. round 3의 #49–#56: 이벤트 모델과 ablation,
+  공칭 대역폭 닫힌 식).
+
+### 오프라인 기준 모델: 이벤트 시뮬레이션 (round 3, [worklog](worklog/2026-12-05_0600_simulator-v3-round3.md))
+
+`sim/scratch/r3_net.py`(phase 하나), `sim/scratch/r3_iter.py`(iteration, LOTO).
+- hop마다 128 KiB chunk 단위로 다음을 시뮬레이션한다.
+  - NCCL 커널 직렬화: 한 communicator 안에서 host launch 순서(recv i, send i)대로 돈다.
+  - 송신 버퍼
+  - pod별 netem 큐: (지연, 대역폭) 쌍마다 하나를 공유하고, `time_to_send = max(직전, now + delay) + len/rate`다.
+  - TCP: ACK, 수신 window update, slow start, idle restart
+  - 제한된 수신 소켓 버퍼와 NCCL FIFO
+  - p2p channel 수 c(S)
+- 자유 파라미터는 연결당 소켓 버퍼 하나(4.5 MiB)다. 계산 파라미터는 `theta.json`, DP·optimizer는 v3 식을 쓴다.
+- 120 run LOTO는 3.7%다 (PP8 6.5, PP4 3.4, PP2 3.9). 순서 쌍 420, Spearman 0.941, top-1 손해 0.14 / 1.99%다.
+- 엄격한 검증
+  - PP8 제외 보정 → PP8: 6.4%
+  - 11-03만 보정 → 11-15: 3.4% (99/101)
+  - holdout 17 run: 3.2%, 이득 방향 10/10
+  - v3는 각각 5.0%, 19.9%, 8.1%, 5.2%다.
+- 버퍼 크기에는 절벽이 있다. 3.5 MiB나 6 MiB 이상에서는 크게 나빠진다.
+  PP8을 보지 않고 고르면 4 MiB가 되고, 이때 PP8 제외 검증은 10.8%다.
+- 1회 계산이 N8 약 0.4 s, N64 약 1.7 s다 (v2의 약 10⁴배). cost_fn으로는 쓸 수 없다.
+- N32·N64 배치 218개에서 v3와의 Kendall τ는 0.67이다. v3가 고른 배치가 이벤트 모델에서 입는 손해는 최대 3.9%다.
+  세 프로그램의 순서는 같다.
 
 ## 6. MILP와 탐색에 주는 영향
 

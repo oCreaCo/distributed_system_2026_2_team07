@@ -300,3 +300,170 @@ agent_cc re-run with each variant as cost_fn: about 21 distinct placements per t
 - agent_cc's own search is noisy at N64: re-searching with a slightly different cost_fn gives placements up to 12%
   better or worse under the same model (`r2_reopt.py`, negative regrets), so per-topology regrets from a single search
   are search noise + model difference; `r2_rank.py` therefore compares against the best of the whole placement set.
+
+# Round 3 (2026-12-05 05:30-): event-level model derived from the code (no λ)
+
+Scripts (`sim/scratch/`): `r3_data.py` (per-replica hops + per-rank phases), `r3_des.py` (chunk-level max-plus DES),
+`r3_net.py` (event simulation with netem / TCP / NCCL), `r3_eval.py` / `r3_eval2.py` / `r3_grid3.py` / `r3_chan.py`
+(phase-level scoring), `r3_iter.py` (iteration-level candidate, LOTO + strict), `r3_cmp.py` (per-run comparison),
+`r3_holdout.py`, `r3_bigN.py`, `r3_forms.py` (closed forms at the phase level), `cands4.py` (nominal-bandwidth family).
+
+## Facts from the code and the logs (new this round)
+
+- DT-FM `GpipeAsync`: recv and send on two separate CUDA streams, compute on the default stream, one NCCL communicator
+  per pipeline group. Host launch order per micro-batch is recv(i), compute(i), send(i).
+- NCCL 2.20.5 runs in the pods (torch watchdog message in an 11-14 log).
+  - NCCL kernels of one communicator are serialized in host launch order (strong-stream deviceStream). So recv(i+1)
+    waits for send(i).
+  - Socket transport (`net_socket.cc`): no CTS. The size goes on the control socket, then the data. The only flow
+    control is TCP.
+  - Recv proxy (`net.cc`): posts irecv at host launch time, up to NCCL_STEPS slots.
+  - p2p channels per network peer: start at 2, halved while 2·nRanks > 4·p2pnChannels (`paths.cc`,
+    ncclTopoGetNchannels). Assuming p2pnChannels = 2, that gives 2 at PP2 / PP4 and 1 at PP8. Not verified on the pods
+    (netCountByBw unknown).
+- `k8s/test.py`: one netem qdisc per distinct (delay, bw) pair per pod, shared by all destinations with that pair.
+  `limit` is huge, so there is no loss. netem with rate: `time_to_send = max(last.tts, now + delay) + len / rate`.
+  TCP ACKs of an incoming hop can wait behind the pod's outgoing activation data.
+- `dist_runner.py` defaults to `--profiling tidy_profiling`, so every calibration run ran with it.
+  - `forward_stage` / `backward_stage` end with `torch.cuda.synchronize()`. The per-rank fwd / bwd phase times are
+    therefore GPU-complete times (sends included), and the gloo barrier cleanly separates the phases.
+  - The traces (per micro-batch CUDA events) were written to `/workspace/DT-FM/trace_json/*_<tag>.json` on the pods
+    and never collected.
+- NCCL pair bench (c2s305): small-message ping-pong latency = d exactly (no handshake). 64 MiB bandwidth / nominal
+  depends on delay, not bandwidth: 0.87 (1.5 ms), 0.83 (10 ms), 0.65 (29 ms, both 0.79 and 1.05 Gbit), 0.62 (39 ms),
+  0.55 (54-62 ms). That is 4-8 extra RTTs per transfer, consistent with a cold TCP slow-start ramp.
+- Identical local conditions, different S (T1, every hop crossing the 11 ms / 1.12 Gbit boundary): PP4 T1_rnd0
+  forward period 83 ms = x + 2·11.5, PP8 p8d1_T1_rev 125 ms = x + 6·10.8. The extra cost per hop is the same; the
+  S-dependence comes from the number of hops times something per hop that is larger at PP8. With nominal x it is not
+  local to one hop: implied λ_nominal is ≈ 1 in both on these links.
+
+## Phase-level candidates (target: forward period per replica, last-stage fwd / (M+S−1); 251 replica targets;
+MAPE all / PP4 / PP8 (bias); reference: v3 closed form fitted in-sample 9.9 / 8.5 / 7.8)
+
+| # | event model | params | all | PP4 | PP8 (bias) | verdict |
+|---|---|---|---|---|---|---|
+| 49 | chunk DES (`r3_des`): serialized NCCL kernels, send / recv buffers, in-flight window | Ns, Nw, Nr grid | 10.8 | 9.1 | 36.2 (−36) | rejected: no setting reaches PP8 |
+| 50 | `r3_net`: + per-pod netem classes (shared per (d, bw)), ACKs through them, cwnd cap, unbounded rcvbuf | W, SB grid | 9.4 | 7.6 | 37.1 (−37) | rejected. Sharing raises PP8 slightly (T1_rev 66 → 84 ms at W 4 MiB) |
+| 51 | #50 + bounded receive buffer with window updates (RB) + NCCL FIFO before the recv kernel | RB, SB, NF, W grid | 9.2 | 6.9 | 33.8 (−34) | rejected for PP8, but per-rank lags now match (below) |
+| 52 | #51 + TCP slow start at phase start and idle restart (IW 10 MSS, RTO = srtt + 200 ms) | 2 connections per hop, 4 / 4 MiB | 9.9 | 7.8 | 35.2 (−35) | homo sweep reproduced with no λ (d10/50/100: 90/162/275 vs 88/164/273), PP8 not |
+| 53 | #52 + random per-message hold Exp(κ·RTT) in a tightly coupled line | κ 0.25-1 | – | – | T1_rev/T1_rnd0 ratio 1.00 → 1.06 (measured 1.51) | rejected: stochastic coupling gives almost no S-dependence |
+| **54** | **#52 with p2p channels per peer from the NCCL rule (2 at PP ≤ 4, 1 at PP8); one TCP connection per channel, each with 4 MiB send / receive buffers** | buffer per connection | **8.7** | **7.8** | **5.3 (+2.5)** | **reproduces PP8 without λ**. Same buffers with 2 channels everywhere: PP8 −35%. With 1 channel everywhere: PP4 +50% |
+
+Per-rank evidence (item 2): forward-phase end lags between consecutive ranks.
+- Measured lags are about one period per stage, even across 2 ms hops: T4 258 / 259 / 150 ms, c2s305 PP8 best ~220-290.
+- With an unbounded receive buffer (#50), the stages upstream of the bottleneck finish seconds early (T4 hop 1: 3.7 s).
+  The bounded-buffer models (#51-#54) give T4 234 / 233 / 92.
+- So there is no more than about one message of buffering per hop.
+
+## Iteration-level event candidates (`r3_iter.py`)
+
+T_iter = G·(T_fwd + T_bwd) + T_opt.
+- The phase times come from the event model, as the max over replicas and stages, since tidy_profiling syncs the GPU
+  and a barrier follows each phase.
+- T_opt is v3's DP chain plus optimizer overlap.
+- Compute parameters are frozen at `sim/theta.json`. They are fitted on no-tc runs only and are identical in every fold.
+- Fitted per fold: opt_per_gparam (stage 1), beta, W (DP only), dp_eff. There is no pipeline parameter.
+- b = socket buffer per TCP connection (send = receive window). The channel rule is as in #54.
+
+Same metrics as above. v3 reference: 5.0 (03 4.6, 15 5.5, PP8 8.4, PP4 4.7, PP2 3.6), pairs 417-418, rho 0.934-0.943,
+regret 0.22/1.99. PP8-excluded fit gives 19.9 (bias −19.9). Date split gives 8.05 (PP8 17.1), 96/101, 0.924, 0.40/1.99.
+
+| # | candidate | LOTO MAPE (PP8, PP4, PP2) | pairs | rho | regret | PP8-excluded (bias) | date split MAPE (PP8) pairs rho regret |
+|---|---|---|---|---|---|---|---|
+| 55a | b 3.5 MiB | 10.4 (25.6, 9.7, 2.6) | 400 | 0.822 | 0.54/6.30 | 25.5 (+25.5) | 10.36 (27.1) 96 0.933 0.26/1.99 |
+| 55b | b 4 | 4.1 (10.9, 3.4, 3.4) | 414 | 0.948 | 0.14/1.99 | 10.8 (+10.8) | 4.23 (9.7) 99 0.963 0.24/1.99 |
+| **55c** | **b 4.5** | **3.7 (6.5, 3.4, 3.9)** | **420** | **0.941** | **0.14/1.99** | **6.4 (+6.2)** | **3.44 (5.3) 99 0.941 0.26/1.99** |
+| 55d | b 5 | 3.8 (3.4, 3.8, 4.2) | 417 | 0.935 | 0.14/1.99 | 3.4 (+1.5) | 3.46 (2.5) 100 0.942 0.26/1.99 |
+| 55e | b 6 | 5.4 (7.9, 5.2, 4.6) | 406 | 0.913 | 1.87/29.5 (T2) | 7.9 (−7.2) | 5.55 (9.2) 98 0.940 0.04/0.14 |
+| 55f | b 8 | 8.6 (29.7, 6.7, 4.9) | 393 | 0.902 | 1.86/29.5 | 29.7 (−29.7) | 10.71 (33.6) 94 0.927 |
+| 55g | send 4 / recv 3, 4 / 5, 3 / 4, 5 / 4 MiB | 12.3 / 3.7 / 11.9 / 3.5 | 411 / 421 / 377 / 417 | 0.861 / 0.940 / 0.816 / 0.887 | | 37.2 / 6.6 / 27.4 / 5.9 | |
+| 56a | ablation: b 4, 2 channels at every S | 5.8 (29.7) | 414 | 0.961 | 0.01/0.11 | 29.7 (−29.7) | 8.38 (33.6) 100 0.985 0.02/0.11 |
+| 56b | ablation: b 5, 2 channels at every S | 6.3 (31.5) | 408 | 0.957 | 0.01/0.11 | 31.5 (−31.5) | 9.14 (35.1) 101 0.987 0.02/0.11 |
+| 56c | ablation of 55c: no slow start / idle restart | 5.5 (4.9) | 412 | 0.925 | 1.99/29.5 (T2) | 4.9 (−0.7) | 6.26 (4.1) 98 0.937 |
+| 56d | ablation of 55c: one netem queue per destination (not shared) | 4.4 (6.2) | 411 | 0.903 | 0.14/1.99 | 6.2 (+5.4) | 4.83 (5.4) 93 0.881 |
+| 56e | ablation of 55c: NCCL kernels not serialized | 7.3 (23.4) | 395 | 0.912 | 0.14/1.99 | 23.5 (−23.5) | 9.24 (24.2) 95 0.924 |
+| 56f | ablation of 55c: unbounded receive buffer | 6.5 (21.2) | 398 | 0.916 | 0.43/6.66 | 21.3 (−19.5) | 8.44 (21.9) 93 0.927 |
+
+- Every mechanism is needed: channel halving, serialization, bounded receive buffer, slow start, shared netem queue.
+  Removing any one costs MAPE or ranking.
+- The 2-channel ablations rank best within groups (rho 0.96, regret 0.01/0.11), because the PP8 level does not enter
+  within-group ranking. Their absolute PP8 error is −30%.
+- **Sensitivity:** b is a cliff parameter. Below about 4 MiB per connection (2 × b < one 8 MiB activation at PP4),
+  PP4 latency exposure explodes. Above about 5.5 MiB the PP8 penalty disappears, and T2's long high-bandwidth hops
+  become too cheap (regret 29.5%).
+- **Which b counts as out of sample:**
+  - The phase-level grid that suggested 4 MiB used PP8 data.
+  - Choosing b by non-PP8 LOTO MAPE alone gives b = 4 (PP4 + PP2 MAPE 6.8 vs 7.3 at 4.5). With b = 4 the PP8-excluded
+    error is 10.8% (bias +10.8).
+  - b = 4.5 is the middle of the non-PP8 plateau (4-5 MiB). It was fixed as the candidate before the holdout check.
+  - Linux defaults for comparison: tcp_wmem max 4 MiB, tcp_rmem max 6 MiB (window ≈ ½–⅔ of it). So 4-5 MiB per
+    connection is physically plausible. The fitted DP window W ≈ 7.5 MiB ≈ 2 connections × b, which is consistent.
+
+Checks of 55c (b 4.5):
+- **Open (c), single long-latency hop runs:** the event model removes the bias.
+  - LOTO mean error −2.7% → −0.2%; mean |err| 4.5 → 3.2.
+  - T4: −4..−5% → +1..+2%. s100 / s102 dtfm: −6.8 / −4.0 → −3.5 / −2.6.
+- **Open (b), direction:**
+  - p4d2_c2s305 rev / best: measured 0.969, v3 0.989, event 0.971.
+  - c2s323: 0.986 / 1.000 / 0.997.
+  - p8: 1.001 / 1.000 / 0.998 and 0.980 / 1.000 / 1.001.
+  - So the event model explains the c2s305 PP4 case, but not c2s323 or PP8.
+- **PP8 per run (LOTO):** c2s305 −0.3 … +6.7%, c2s323 +6 … +9.5%, T1_rev +5.5%. The worst is T1_identity at +16.1%:
+  one slow hop and six 1 ms hops, over-predicted.
+- **Holdout (17 runs; the only look for the event model, b fixed before):**
+  - event: MAPE 3.2%, ratio |err| 1.7%, sign 10/10, geomean 1.147 (measured 1.139).
+  - v3 (same script): 5.2%, 3.9%, 10/10, 1.143.
+- **Big N (`r3_bigN.py`, same 218 placements as `r2_rank.py`, N32 / N64 train + heldout):**
+  - v3 vs event: Kendall tau mean 0.666 (min 0.284). Top-1 same 4/12. Regret of v3's choice under the event model is
+    1.42% mean, 3.87% max.
+  - The event model gives paper_ga 6-45% longer times than v3.
+  - Program scores (paper_ga / program, N32 / N64): agent_cc 1.180 / 1.060, EvoX 1.143 / 1.048, adaevolve 1.316 /
+    1.223. Under v3: 1.234 / 1.127, 1.181 / 1.117, 1.327 / 1.318. Same order.
+- **Implied λ of the event model** (forward periods, v3's window-limited x): PP4 median 0.30, PP8 median 1.07.
+  Measured on the same targets: 0.63 and 1.09.
+- **Cost:** about 0.4 s CPU per N8 run, about 1.7 s per N32 / N64 placement (128 KiB chunks). That is about 10^4 × v2
+  (0.12 ms) and far over the ~0.3 ms budget. Coarser chunks give at most ~8×. **Not usable as cost_fn: offline
+  reference model.**
+- **Closed form that approximates it:** v3 itself.
+  - The event model's S-dependence comes from the channel count: λ_S = hop_lat · 2 / c(S), c = 2 for S ≤ 4, 1 for S ≥ 5.
+  - This equals v3's hop_lat · S/4 for the scored S ∈ {4, 8} (PP2 has no non-bottleneck hop).
+  - The event model gives v3's fitted λ ∝ S form a mechanism. The model code stays unchanged.
+
+## Closed-form side results
+
+- `r3_forms.py`, phase level, in-sample, PP8-excluded fit → PP8:
+  - v3 form (window-limited x, λ·S/4): PP8 +8.3% bias.
+  - Nominal x, constant λ: −11%.
+  - Slack- or load-hidden latencies: −13 … −16%.
+- `cands4.py` (iteration LOTO), pipeline x at nominal tc bandwidth × e_pp (no TCP window; DP keeps it):
+
+  | λ scaling | LOTO MAPE (PP8) | pairs | rho | regret | PP8-excluded | date split |
+  |---|---|---|---|---|---|---|
+  | constant | 7.1 (16.0) | 401 | 0.915 | 2.07/29.5 (T2) | 21.8 | 6.73 (18.3) |
+  | S/4 | 6.1 (6.1) | 405 | 0.910 | | 5.8 (bias −2.9) | 4.77 (7.6) |
+  | (S−1)/3 | 6.4 (7.1) | 405 | 0.916 | | 7.1 | 5.35 (11.0) |
+
+  - e_pp goes to its bound 1.0 in all three.
+  - All are rejected: T2_dplocal (three 52 ms / 1 Gbit hops) is predicted best and measured 4th (29.5% regret). Long
+    high-bandwidth hops need the window-limited x.
+  - The better PP8 extrapolation of nominal x × S/4 comes from x no longer absorbing latency in PP4. In the event model
+    slow start plays that role.
+
+## Further checks of 55c (`r3_ranks.py`, `r3_distill.py`, `r3_dpcheck.py`, `r3_bigN.py <variant>`)
+
+- **Per-rank phase targets** (960 rank-phases).
+  - Measured per-rank fwd and bwd are GPU-complete times because of tidy_profiling; bwd includes the barrier wait.
+  - Event model: fwd MAPE 8.7% (PP4 8.5, PP8 3.8), bwd 9.9% (PP8 6.0).
+  - v3's rank-independent (M+S−1)·P: 21.0%, 14.7%.
+  - Spread of forward-end times first → last stage, as a fraction of the phase: measured median 0.092, event 0.069,
+    correlation 0.72.
+- **Big-N disagreement with v3 is structural, not noise.**
+  - Event b4.5 vs other event variants: b5 tau 0.967 (top-1 10/12, regret max 0.7%), unshared netem 0.998,
+    no slow start: tau vs v3 0.642. Unbounded receive buffer: tau vs v3 0.470.
+  - Refitting v3's hop_lat, W and alpha to the event times (leave one topology out) lowers MAPE vs event from 20.2% to
+    7.8%. It does not raise tau (0.666 → 0.658).
+  - The disagreement sits mostly in the pipeline term. v3's pipeline-only tau vs event is 0.05–0.86 per topology.
+  - So no refit of v3's closed form reproduces the event model's ordering at N32 / N64. Its regret is small, though:
+    v3's choice costs ≤ 3.9% under the event model.
+- **Not identified:** which event-model feature v3 lacks at big N. Candidates are the buffer-deficit per hop
+  (nonlinear in bw·RTT) and the stage-level serialization coupling.

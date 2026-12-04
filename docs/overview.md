@@ -11,7 +11,7 @@ DT-FM의 GPU 배치 알고리즘(Hybrid GA + Local Search)을 ADRS(LLM 기반 �
 | 목표 | 상태 |
 |---|---|
 | G1. DT-FM 배치 탐색 재현 | 완료. 원 scheduler 호출(`k8s/run_scheduler.py`). A100 실측은 11-03에 74 run, 11-15에 63 run과 NCCL bench 2개 |
-| G2. 유용한 시뮬레이터 | v3 (12-05): 120 run LOTO MAPE 5.0% (PP8 8.4%), 순서 쌍 418/438, Spearman 0.943, top-1 손해 최대 1.99% (v2 10.8%, 26%, 391, 0.854, 6.66%). 보정 밖 실측 17 run MAPE 5.2%, 이득 방향 10/10. v3 재채점(12-05): agent_cc 1.172/1.200, EvoX 1.157/1.195, adaevolve 1.229/1.294로 순위 역전 (adaevolve만 ga_sim 초과) → [simulator.md](simulator.md), [round2](worklog/2026-12-05_0530_simulator-v3-round2.md) |
+| G2. 유용한 시뮬레이터 | v3 (12-05): 120 run LOTO MAPE 5.0% (PP8 8.4%), 순서 쌍 418/438, Spearman 0.943, top-1 손해 최대 1.99% (v2 10.8%, 26%, 391, 0.854, 6.66%). 보정 밖 실측 17 run MAPE 5.2%, 이득 방향 10/10. v3 재채점(12-05): agent_cc 1.172/1.200, EvoX 1.157/1.195, adaevolve 1.229/1.294로 순위 역전 (adaevolve만 ga_sim 초과) → [simulator.md](simulator.md), [round2](worklog/2026-12-05_0530_simulator-v3-round2.md). round3: 코드에서 유도한 이벤트 모델(오프라인 기준, cost_fn에는 느림)이 λ ∝ S를 NCCL p2p channel 수로 설명하고 LOTO 3.7%, PP8 제외 검증 6.4%(v3 19.9%). A100 판정 계획 `k8s/calib3/` → [round3](worklog/2026-12-05_0600_simulator-v3-round3.md) |
 | G3. 자동 탐색 성능 평가 | adaevolve·EvoX·CEGAS 모두 train 1.27 근처에서 포화. agent_cc가 최고이고, MILP 정확 최적값 대비 0.1–2.6% 차이 → [policies.md](policies.md), [MILP](milp-exact-optimum.md) |
 | G4. 일반화·재현성 | 실측에서 agent_cc가 DT-FM보다 평균 1.139배 빠르다 (N8, 10 topology). 처음 보는 topology에서는 1.089배. 재현 절차와 검증 결과 → [reproduce.md](reproduce.md) |
 | G5. 남은 여지 | 탐색 여지는 v2 기준 N64 2.6%. 실측 여지는 주로 시뮬레이터 정확도에 있다 → [handoff.md](handoff.md#3-다음-단계-우선순위-순) |
