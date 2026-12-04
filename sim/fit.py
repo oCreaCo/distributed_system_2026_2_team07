@@ -4,9 +4,16 @@
 
 Data: A100_results/summary.json (from k8s/collect_results.py summarize) + k8s/calib/manifest.json.
 The first single-run measurements (case3_*, full_notc) are mapped onto the T1 topology here.
+
+Breakdown targets (--targets): besides the iteration time, the fit matches the model's per-GA-step forward / backward
+phase and the optimizer step. "rank0" (every theta before 2026-12-05 round 6) uses rank 0's logged fwd / bwd; rank 0's
+forward ends before the last stage's and its backward includes the wait for it, so that split is not the model's.
+"phase" uses phase_targets() (phase times from absolute per-rank timing). The optimizer target is rank 0's in both.
 """
+import glob
 import json
 import os
+import re
 import sys
 from collections import defaultdict
 
@@ -25,7 +32,7 @@ LEGACY = {  # tag -> (topology, placement, rank_map); 10-iteration runs from the
 }
 
 
-def load():
+def load(targets="rank0"):
     summary = json.load(open(os.path.join(ROOT, "A100_results", "summary.json")))
     manifest = json.load(open(os.path.join(ROOT, "k8s", "calib", "manifest.json")))
     topologies = manifest["topologies"]
@@ -40,8 +47,8 @@ def load():
         r0 = r.get("ranks", {}).get("0") or r.get("ranks", {}).get(0) or {}
         runs.append({"tag": tag, "topology": r["topology"], "placement": r.get("placement", ""),
                      "spec": spec, "measured": r["iter_s"], "paper_cost": paper_cost(r, topologies),
-                     "breakdown": {k: r0.get(k) for k in ("fwd", "bwd", "opt")}})
-    return runs + load_inline(summary)
+                     "breakdown": breakdown(tag, spec, r0, targets)})
+    return runs + load_inline(summary, targets=targets)
 
 
 # 2026-11-15 runs: configs with inline delay/bandwidth matrices (ADRS N=8 topologies and calib2), PP4xDP2 unless
@@ -52,7 +59,7 @@ INLINE_CONFIGS = ["adrs/dtfm_placement/output/a100_N8_heldout_val.json", "adrs/d
                   "k8s/calib2/p2d4.json"]
 
 
-def load_inline(summary, configs=INLINE_CONFIGS):
+def load_inline(summary, configs=INLINE_CONFIGS, targets="rank0"):
     runs, seen = [], set()
     for path in configs:
         cfg = json.load(open(os.path.join(ROOT, path)))
@@ -67,8 +74,48 @@ def load_inline(summary, configs=INLINE_CONFIGS):
             r0 = m.get("ranks", {}).get("0") or {}
             runs.append({"tag": r["tag"], "topology": topo, "group": f"{topo}/pp{spec.pp}dp{spec.dp}",
                          "placement": parts[-1], "spec": spec, "measured": m["iter_s"], "paper_cost": None,
-                         "breakdown": {k: r0.get(k) for k in ("fwd", "bwd", "opt")}})
+                         "breakdown": breakdown(r["tag"], spec, r0, targets)})
     return runs
+
+
+def breakdown(tag, spec, r0, targets):
+    bd = {k: r0.get(k) for k in ("fwd", "bwd", "opt")}
+    if targets == "phase":
+        bd.update(phase_targets(tag, spec.pp))
+    elif targets != "rank0":
+        raise ValueError(targets)
+    return bd
+
+
+LOG_LINE = re.compile(r"Rank \d+ node (forward pass|backward pass|whole iteration)(?: (\d+)/\d+)? takes ([\d.]+)s")
+
+
+def phase_targets(tag, pp):
+    """Mean forward / backward phase per GA step of pipeline replica 0 (ranks 0..pp-1), from the per-rank logs.
+    All ranks leave the iteration-start barrier together, so cumulative logged times are absolute end times.
+    fwd = last forward end over the replica's ranks - rank 0's forward start (stage 0 start -> last stage end, as the model);
+    bwd = rank 0's backward end - that. Iteration 0 is skipped, as in the summary; G * (fwd + bwd) + rank 0's optimizer
+    step then equals rank 0's iteration time."""
+    times = {}                                    # rank -> array (iterations, GA steps, 2) of logged fwd, bwd times
+    for path in glob.glob(os.path.join(ROOT, "A100_results", tag, "rank*_pod*.log")):
+        rank = int(re.match(r"rank(\d+)_", os.path.basename(path))[1])
+        iters, cur = [], {}
+        for line in open(path, errors="ignore"):
+            m = LOG_LINE.search(line)
+            if not m:
+                continue
+            if m[1] == "whole iteration":
+                iters.append([[cur[("forward pass", k)], cur[("backward pass", k)]] for k in range(len(cur) // 2)])
+                cur = {}
+            else:
+                cur[(m[1], int(m[2]))] = float(m[3])
+        times[rank] = np.array(iters[1:])
+    n = min(len(times[r]) for r in range(pp))
+    ends = {r: np.cumsum(times[r][:n].reshape(n, -1), axis=1).reshape(n, -1, 2) for r in range(pp)}
+    fwd_end = np.max([ends[r][:, :, 0] for r in range(pp)], axis=0)
+    bwd_end0 = ends[0][:, :, 1]
+    start0 = np.concatenate([np.zeros((n, 1)), bwd_end0[:, :-1]], axis=1)
+    return {"fwd": float(np.mean(fwd_end - start0)), "bwd": float(np.mean(bwd_end0 - fwd_end))}
 
 
 def paper_cost(r, topologies):
@@ -106,8 +153,9 @@ def main():
     ap.add_argument("--exclude", help="regex on tags to leave out of the fit")
     ap.add_argument("--out", default=os.path.join(ROOT, "sim", "theta.json"))
     ap.add_argument("--init", help="theta json to start the least-squares fit from")
+    ap.add_argument("--targets", choices=["rank0", "phase"], default="rank0", help="breakdown targets (module docstring)")
     a = ap.parse_args()
-    runs = load()
+    runs = load(a.targets)
     if a.exclude:
         runs = [r for r in runs if not re.search(a.exclude, r["tag"])]
     print(f"{len(runs)} measured runs")

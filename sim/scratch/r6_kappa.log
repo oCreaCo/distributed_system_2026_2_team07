@@ -1,0 +1,13 @@
+(1) same hop sequence, forward vs backward (only compute differs)
+  p8d1_T1_identity     F   63.9 | p8d1_T1_identity     B   71.1 | dP/dc measured 0.41  v3.1 1.00  2/3-token w4.5 0.33  w9 0.00  kappa 0.53
+  p8d1_T1_rev          F  116.3 | p8d1_T1_rev          B  126.4 | dP/dc measured 0.57  v3.1 1.00  2/3-token w4.5 0.50  w9 0.50  kappa 0.53
+  p8_c2s305_best       F  208.8 | p8_c2s305_bestrev    B  216.4 | dP/dc measured 0.43  v3.1 1.00  2/3-token w4.5 0.22  w9 0.50  kappa 0.53
+  p8_c2s305_bestrev    F  212.0 | p8_c2s305_best       B  222.8 | dP/dc measured 0.61  v3.1 1.00  2/3-token w4.5 0.22  w9 0.50  kappa 0.53
+  p8_c2s323_best       F  220.6 | p8_c2s323_bestrev    B  228.8 | dP/dc measured 0.47  v3.1 1.00  2/3-token w4.5 0.33  w9 0.00  kappa 0.53
+  p8_c2s323_bestrev    F  220.7 | p8_c2s323_best       B  229.8 | dP/dc measured 0.52  v3.1 1.00  2/3-token w4.5 0.33  w9 0.00  kappa 0.53
+  mean dP/dc: {'Pm': 0.5, 'v31': 1.0, 'tok45': 0.32, 'tok9': 0.25, 'kc': 0.53}
+(2) period error vs measured over the 20 PP8 phases: MAPE / bias %
+  v31      6.3 /  +4.7   worst p8d1_T1_identity B +20.3
+  tok45   24.2 / -23.4   worst p8_c2s305_best B -35.9
+  tok9    38.9 / -38.9   worst p8_c2s323_worst B -48.6
+  kc       4.4 /  -1.0   worst p8_c2s323_worst F +9.5

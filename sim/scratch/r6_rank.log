@@ -1,0 +1,36 @@
+{'v3.1 rank0': 'theta.json', 'v3.1 phase': 'theta_v31_phase.json', 'v3 rank0': 'theta_v3.json', 'v3 phase': 'theta_v3_phase.json', 'v2 rank0': '../adrs/dtfm_placement/output/sim_v2/theta.json', 'v2 phase': 'theta_v2_phase.json'}
+v3.1 rank0                         vs event: tau mean 0.897 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+v3.1 phase                         vs event: tau mean 0.900 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+v3 rank0                           vs event: tau mean 0.666 min 0.284 top-1 4/12 regret mean 1.42 max 3.87  MAPE 20.2
+v3 phase                           vs event: tau mean 0.669 min 0.284 top-1 5/12 regret mean 1.41 max 3.87  MAPE 18.9
+v2 rank0                           vs event: tau mean 0.189 min -0.138 top-1 1/12 regret mean 28.41 max 61.71  MAPE 24.3
+v2 phase                           vs event: tau mean 0.190 min -0.138 top-1 1/12 regret mean 28.41 max 61.71  MAPE 24.5
+tau(v3.1 phase, v3.1 rank0) on the 218 set: mean 0.996 min 0.989
+tau(v3 rank0, v3.1 rank0) on the 218 set: mean 0.736 min 0.535
+tau(v3 phase, v3.1 rank0) on the 218 set: mean 0.734 min 0.520
+tau(v2 rank0, v3.1 rank0) on the 218 set: mean 0.164 min -0.128
+tau(v2 phase, v3.1 rank0) on the 218 set: mean 0.165 min -0.128
+fresh1000_1009: v3.1 rank0                     tau mean 0.964 min 0.854 top-1 20/20 regret mean 0.00 max 0.00 MAPE 1.3
+fresh1000_1009: v3.1 phase                     tau mean 0.963 min 0.854 top-1 20/20 regret mean 0.00 max 0.00 MAPE 1.3
+fresh1000_1009: v3 rank0                       tau mean 0.847 min 0.553 top-1 18/20 regret mean 0.67 max 8.45 MAPE 15.1
+fresh1000_1009: v3 phase                       tau mean 0.846 min 0.545 top-1 18/20 regret mean 0.67 max 8.45 MAPE 13.7
+fresh1000_1009: v2 rank0                       tau mean 0.543 min 0.103 top-1 9/20 regret mean 18.34 max 51.79 MAPE 28.6
+fresh1000_1009: v2 phase                       tau mean 0.543 min 0.103 top-1 9/20 regret mean 18.34 max 51.79 MAPE 28.8
+fresh1000_1009_n8_16: v3.1 rank0                     tau mean 0.977 min 0.851 top-1 20/20 regret mean 0.00 max 0.00 MAPE 0.6
+fresh1000_1009_n8_16: v3.1 phase                     tau mean 0.974 min 0.851 top-1 20/20 regret mean 0.00 max 0.00 MAPE 0.7
+fresh1000_1009_n8_16: v3 rank0                       tau mean 0.834 min 0.549 top-1 17/20 regret mean 0.09 max 0.81 MAPE 4.0
+fresh1000_1009_n8_16: v3 phase                       tau mean 0.844 min 0.549 top-1 17/20 regret mean 0.09 max 0.81 MAPE 3.9
+fresh1000_1009_n8_16: v2 rank0                       tau mean 0.685 min 0.260 top-1 13/20 regret mean 5.82 max 43.64 MAPE 11.5
+fresh1000_1009_n8_16: v2 phase                       tau mean 0.685 min 0.260 top-1 13/20 regret mean 5.82 max 43.64 MAPE 11.3
+fresh2000_2009: v3.1 rank0                     tau mean 0.930 min 0.602 top-1 18/20 regret mean 0.10 max 1.37 MAPE 1.1
+fresh2000_2009: v3.1 phase                     tau mean 0.930 min 0.602 top-1 18/20 regret mean 0.10 max 1.37 MAPE 1.1
+fresh2000_2009: v3 rank0                       tau mean 0.798 min 0.520 top-1 15/20 regret mean 0.90 max 6.12 MAPE 11.0
+fresh2000_2009: v3 phase                       tau mean 0.797 min 0.520 top-1 15/20 regret mean 0.90 max 6.12 MAPE 9.7
+fresh2000_2009: v2 rank0                       tau mean 0.586 min 0.021 top-1 12/20 regret mean 12.90 max 63.57 MAPE 26.2
+fresh2000_2009: v2 phase                       tau mean 0.586 min 0.021 top-1 12/20 regret mean 12.90 max 63.57 MAPE 26.3
+fresh2000_2009_n8_16: v3.1 rank0                     tau mean 0.990 min 0.935 top-1 19/20 regret mean 0.05 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 phase                     tau mean 0.987 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: v3 rank0                       tau mean 0.858 min 0.577 top-1 15/20 regret mean 0.98 max 10.82 MAPE 4.8
+fresh2000_2009_n8_16: v3 phase                       tau mean 0.856 min 0.577 top-1 15/20 regret mean 0.98 max 10.82 MAPE 4.5
+fresh2000_2009_n8_16: v2 rank0                       tau mean 0.611 min 0.247 top-1 11/20 regret mean 2.85 max 26.78 MAPE 11.6
+fresh2000_2009_n8_16: v2 phase                       tau mean 0.611 min 0.247 top-1 11/20 regret mean 2.85 max 26.78 MAPE 11.3

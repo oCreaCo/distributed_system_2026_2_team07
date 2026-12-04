@@ -39,10 +39,19 @@ $P sim/fit.py --init /tmp/init_v31.json --out /tmp/theta_v31.json   # sim/theta.
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
 t['hop_lat']=0.5; json.dump(t, open('/tmp/init_v3.json','w'))"
 $P sim/fit.py --init /tmp/init_v3.json --out /tmp/theta_v3.json     # sim/theta_v3.json과 차이 0 (2026-12-05 확인)
-$P sim/compare_versions.py                                          # v1 / v2 / v3 / v3.1 LOTO + holdout -> sim/loto_versions.json
+$P sim/compare_versions.py                                          # v1 / v2 / v3 / v3.1 (+ phase 목표 행) LOTO + holdout -> sim/loto_versions.json
+# phase 목표 (round 6, 기본값 아님): 같은 시작점에 --targets phase
+$P sim/fit.py --init /tmp/init_v31.json --targets phase --out /tmp/theta_v31_phase.json   # sim/theta_v31_phase.json
+$P sim/fit.py --init /tmp/init_v3.json --targets phase --out /tmp/theta_v3_phase.json     # sim/theta_v3_phase.json
+$P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
+json.dump(t, open('/tmp/init_v2.json','w'))"
+$P sim/fit.py --init /tmp/init_v2.json --targets phase --out /tmp/theta_v2_phase.json     # sim/theta_v2_phase.json
 ```
 
-- v2 θ는 `hop_lat` 없이(10개) 같은 방법으로 만든다. 10개짜리 θ는 `stepsim`이 v2 식으로, 11개는 v3, 13개는 v3.1로 계산한다.
+- v2 θ는 `hop_lat` 없이(10개) 같은 방법으로 만든다 (`/tmp/init_v2.json`으로 `--targets rank0`이면 `output/sim_v2/theta.json`과 차이 0).
+  10개짜리 θ는 `stepsim`이 v2 식으로, 11개는 v3, 13개는 v3.1로 계산한다.
+- `--targets`는 phase 잔차의 목표다. `rank0`(기본)은 rank 0이 찍은 fwd/bwd로 기존 θ를 모두 차이 0으로 재현한다 (2026-12-05 round 6 확인).
+  `phase`는 `A100_results/<tag>/rank*_pod*.log`에서 절대 시각으로 다시 뽑은 phase 시간이다 ([simulator.md](simulator.md) 5절).
 - v3.1의 `sock_buf_mb`, `fill_k`는 적합하지 않는 고정값이다 (`stepsim.NET_IDX_V31`).
 - `fit.py`의 기본 `--out`은 `sim/theta.json`이라 덮어쓴다. 비교할 때는 다른 경로를 준다.
 - `--init` 없이 돌리면 `beta`가 9.1% 다른 값이 나온다 ([simulator.md](simulator.md#2-파라미터-v3-simthetajson)).

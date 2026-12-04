@@ -1,0 +1,5 @@
+W4.0 e0.9 b0.1: PP8-excluded MAPE 6.1 bias +6.0 | date split MAPE 3.44 PP8 5.8 pairs 101/101 rho 0.978 regret 0.40/1.99
+W8.0 e0.9 b0.1: PP8-excluded MAPE 6.1 bias +6.0 | date split MAPE 3.44 PP8 5.8 pairs 100/101 rho 0.977 regret 0.40/1.99
+W12.0 e0.9 b0.1: PP8-excluded MAPE 6.1 bias +6.0 | date split MAPE 3.44 PP8 5.8 pairs 100/101 rho 0.977 regret 0.40/1.99
+W8.0 e0.7 b0.1: PP8-excluded MAPE 6.1 bias +6.0 | date split MAPE 3.44 PP8 5.8 pairs 100/101 rho 0.977 regret 0.40/1.99
+W8.0 e0.9 b0.5: PP8-excluded MAPE 5.6 bias +5.3 | date split MAPE 3.70 PP8 5.5 pairs 99/101 rho 0.967 regret 0.40/1.99

@@ -1,0 +1,5 @@
+v3 (harness)/rank0 W4.0 e0.9 b0.1 MAPE  5.0 (03  4.6, 15  5.5, PP8  8.4, PP4  4.7, PP2  3.6) pairs 417/438 rho 0.934 regret 0.22/1.99 {}
+v3 (harness)/rank0 W8.0 e0.9 b0.1 MAPE  5.0 (03  4.6, 15  5.5, PP8  8.4, PP4  4.7, PP2  3.6) pairs 417/438 rho 0.924 regret 0.23/1.99 {}
+v3 (harness)/rank0 W12.0 e0.9 b0.1 MAPE  5.0 (03  4.6, 15  5.5, PP8  8.4, PP4  4.7, PP2  3.6) pairs 417/438 rho 0.934 regret 0.22/1.99 {}
+v3 (harness)/rank0 W8.0 e0.7 b0.1 MAPE  5.0 (03  4.6, 15  5.5, PP8  8.4, PP4  4.7, PP2  3.6) pairs 417/438 rho 0.934 regret 0.22/1.99 {}
+v3 (harness)/rank0 W8.0 e0.9 b0.5 MAPE  5.0 (03  4.6, 15  5.5, PP8  8.4, PP4  4.8, PP2  3.6) pairs 417/438 rho 0.934 regret 0.22/1.99 {}

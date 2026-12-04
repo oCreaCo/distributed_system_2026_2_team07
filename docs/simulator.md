@@ -1,7 +1,7 @@
 # 시뮬레이터 현재 상태 (v3.1)
 
-최종 갱신: 2026-12-05 (round 5: 남은 오차 진단, 매끄러움, A100 계획에 v3.1 예측 추가, 모델 변경 없음. round 4: 이벤트 모델에서 유도한 닫힌 식 v3.1 채택. round 3: 이벤트 모델과 λ ∝ S의 원인 후보, A100 계획). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
-변경 이력은 [round 5 worklog](worklog/2026-12-05_0740_simulator-v3-round5.md), [v3.1 worklog](worklog/2026-12-05_0625_simulator-v3-round4.md), [v3 worklog](worklog/2026-12-05_0440_simulator-v3.md)(탐색 기록 전체는 `sim/v3_log.md`),
+최종 갱신: 2026-12-05 (round 6: 보정 목표를 phase 시간으로 바꾸는 옵션 `fit.py --targets phase`와 모든 버전의 phase θ, 기본값은 그대로. round 5: 남은 오차 진단, 매끄러움, A100 계획에 v3.1 예측 추가, 모델 변경 없음. round 4: 이벤트 모델에서 유도한 닫힌 식 v3.1 채택. round 3: 이벤트 모델과 λ ∝ S의 원인 후보, A100 계획). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
+변경 이력은 [round 6 worklog](worklog/2026-12-05_0800_simulator-v3-round6.md), [round 5 worklog](worklog/2026-12-05_0740_simulator-v3-round5.md), [v3.1 worklog](worklog/2026-12-05_0625_simulator-v3-round4.md), [v3 worklog](worklog/2026-12-05_0440_simulator-v3.md)(탐색 기록 전체는 `sim/v3_log.md`),
 [v2 worklog](worklog/2026-11-15_1500_simulator-v2.md), v1 분석은 [0941](worklog/2026-11-15_0941_calib2-analysis-and-optimization-status.md).
 
 ## 0. 용어
@@ -33,9 +33,12 @@
   (측정 차이 1% 미만인 쌍 제외), **Spearman**은 그 그룹 안 순위 상관의 평균, **top-1 손해**는 모델이 고른 배치의 실측 시간이
   그룹 최솟값보다 긴 비율이다. **Kendall τ**는 두 모델의 순위 일치도(1이면 같은 순서)다.
   **잡음 폭**은 최적화 시작점만 바꿨을 때 지표가 움직이는 범위다.
-- **holdout**은 보정에 넣지 않은 agent_cc vs DT-FM 실측 17 run이다. 이미 세 번 봤으므로 선택에 쓰지 않는다.
+- **holdout**은 보정에 넣지 않은 agent_cc vs DT-FM 실측 17 run이다. 이미 네 번 봤으므로 (round 6이 네 번째) 선택에 쓰지 않는다.
 - **이벤트 모델**은 round 3에 만든 chunk 단위 네트워크 시뮬레이션(5절 끝)이다. 느려서 오프라인 기준으로만 쓴다.
 - **θ**(theta)는 보정한 파라미터 벡터이고, 길이로 모델 버전이 정해진다 (7절).
+- **보정 목표(breakdown 목표).** 보정은 iteration 시간 외에 GA step당 forward·backward phase와 optimizer step도 맞춘다.
+  **rank0 목표**(지금까지의 모든 θ)는 rank 0이 찍은 fwd·bwd이고, **phase 목표**(round 6, `fit.py --targets phase`)는
+  rank별 로그를 누적한 절대 시각으로 다시 뽑은 phase 시간이다 (4절 끝).
 
 ## 1. 무엇을 예측하나
 
@@ -137,6 +140,10 @@ bw_eff = min(bw, tcp_window / RTT),   overlap(x, y, k) = max(x, y) + k·min(x, y
   - v3 재현: v1 theta에 `dp_bw_eff: 0.9`, `hop_lat: 0.5`를 더한 파일을 `--init`으로 주면 `sim/theta_v3.json`과 차이 0이다.
     기본 시작점(`--init` 없음)은 v3 θ(11개)를 맞춘다.
   - 절차는 [reproduce.md](reproduce.md#1-시뮬레이터-보정).
+- phase 목표로 같은 시작점에서 보정한 θ: `sim/theta_v31_phase.json`, `sim/theta_v3_phase.json`, `sim/theta_v2_phase.json`
+  (round 6, 기본값 아님). 계산 파라미터가 모든 버전에서 같은 방향으로 움직인다: v3.1 `f_layer` 0.00409 → 0.00450,
+  `b_layer` 0.01107 → 0.01040, `f_emb` 0.01243 → 0.01422, `b_emb` 0.02111 → 0.02020, `beta` 0.047 → 0.063,
+  `tcp_window_mb` 7.55 → 7.51, `dp_bw_eff` 0.904 → 0.904.
 
 ## 3. 보정 데이터
 
@@ -181,6 +188,32 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
     S 비례는 PP8 데이터로 맞춘 것이 아니라 PP4 데이터만으로도 PP8 쪽으로 옳게 움직인다.
   - LOTO 재적합을 고정 시작점에서: v3 5.0%, 417쌍, 0.934.
 
+**보정 목표: rank0 vs phase (round 6).** 모델 구조는 같고 phase 목표(0절)로만 다시 보정했다. 같은 절차, 괄호는 시작점 잡음 폭
+(`sim/scratch/r6_cand.py`, `r6_rank.py`, `r6_rankband.py`; 큰 N은 이벤트 모델 대비 배치 218개).
+
+| 지표 | v2 rank0 → phase | v3 rank0 → phase | v3.1 rank0 → phase |
+|---|---|---|---|
+| LOTO MAPE 전체 | 10.8 → 10.4% | 5.0 → 4.4% | **4.2 → 3.8%** (잡음 폭 밖) |
+| MAPE 11-03 / 11-15 | 8.3 / 14.5 → 7.8 / 14.2 | 4.6 / 5.5 → 4.1 / 4.9 | 4.5 / 3.6 → 4.0 / 3.4 |
+| MAPE PP8 / PP4 / PP2 | 26.0 / 9.3 / 10.0 → 26.0 / 8.9 / 9.3 | 8.4 / 4.7 / 3.6 → 6.7 / 4.3 / 2.9 | 6.7 / 3.9 / 3.9 → 6.5 / 3.5 / 3.2 |
+| 순서 쌍 | 391 (389–391) → 391 (389–392) | 418 (417–418) → 415 (415–416) | 417 (416–420) → 420 (419–420) |
+| Spearman | 0.854 → 0.854 | 0.943 (0.924–0.943) → 0.921 (0.921–0.940) | 0.947 (0.937–0.955) → 0.951 (0.945–0.958) |
+| top-1 손해 평균 / 최대 | 1.19 / 6.66% (같음) | 0.22 / 1.99 → 0.23 / 1.99% | 0.22 / 1.99% (같음) |
+| PP8 빼고 보정 → PP8 | 26.0% (같음) | 19.9 → **14.9%** | 6.1 (5.7–6.2) → 6.0% (5.6–6.1) |
+| 11-03만 보정 → 11-15 | 14.47 → 14.18%, 87/101 | 8.05 → 6.81%, 96/101 | 3.64 (3.60–3.85) → 3.48% (3.44–3.70), 99 → 101/101 (99–101) |
+| 큰 N 이벤트 대비 τ / top-1 | 0.19 / 1/12 (같음) | 0.666 → 0.669, 4 → 5/12 | 0.897 (0.897–0.899) → 0.900 (0.890–0.900), 9/12 |
+| rank0 v3.1과의 τ (218 배치) | | | 0.996 (최소 0.989) |
+
+- **기본값으로 채택하지 않았다.** 기준은 "모든 검증에서 잡음 폭을 넘어 이긴다"였다. v3.1에서 잡음 폭을 넘는 개선은 LOTO MAPE
+  뿐이고, 순위·엄격한 검증·큰 N은 잡음 폭이 겹친다. 생성 topology N8·N16(seed 2000–2009)에서는 이벤트 모델 대비 τ 0.990 →
+  0.984–0.987, top-1 19–20 → 18/20으로 모든 시작점에서 조금 나쁘다. 다만 이벤트 모델의 계산 파라미터 자체가 rank0 목표로
+  보정된 것이라 이 비교는 rank0 쪽에 유리하다.
+- phase 목표가 정의상 맞는 목표다 (모델의 phase와 같은 구간). 새 데이터로 다시 보정할 때는 이 목표를 쓰기를 권한다.
+- 시작점 잡음은 생각보다 크다. 목표 값이 1e-14 s만 달라도 near-tie 쌍 하나와 Spearman 0.02가 움직인다
+  (`r5_cand.py` vs `r6_cand.py`, v3 phase 416 / 0.940 vs 415 / 0.921).
+- holdout(채택 결정 뒤 `compare_versions.py`가 한 번 출력, 선택에 쓰지 않음): v3.1 phase MAPE 3.5%, 비율 오차 1.7%, 10/10
+  (rank0 3.6%, 1.8%), v3 phase 4.8%, 3.9%, 10/10 (5.2%, 3.9%).
+
 참고로 v1을 처음 보정했을 때(11-03, 74 run) DT-FM 논문의 통신 비용 모델과 LOTO로 비교한 결과는 다음과 같다.
 
 | | 시뮬레이터 v1 | 논문 비용 모델 |
@@ -209,7 +242,7 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 |---|---|---|
 | 느린 파이프라인 hop의 누적 | 느린 hop이 하나 늘 때마다 micro-batch당 약 그 링크의 단방향 지연만큼 느려진다 | v3에서 `hop_lat`·S/4로 반영, **v3.1에서 cycle 식으로 대체** (PP8은 인접 hop의 round trip이 stage마다 직렬로 더해지고, PP4는 2·3-token cycle과 slow-start fill) |
 | PP8 오차 | LOTO MAPE 6.7% (v3 8.4, v2 26%) | v3.1은 PP8 데이터 없이도 PP8을 6.1%로 맞힌다 (v3 19.9%). 근거는 NCCL p2p channel 수 가정(위, pod 미확인)과 연결당 버퍼 4.5 MiB(절벽 파라미터)다. 가장 큰 오차는 p8d1_T1_identity +14.7%, c2s323 PP8 +8.6%(과대 추정)로 이벤트 모델과 같다. channel 가정은 A100 run 2개로 판정할 수 있다 (`k8s/calib3/`) |
-| PP8 과대 추정의 내역 (round 5) | PP8 tc 10 run 평균: forward +1.3, backward +2.8, optimizer +2.2% (iteration 대비) | **주기:** PP8 phase 20개 중 15개에서 v3.1 주기가 길다 (평균 +4.7%, 최대 +20%). backward − forward 주기 차이가 측정 10.8 ms, v3.1 15.1 ms, 계산 차이 19.3 ms로, 직렬 cycle(계산 + recv 대기 + send 대기)보다 계산이 덜 드러난다. 계산에 κ ≈ 0.53을 곱하면 맞지만(후보 #64, T1_identity −1.9%) 메커니즘이 없어 채택하지 않았다. **optimizer:** 아래 방향 효과 행 |
+| PP8 과대 추정의 내역 (round 5–6) | PP8 tc 10 run 평균: forward +1.3, backward +2.8, optimizer +2.2% (iteration 대비) | **주기:** PP8 phase 20개 중 15개에서 v3.1 주기가 길다 (평균 +4.7%, 최대 +20%). hop 순서가 똑같고 forward·backward 계산만 다른 phase 6쌍(T1_identity, T1_rev, c2s305·c2s323 best/bestrev)에서 주기 차이 / 중간 stage 계산 차이(17.7 ms)는 0.41–0.61, 평균 0.50이다 (round 6, 통신 모델 없이 잰 값). v3.1과 이벤트 모델은 1.00이다. 계산에 κ ≈ 0.53을 곱하면 맞지만(후보 #64, T1_identity −1.9%) 메커니즘이 없어 채택하지 않았다. NCCL 2.20.5 코드상 한 communicator의 커널은 GPU에서 직렬이라 recv(i+1) 커널이 계산(i)과 겹칠 수는 없다. 주기 수준은 1-token cycle과 맞고(2·3-token 식은 23–39% 짧다) 계산만 절반 보인다. proxy(CPU)가 계산 중에 옮기는 데이터 양이 모델보다 많은지를 tidy trace로 확인해야 한다. **optimizer:** 아래 방향 효과 행 |
 | 파이프라인 방향 효과 | 같은 배치의 역순이 최대 7.6% 다르다 | PP2×DP4의 6–8%는 v3 DP chain이 설명한다 (방향을 바꾸면 큰 stage-0 gradient가 다른 chain을 탄다). c2s305 PP4(실측 0.969)는 이벤트 모델·v3.1이 설명한다. **PP8(c2s323 best / bestrev 2%)은 파이프라인이 아니라 rank 0 optimizer 시간 차이다** (2.07 / 0.91 s, 파이프라인 phase는 0.4% 안에서 같다). DP = 1인데도 optimizer 시간이 0.63–2.78 s로 변하고 backward 종료 시차와 단조 관계다 (Spearman −0.945, 11 run). 8개 pod의 CPU optimizer가 한 호스트를 나눠 쓰는 경합으로 본다 (미확인). testbed 성질이라 모델에 넣지 않았다 |
 | 긴 RTT hop의 window 한계 (round 5) | T2_dplocal −9.9%, homo_d100 −7.7% | 67–100 ms hop의 측정 주기가 A·2d/w보다 16–21% 길다 (연결당 버퍼로 환산 3.7–3.9 MiB). 짧은 RTT의 PP8 run은 반대 방향이라 RTT 의존 버퍼는 정할 수 없다. 이벤트 모델도 같다 |
 | 링크 대역폭 과대 가정 | NCCL 실측은 tc 설정의 50–88% (지연이 클수록 낮음, 대역폭과는 무관) | DP 링크에만 0.917 반영. 모든 링크에 적용하면 PP4×DP2를 과대 추정한다 (v2 worklog). 효율이 지연에만 의존하는 것은 전송마다 RTT 4–8개가 더 드는 TCP slow start와 맞는다 (round 3) |
@@ -225,13 +258,14 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 - LOTO 순위 지표의 최적화 잡음: 시작값만 바꿔도 순서 쌍 417–418, Spearman 0.934–0.943이다. 1쌍 차이는 잡음이다.
 - 수치를 인용할 때는 LOTO 값을 쓴다. `fit.py`의 "fit on all"은 검증용 topology까지 보정에 넣은 값이다.
   `stepsim.fit()`과 `fit_two_stage` 안의 `residuals`는 쓰이지 않는 코드다.
-- `fit_two_stage`의 phase 잔차는 rank 0의 fwd/bwd를 쓴다. 모델의 `fwd`·`bwd`는 phase 전체(stage 0 시작 → 마지막 stage 끝)인데,
-  rank 0의 fwd는 그보다 일찍 끝나고 rank 0의 bwd에는 마지막 stage forward를 기다린 시간이 들어간다.
+- 기본 보정(`fit.py --targets rank0`)의 phase 잔차는 rank 0의 fwd/bwd를 쓴다. 모델의 `fwd`·`bwd`는 phase 전체(stage 0 시작 →
+  마지막 stage 끝)인데, rank 0의 fwd는 그보다 일찍 끝나고 rank 0의 bwd에는 마지막 stage forward를 기다린 시간이 들어간다.
   - 예전에 시도한 "rank 최댓값" 목표도 phase 시간이 아니다. 마지막 rank의 두 번째 GA step forward에는 rank 0의 backward를
     기다린 시간(0.3–3.5 s)이 들어간다.
-  - round 5(`sim/scratch/r5_steps.py`)는 로그를 누적해 rank별 절대 시각으로 phase를 다시 뽑았다 (rank 0 iteration과 정확히 맞는다).
-    이 목표로 보정하면 v3.1 LOTO 4.2 → 3.8%, 순서 쌍 420, Spearman 0.951, 날짜 분할 3.48%, v3 5.0 → 4.4%다.
-    순위는 거의 그대로이고(218 배치에서 τ 0.997) 모든 버전의 θ가 바뀌므로 지금은 바꾸지 않았다. 다음 재보정 때 모든 버전에 함께 적용하기를 권한다.
+  - `fit.py --targets phase`(`fit.phase_targets`, round 5 `r5_steps.py`와 같은 계산)는 모든 rank가 iteration 시작 barrier를 함께
+    나온다는 점을 이용해 로그를 누적한 절대 시각으로 phase를 뽑는다: forward = replica 0 rank들의 마지막 forward 끝 − rank 0의
+    forward 시작, backward = rank 0의 backward 끝 − 그 시각. G·(forward + backward) + optimizer가 rank 0 iteration과 0.03% 안에서 같다.
+    결과와 채택하지 않은 이유는 4절 끝.
 - 시도했지만 채택하지 않은 수정: v2 이전 것은 [1500 worklog](worklog/2026-11-15_1500_simulator-v2.md), v3 탐색 후보는
   `sim/v3_log.md` (round 2의 #29–#48: λ ∝ S−1·S², 위치·부하 가중, DP head start 등. round 3의 #49–#56: 이벤트 모델과 ablation,
   공칭 대역폭 닫힌 식).
@@ -315,10 +349,11 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 
 - **버전 전환.** `stepsim.predict(theta, spec)`은 θ 길이로 모델을 고른다: 10개 v2, 11개 v3, 13개 v3.1.
   - 파일: v3.1 `sim/theta.json`, v3 `sim/theta_v3.json`, v2 `adrs/dtfm_placement/output/sim_v2/theta.json`
-    (v1은 다른 코드가 필요하다, 위 표).
+    (v1은 다른 코드가 필요하다, 위 표). phase 목표로 보정한 같은 모델: `sim/theta_v31_phase.json`, `sim/theta_v3_phase.json`,
+    `sim/theta_v2_phase.json` (기본값 아님, 4절 끝). `sim/*.json`은 gitignore라 커밋하려면 `git add -f`가 필요하다.
   - 채점 도구(`evaluator.py`, `reference.py`, `baselines.py`, `a100_score.py`)는 `sim/theta.json`을 읽는다. 다른 버전으로 채점하려면
     그 파일을 바꾸고 `reference.json`·`baselines.json` 캐시도 같은 버전으로 다시 만든다 (6절, [reproduce.md](reproduce.md)).
-  - `sim/compare_versions.py`는 v1·P only·v2·v3·v3.1을 같은 절차로 다시 보정해 비교한다.
+  - `sim/compare_versions.py`는 v1·P only·v2·v3·v3.1과 v2·v3·v3.1의 phase 목표 행을 같은 절차로 다시 보정해 비교한다.
 - **모든 진화·에이전트 탐색(adaevolve, EvoX, CEGAS, agent_cc)은 v1에서 이뤄졌다.**
 - v2로 다시 채점한 값은 [policies.md](policies.md)에, v3 재채점은 6절과 [round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)에 있다.
 - v1 환경을 다시 만드는 방법은 [reproduce.md](reproduce.md#3-v1-환경-진화-당시-재현)에 있다.

@@ -1,0 +1,5 @@
+v3 (harness)/phase           MAPE  4.4 (03  4.1, 15  4.9, PP8  6.7, PP4  4.3, PP2  2.9) pairs 415/438 rho 0.921 regret 0.23/1.99 {}
+   theta_all [0.0046, 0.0106, 0.013, 0.0181, 0.0, 0.1146, 13.5086, 0.0, 8.0446, 0.9057, 0.4349]
+   strict PP8-excluded: MAPE 14.9 bias -14.9 | date split: MAPE 6.81 PP8 13.6 pairs 96/101 rho 0.924 regret 0.40/1.99
+   residual cases: {'p8d1_T1_identity': np.float64(1.2), 'p8d1_T1_rev': np.float64(-4.7), 'T2_dplocal': np.float64(1.6), 'T2_identity': np.float64(-3.5)} c2s323 PP8 mean -7.9 T2 MAPE 2.2
+   3 s

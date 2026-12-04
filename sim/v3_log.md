@@ -719,3 +719,90 @@ A bandwidth-bound time can move by 5.26% for a 5% change, so > 6% is excess.
 - c3_p4_T1rnd0_ch1 separates the serialized cycle (v3.1 44.6 s) from the kappa reading (39.1 s).
 - Trace questions added for step 0 (existing tidy traces): recv(i+1) start vs comp(i) end (D4), per-rank opt_comp
   duration vs the backward-end stagger and the pod's CPU count (D3).
+
+# Round 6 (2026-12-05 07:45-): corrected phase targets for every version (#63 done properly), kappa mechanism search
+
+Scripts (`sim/scratch/`): `r6_cand.py` (LOTO / strict / start band / strict band per version and target, same procedures as
+r5_cand), `r6_rank.py` (big-N ranking vs the event model and vs uncorrected v3.1, from the stored theta files),
+`r6_rankband.py` (start band of the big-N ranking), `r6_lags.py` (per-stage drain lags), `r6_kappa.py` (compute
+sensitivity of the PP8 period). `sim/compare_versions.py` printed the holdout once, after the adoption decision below.
+
+## Code
+
+- `sim/fit.py`: `load(targets="rank0" | "phase")`, `--targets` (default `rank0`). `phase_targets(tag, pp)` = the
+  `r5_steps.py` computation (fwd = last forward end over replica 0's ranks - rank 0's forward start, bwd = rank 0's backward
+  end - that, means over iterations >= 1 and GA steps); the opt target stays rank 0's (identical to r5_steps' opt0).
+  Equal to `r5_phases.json` within 7e-15 s; G (fwd + bwd) + opt = rank-0 iteration within 0.03% (log rounding).
+  `stepsim.fit_two_stage` unchanged (the targets are data).
+- Old thetas reproduce exactly with `--targets rank0` (difference 0.0): `sim/theta.json` (v3.1 start),
+  `sim/theta_v3.json` (v3 start), `output/sim_v2/theta.json` (v1 theta + dp_bw_eff 0.9).
+- New theta files (`fit.py --targets phase`, same documented starts; equal to compare_versions' "... phase" fit-on-all):
+  `sim/theta_v31_phase.json`, `sim/theta_v3_phase.json`, `sim/theta_v2_phase.json`. Gitignored by `sim/*.json` (need
+  `git add -f`). Compute parameters move the same way for every version (stage-1 notc fit):
+  f_layer 0.0041 -> 0.0045, b_layer 0.0111 -> 0.0104, f_emb 0.0124 -> 0.0142, b_emb 0.0211 -> 0.0202 (v3.1).
+- `sim/compare_versions.py`: rows "v2 phase", "v3 phase", "v3.1 phase"; prints PP4 / PP2 MAPE too. Old rows unchanged
+  (loto_versions.json identical for v1 / P only / v2 / v3 / v3.1).
+
+## Results (band = r5_cand start band W 4 / 8 / 12, dp_bw_eff 0.7, beta 0.5)
+
+| version / targets | LOTO MAPE all (03 / 15 / PP8 / PP4 / PP2) | pairs (band) | rho (band) | regret mean/max (band) | PP8-excluded (band) | date split MAPE, pairs (band) | big N vs event tau / top-1 (band) | tau vs v3.1 rank0 |
+|---|---|---|---|---|---|---|---|---|
+| v2 rank0 | 10.8 (8.3 / 14.5 / 26.0 / 9.3 / 10.0) | 391 (389-391) | 0.854 (0.843-0.854) | 1.19/6.66 | 26.0 (-24.2) | 14.47, 87/101 | 0.189 / 1/12 | 0.164 |
+| v2 phase | 10.4 (7.8 / 14.2 / 26.0 / 8.9 / 9.3) | 391 (389-392) | 0.854 (0.843-0.855) | 1.19/6.66 | 26.0 (-24.2) | 14.18, 87/101 | 0.190 / 1/12 | 0.165 |
+| v3 rank0 | 5.0 (4.6 / 5.5 / 8.4 / 4.7 / 3.6) | 418 (417-418) | 0.943 (0.924-0.943) | 0.22/1.99 | 19.9 (19.8-20.5) | 8.05 (8.03-8.19), 96 (95-96) | 0.666 / 4/12 | 0.736 |
+| v3 phase | 4.4 (4.1 / 4.9 / 6.7 / 4.3 / 2.9) | 415 (415-416) | 0.921 (0.921-0.940) | 0.23/1.99 | 14.9 (14.8-15.8) | 6.81 (6.79-6.96), 96 (95-96) | 0.669 / 5/12 | 0.734 |
+| v3.1 rank0 | 4.2 (4.5 / 3.6 / 6.7 / 3.9 / 3.9) | 417 (416-420) | 0.947 (0.937-0.955) | 0.22/1.99 | 6.1 (5.7-6.2) | 3.64 (3.60-3.85), 99 (99-101) | 0.897 (0.897-0.899) / 9/12 | 1 |
+| v3.1 phase | 3.8 (4.0 / 3.4 / 6.5 / 3.5 / 3.2) | 420 (419-420) | 0.951 (0.945-0.958) | 0.22/1.99 (0.10/1.38 at one start) | 6.0 (5.6-6.1) | 3.48 (3.44-3.70), 101 (99-101) | 0.900 (0.890-0.900) / 9/12 | 0.996 (min 0.989) |
+
+- Residual cases (LOTO, p8d1_T1_identity / p8d1_T1_rev / c2s323 PP8 mean / T2 MAPE): v3.1 +14.7 / +4.0 / +8.6 / 4.7 ->
+  +14.2 / +3.7 / +8.4 / 4.2; v3 +0.9 / -6.9 / -9.7 / 3.2 -> +1.2 / -4.7 / -7.9 / 2.2; v2 unchanged within 0.6.
+- Fresh topologies vs the event model, v3.1 rank0 -> phase: seeds 1000-1009 N32/N64 tau 0.964 -> 0.963 (20/20 both),
+  N8/N16 0.977 -> 0.974 (20/20 both); seeds 2000-2009 N32/N64 0.930 -> 0.930 (18/20 both); **N8/N16 0.990 -> 0.984-0.987
+  over the band, top-1 19-20/20 -> 18/20, regret max 0-1.02 -> 1.02% (phase slightly worse at every start)**. Caveat: the
+  event reference uses compute parameters fitted with rank-0 targets (r3_bigN TH_EV from v3 theta), so agreement with it
+  slightly favours rank0-calibrated compute; this check cannot judge the compute split.
+- Measurement noise is larger than thought: r6_cand.py (targets from fit.load) and r5_cand.py (targets from
+  r5_phases.json, equal within 7e-15 s) give v3 phase pairs 415 vs 416, rho 0.921 vs 0.940, and v3.1 phase date split
+  101/101 rho 0.978 vs 100/101 rho 0.956. A 1e-14 change of the targets moves a near-tie pair; rho moves up to 0.02.
+- Holdout (printed once by compare_versions after the decision; not used): v3.1 phase MAPE 3.5%, ratio |err| 1.7%, sign
+  10/10, geomean 1.145 (rank0: 3.6 / 1.8 / 10/10 / 1.146); v3 phase 4.8 / 3.9 / 10/10 / 1.138 (5.2 / 3.9 / 1.143);
+  v2 phase 11.3 / 7.3 / 8/10 / 1.170 (11.6 / 7.1 / 8/10 / 1.175).
+
+## Decision: phase targets not made the default; `sim/theta.json` unchanged
+
+Rule given for this round: overwrite `sim/theta.json` only if corrected v3.1 wins on every check beyond the noise band.
+It wins beyond the band only on LOTO MAPE (4.2 -> 3.8, every start). Pairs, rho, regret, PP8-excluded, date split and
+big-N tau all overlap their bands, and the fresh N8/N16 set vs the event model is slightly worse at every start (see
+caveat). So no adoption, no cache regeneration, no rescoring. The corrected targets are available as
+`fit.py --targets phase` and the theta files above; they are the better-defined targets and the recommended choice for
+the next recalibration with new data, where the comparison is not against references built on the old compute split.
+For v3, the phase target clearly improves MAPE and the strict PP8-excluded check (19.9 -> 14.9) at a cost of 2-3 pairs
+(at the band edge); v3 is not the default either way.
+
+## kappa (#64): mechanism search from per-rank timing
+
+- NCCL 2.20.5 `src/enqueue.cc` (ncclLaunchPrepare, lines ~1247-1267 / 1405-1421): every kernel of a communicator waits on
+  the communicator's deviceStream and deviceStream waits on it, so recv(i+1) cannot start before send(i) ends on the GPU,
+  whatever stream it is launched on. DT-FM uses one cupy NCCL communicator per pipeline group for both directions
+  (`comm/nccl_backend.py`, `GpipeAsync`). So "recv(i+1) kernel overlapping compute(i)" is ruled out by the code (the
+  round 5 candidate mechanism); only proxy-side (CPU) data movement can overlap compute.
+- **Model-free compute sensitivity** (`r6_kappa.py`): pairs of PP8 phases with the identical hop sequence (same hops,
+  direction and netem sharing; only forward vs backward compute differs): T1_identity F/B, T1_rev F/B, c2s305 best F vs
+  bestrev B and bestrev F vs best B, the same for c2s323. dP / d(c_b - c_f) = 0.41, 0.57, 0.43, 0.61, 0.47, 0.52, mean
+  0.50 (with the rank0 compute split, c_b - c_f = 20.9 instead of 17.7 ms: mean 0.42). v3.1 and the event model give 1.00,
+  kappa 0.53 gives 0.53. This confirms #64's kappa without any model of the communication.
+  (Correction to round 5 D4: "middle-stage compute difference 19.3 ms" was the mean over all 8 stages; the middle-stage
+  difference is 17.7 ms with the phase theta, 20.9 ms with the rank0 theta.)
+- The period level, however, matches 1-token cycles: v3.1's A <= w (2-/3-token) forms applied at PP8 give the right
+  sensitivity class (0.22-0.50) but periods 23% (w 4.5 MiB) or 39% (w 9 MiB = send + receive buffer) too short. v3.1 1-token:
+  period MAPE 6.3% (bias +4.7), kappa 0.53: 4.4% (-1.0). So the data want "1-token comm cost, half the compute": no cycle
+  of the current protocol model has that (sensitivity = computes / tokens on the binding cycle; 1/2 needs 2 tokens).
+- Drain lags (`r6_lags.py`, end-time differences of neighbouring ranks): notc PP8 forward middle stages 15-21 ms
+  (= c_f 13.5 + ~6 ms tails at the measured 8-14 Gbit notc bandwidth, so the forward compute itself is right); backward
+  42-53 ms, rising toward stage 1, and 95 ms after the last stage (backlog behind the 51 ms last stage, not clean compute).
+  tc runs: lags are dominated by buffered backlog and include negatives (-162 ... +745 ms); not usable for kappa.
+- Not identified. The only consistent statement: in PP8 tc phases about half of a middle stage's compute is hidden while
+  the communication cost per message stays that of a 1-token cycle. Candidate to test with the tidy traces (per
+  micro-batch recv / comp / send events of one PP8 run): does send(i)'s duration shrink when comp(i) is longer (proxy
+  drains buffered bytes during compute), or does recv(i+1)'s duration shrink (bytes of i+1 arrive during comp(i) beyond
+  the w + NF the model allows)? kappa not adopted.

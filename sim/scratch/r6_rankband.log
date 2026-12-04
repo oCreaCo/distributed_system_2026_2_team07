@@ -1,0 +1,20 @@
+v3.1 rank0 W4.0 e0.9 b0.1          vs event: tau mean 0.899 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 0.9
+v3.1 rank0 W8.0 e0.9 b0.1          vs event: tau mean 0.899 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 0.9
+v3.1 rank0 W12.0 e0.9 b0.1         vs event: tau mean 0.899 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 0.9
+v3.1 rank0 W8.0 e0.7 b0.1          vs event: tau mean 0.899 min 0.593 top-1 9/12 regret mean 0.08 max 0.46  MAPE 0.9
+v3.1 rank0 W8.0 e0.9 b0.5          vs event: tau mean 0.897 min 0.606 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+fresh2000_2009_n8_16: v3.1 rank0 W4.0 e0.9 b0.1      tau mean 0.990 min 0.935 top-1 20/20 regret mean 0.00 max 0.00 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 rank0 W8.0 e0.9 b0.1      tau mean 0.990 min 0.935 top-1 20/20 regret mean 0.00 max 0.00 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 rank0 W12.0 e0.9 b0.1     tau mean 0.990 min 0.935 top-1 20/20 regret mean 0.00 max 0.00 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 rank0 W8.0 e0.7 b0.1      tau mean 0.990 min 0.935 top-1 20/20 regret mean 0.00 max 0.00 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 rank0 W8.0 e0.9 b0.5      tau mean 0.990 min 0.935 top-1 19/20 regret mean 0.05 max 1.02 MAPE 0.8
+v3.1 phase W4.0 e0.9 b0.1          vs event: tau mean 0.890 min 0.540 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+v3.1 phase W8.0 e0.9 b0.1          vs event: tau mean 0.890 min 0.540 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+v3.1 phase W12.0 e0.9 b0.1         vs event: tau mean 0.890 min 0.540 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+v3.1 phase W8.0 e0.7 b0.1          vs event: tau mean 0.890 min 0.540 top-1 9/12 regret mean 0.08 max 0.46  MAPE 1.0
+v3.1 phase W8.0 e0.9 b0.5          vs event: tau mean 0.896 min 0.593 top-1 9/12 regret mean 0.11 max 0.81  MAPE 1.0
+fresh2000_2009_n8_16: v3.1 phase W4.0 e0.9 b0.1      tau mean 0.984 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 phase W8.0 e0.9 b0.1      tau mean 0.984 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 phase W12.0 e0.9 b0.1     tau mean 0.984 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 phase W8.0 e0.7 b0.1      tau mean 0.984 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.5
+fresh2000_2009_n8_16: v3.1 phase W8.0 e0.9 b0.5      tau mean 0.987 min 0.886 top-1 18/20 regret mean 0.09 max 1.02 MAPE 0.8

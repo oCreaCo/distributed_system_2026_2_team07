@@ -9,7 +9,10 @@ v2 = embedding on stage 0 only, classification head on the last stage, dp_bw_eff
 v3 = 11-entry theta: pipeline link time x only, plus hop_lat * (sum of the non-bottleneck hops' latencies).
 v3.1 = 13-entry theta (current sim/theta.json): per-replica cycle-mean pipeline model (stepsim._pipe_v31) with the fixed
      constants sock_buf_mb 4.5 and fill_k 14 (not fitted); alpha and hop_lat are unused (start values kept).
-"P only" (v2 parameter counts, dp_bw_eff fixed at 1) is reported too. Every variant is fitted with
+"P only" (v2 parameter counts, dp_bw_eff fixed at 1) is reported too. Rows "... phase" (2026-12-05 round 6) are the same
+model fitted with fit.load("phase") breakdown targets (phase times from absolute per-rank timing, fit.phase_targets)
+instead of rank 0's logged fwd / bwd; their fit on all runs is sim/theta_v2_phase.json / theta_v3_phase.json /
+theta_v31_phase.json. Every variant is fitted with
 stepsim.fit_two_stage on all runs from the same start (v1 theta + dp_bw_eff 0.9 [+ hop_lat 0.5] [v3.1: + hop_lat 0,
 sock_buf_mb 4.5, fill_k 14]), then refitted from
 that point on the runs of all other topologies and scored on the held-out topology. Ranking metrics compare
@@ -41,9 +44,11 @@ def v1_params(self, s):
 
 
 # name -> (parameter counts, dp_bw_eff fitted, extra start values: [] = v2 pipeline model, [hop_lat] = v3,
-# [hop_lat, sock_buf_mb, fill_k] = v3.1)
-VARIANTS = {"v1": (v1_params, False, []), "P only": (V2_PARAMS, False, []), "v2": (V2_PARAMS, True, []),
-            "v3": (V2_PARAMS, True, [0.5]), "v3.1": (V2_PARAMS, True, [0.0, 4.5, 14.0])}
+# [hop_lat, sock_buf_mb, fill_k] = v3.1, breakdown targets of fit.load)
+VARIANTS = {"v1": (v1_params, False, [], "rank0"), "P only": (V2_PARAMS, False, [], "rank0"),
+            "v2": (V2_PARAMS, True, [], "rank0"), "v3": (V2_PARAMS, True, [0.5], "rank0"),
+            "v3.1": (V2_PARAMS, True, [0.0, 4.5, 14.0], "rank0"), "v2 phase": (V2_PARAMS, True, [], "phase"),
+            "v3 phase": (V2_PARAMS, True, [0.5], "phase"), "v3.1 phase": (V2_PARAMS, True, [0.0, 4.5, 14.0], "phase")}
 
 
 def fit(runs, theta0, dp_eff_free):
@@ -87,13 +92,15 @@ def holdout_metrics(pairs, theta):
 
 
 def main():
-    runs = FIT.load()
+    runs_by_targets = {t: FIT.load(t) for t in ("rank0", "phase")}
+    runs = runs_by_targets["rank0"]
     v1_theta = os.path.join(ROOT, "adrs", "dtfm_placement", "output", "sim_v1", "theta.json")
     theta0 = list(json.load(open(v1_theta)).values())[:9]
     topos = sorted({r["topology"] for r in runs} - {"notc"})
     pairs = holdout_runs({r["tag"] for r in runs})
     out = {}
-    for name, (params, eff_free, extra) in VARIANTS.items():
+    for name, (params, eff_free, extra, targets) in VARIANTS.items():
+        runs = runs_by_targets[targets]
         SS.RunSpec.params = params
         th0 = theta0 + [0.9 if eff_free else 1.0] + extra
         th_all = fit(runs, th0, eff_free)
@@ -124,15 +131,16 @@ def main():
                 agree += (p[i] < p[j]) == (m[i] < m[j])
         o = dict(mape_all=mape(lambda r: True), mape_1103=mape(lambda r: "group" not in r),
                  mape_1115=mape(lambda r: "group" in r), mape_pp8=mape(lambda r: r["spec"].pp == 8),
+                 mape_pp4=mape(lambda r: r["spec"].pp == 4), mape_pp2=mape(lambda r: r["spec"].pp == 2),
                  pairs=f"{agree}/{tot}", spearman=float(np.mean(rhos)), top1_regret_mean=100 * float(np.mean(regrets)),
                  top1_regret_max=100 * float(np.max(regrets)), top1_misses_over_2pct=misses,
                  theta_fit_all=dict(zip(SS.PARAM_NAMES, th_all)), holdout=holdout_metrics(pairs, th_all))
         out[name] = o
-        print(f"{name:7s} LOTO MAPE all {o['mape_all']:.1f}% (11-03 {o['mape_1103']:.1f}%, 11-15 {o['mape_1115']:.1f}%, "
-              f"PP8 {o['mape_pp8']:.1f}%) | pairs {o['pairs']} | Spearman {o['spearman']:.3f} | top-1 regret mean "
+        print(f"{name:10s} LOTO MAPE all {o['mape_all']:.1f}% (11-03 {o['mape_1103']:.1f}%, 11-15 {o['mape_1115']:.1f}%, "
+              f"PP8 {o['mape_pp8']:.1f}%, PP4 {o['mape_pp4']:.1f}%, PP2 {o['mape_pp2']:.1f}%) | pairs {o['pairs']} | Spearman {o['spearman']:.3f} | top-1 regret mean "
               f"{o['top1_regret_mean']:.2f}% max {o['top1_regret_max']:.2f}% {misses}")
         h = o["holdout"]
-        print(f"{'':7s} holdout ({h['n_runs']} runs): MAPE {h['mape']:.1f}% | DT-FM/agent_cc ratio |err| {h['ratio_abs_err']:.1f}% | "
+        print(f"{'':10s} holdout ({h['n_runs']} runs): MAPE {h['mape']:.1f}% | DT-FM/agent_cc ratio |err| {h['ratio_abs_err']:.1f}% | "
               f"sign {h['sign']} | geomean ratio {h['geomean_pred']:.3f} (measured {h['geomean_meas']:.3f})")
     SS.RunSpec.params = V2_PARAMS
     SS.NET_IDX[:] = NET_V2

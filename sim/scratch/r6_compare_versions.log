@@ -1,0 +1,16 @@
+v1         LOTO MAPE all 10.9% (11-03 8.4%, 11-15 14.5%, PP8 26.0%, PP4 9.5%, PP2 9.1%) | pairs 388/438 | Spearman 0.839 | top-1 regret mean 1.19% max 6.66% {'s100/pp4dp2': np.float64(6.7), 'c2s305/pp4dp2': np.float64(3.2), 'c2s305/pp2dp4': np.float64(5.6)}
+           holdout (17 runs): MAPE 12.0% | DT-FM/agent_cc ratio |err| 8.3% | sign 8/10 | geomean ratio 1.213 (measured 1.139)
+P only     LOTO MAPE all 10.2% (11-03 7.7%, 11-15 13.8%, PP8 26.0%, PP4 8.6%, PP2 9.0%) | pairs 389/438 | Spearman 0.843 | top-1 regret mean 1.73% max 8.69% {'s100/pp4dp2': np.float64(6.7), 's101/pp4dp2': np.float64(8.7), 'c2s305/pp4dp2': np.float64(3.2), 'c2s305/pp2dp4': np.float64(5.6)}
+           holdout (17 runs): MAPE 10.8% | DT-FM/agent_cc ratio |err| 7.6% | sign 7/10 | geomean ratio 1.166 (measured 1.139)
+v2         LOTO MAPE all 10.8% (11-03 8.3%, 11-15 14.5%, PP8 26.0%, PP4 9.3%, PP2 10.0%) | pairs 391/438 | Spearman 0.854 | top-1 regret mean 1.19% max 6.66% {'s100/pp4dp2': np.float64(6.7), 'c2s305/pp4dp2': np.float64(3.2), 'c2s305/pp2dp4': np.float64(5.6)}
+           holdout (17 runs): MAPE 11.6% | DT-FM/agent_cc ratio |err| 7.1% | sign 8/10 | geomean ratio 1.175 (measured 1.139)
+v3         LOTO MAPE all 5.0% (11-03 4.6%, 11-15 5.5%, PP8 8.4%, PP4 4.7%, PP2 3.6%) | pairs 418/438 | Spearman 0.943 | top-1 regret mean 0.22% max 1.99% {}
+           holdout (17 runs): MAPE 5.2% | DT-FM/agent_cc ratio |err| 3.9% | sign 10/10 | geomean ratio 1.143 (measured 1.139)
+v3.1       LOTO MAPE all 4.2% (11-03 4.5%, 11-15 3.6%, PP8 6.7%, PP4 3.9%, PP2 3.9%) | pairs 417/438 | Spearman 0.947 | top-1 regret mean 0.22% max 1.99% {}
+           holdout (17 runs): MAPE 3.6% | DT-FM/agent_cc ratio |err| 1.8% | sign 10/10 | geomean ratio 1.146 (measured 1.139)
+v2 phase   LOTO MAPE all 10.4% (11-03 7.8%, 11-15 14.2%, PP8 26.0%, PP4 8.9%, PP2 9.3%) | pairs 391/438 | Spearman 0.854 | top-1 regret mean 1.19% max 6.66% {'s100/pp4dp2': np.float64(6.7), 'c2s305/pp4dp2': np.float64(3.2), 'c2s305/pp2dp4': np.float64(5.6)}
+           holdout (17 runs): MAPE 11.3% | DT-FM/agent_cc ratio |err| 7.3% | sign 8/10 | geomean ratio 1.170 (measured 1.139)
+v3 phase   LOTO MAPE all 4.4% (11-03 4.1%, 11-15 4.9%, PP8 6.7%, PP4 4.3%, PP2 2.9%) | pairs 415/438 | Spearman 0.921 | top-1 regret mean 0.23% max 1.99% {}
+           holdout (17 runs): MAPE 4.8% | DT-FM/agent_cc ratio |err| 3.9% | sign 10/10 | geomean ratio 1.138 (measured 1.139)
+v3.1 phase LOTO MAPE all 3.8% (11-03 4.0%, 11-15 3.4%, PP8 6.5%, PP4 3.5%, PP2 3.2%) | pairs 420/438 | Spearman 0.951 | top-1 regret mean 0.22% max 1.99% {}
+           holdout (17 runs): MAPE 3.5% | DT-FM/agent_cc ratio |err| 1.7% | sign 10/10 | geomean ratio 1.145 (measured 1.139)

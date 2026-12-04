@@ -1,6 +1,6 @@
 # Handoff
 
-최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 5). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
+최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 6). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
 
 ## 1. 한눈에 보는 현재 상태
 
@@ -30,13 +30,14 @@
 
 1. **A100 calib3 실행** (`k8s/calib3/`, 10 run 약 1.5시간 + 기존 trace 수집). 시뮬레이터의 미확인 가정을 가장 적은 run으로 판정한다.
    예측값은 4절 표와 `k8s/calib3/predictions.json`.
-2. **결과에 따라 시뮬레이터 재보정.** 이때 보정 목표를 phase 시간(`sim/scratch/r5_steps.py`)으로 바꾸는 것을 모든 버전에 함께 적용한다
-   (round 5: LOTO 4.2 → 3.8%, 순위는 그대로).
+2. **결과에 따라 시뮬레이터 재보정.** 이때 `sim/fit.py --targets phase`(phase 시간 목표)를 쓴다. round 6에서 모든 버전에 적용해
+   봤고 (v3.1 LOTO 4.2 → 3.8%, v3 5.0 → 4.4%, 순위는 잡음 안에서 같음) 기존 데이터로는 기본값을 바꾸지 않았다
+   (θ: `sim/theta_v31_phase.json` 등, [simulator.md](simulator.md) 4절 끝).
 3. **현재 시뮬레이터(v3.1)로 policy 다시 최적화.** 지금 프로그램은 v1 구조(끝 stage gradient가 큼, C·D 두 병목만 봄)를 가정한다.
    v3.1은 파이프라인 시간이 stage별 인접 hop 쌍의 cycle로 정해지고 DP가 chain이라 (C, D) 구조가 없다
    ([MILP 문서 5a절](milp-exact-optimum.md#5a-정확해가-가능한-이유와-범위)).
 4. 그 밖에 남은 것: DP8 chain 가정(미측정, N64 결정을 최대 12% 움직일 수 있음), 긴 RTT hop의 과소 추정(T2),
-   PP8 주기에서 계산이 덜 드러나는 이유.
+   PP8 주기에서 계산이 절반만 드러나는 이유 (round 6: hop이 같은 phase 쌍에서 직접 잰 민감도 0.50, 메커니즘 미확인).
 
 ## 4. 시뮬레이터 상태 (v3.1)
 
@@ -48,12 +49,14 @@
   (reduce + broadcast), optimizer는 DP 전송과 겹친다. N64 1회 약 0.15 ms.
 - **버전 전환.** `stepsim.predict(theta, spec)`은 θ 길이로 고른다: 10개 v2, 11개 v3, 13개 v3.1.
   파일은 `sim/theta.json`(v3.1), `sim/theta_v3.json`, `adrs/dtfm_placement/output/sim_v2/theta.json`.
+  phase 목표로 보정한 같은 모델은 `sim/theta_v31_phase.json`, `sim/theta_v3_phase.json`, `sim/theta_v2_phase.json`(기본값 아님).
+  보정 목표는 `fit.py --targets rank0`(기본, 기존 θ를 차이 0으로 재현) / `phase`.
   채점 도구는 모두 `sim/theta.json`을 읽으므로, 버전을 바꾸면 `reference.py`·`baselines.py` 캐시를 다시 만든다 (3코어 약 25분).
   v3 캐시 백업은 `adrs/dtfm_placement/output/sim_v3/`.
 - **정확도** (120 run LOTO): MAPE 4.2% (PP8 6.7%), 순서 쌍 417/438, Spearman 0.947, top-1 손해 최대 1.99%.
   PP8 없이 보정해도 PP8 6.1%, 11-03만 보정 → 11-15 3.6%. 이벤트 모델과 큰 N 순위 τ 0.90.
 - **실측으로 확인된 것.**
-  - N8 PP4×DP2의 순위와 시간 (120 run, LOTO), 보정 밖 17 run (MAPE 3.6%, 이득 방향 10/10; 이미 세 번 봐서 선택에 쓰지 않는다).
+  - N8 PP4×DP2의 순위와 시간 (120 run, LOTO), 보정 밖 17 run (MAPE 3.6%, 이득 방향 10/10; 이미 네 번 봐서 선택에 쓰지 않는다).
   - PP8에서 hop 지연이 PP4의 약 2배로 드러나는 현상 (3개 topology, 10 run).
   - DP4 chain (PP2×DP4 8 run).
 - **가정 (pod에서 미확인).**
@@ -76,8 +79,9 @@
   | c3_p2d4_c2s305_chainA / B | | 62.1 / 83.8 | 63.4 / 86.3 | | 63.4 / 86.1 | | DP chain vs star (star 90.9 / 66.6) |
 
   - ch2 ≈ 27–30 s이고 ch1 ≈ 40–45 s면 v3.1의 channel 가정이 맞다. 둘 다 그대로면(±3%) 가정이 틀렸고 v3.1의 PP8 근거가 사라진다.
-  - 기존 tidy trace에서 볼 것: micro-batch별 recv(i+1) 시작과 계산(i) 끝 (PP8 계산 노출), rank별 optimizer 시간과 backward 종료 시차.
-- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#65), 단계별 요약은 worklog 12-05 04:40–07:40.
+  - 기존 tidy trace에서 볼 것: PP8 run 하나의 micro-batch별 recv·comp·send 구간. 계산(i)이 길 때 send(i)나 recv(i+1)이 짧아지는지
+    (PP8 계산 노출; NCCL 2.20.5에서 커널은 직렬이므로 겹친다면 proxy 쪽 데이터 이동이다), rank별 optimizer 시간과 backward 종료 시차.
+- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#65, Round 6), 단계별 요약은 worklog 12-05 04:40–08:00.
 
 ## 5. 주의사항
 
