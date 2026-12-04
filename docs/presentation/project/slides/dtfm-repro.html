@@ -1,0 +1,30 @@
+<section id="dtfm-repro">
+<div class="head">
+<p class="eyebrow">C1 · DT-FM 재현</p>
+<h2>A100 8장 위에 이종 네트워크를 만들어 DT-FM을 그대로 돌렸다</h2>
+</div>
+<div class="row" style="flex:1">
+<div class="col">
+<h3>실험 환경</h3>
+<ul>
+<li>k8s Job: pod 8개 × A100 1장, 공용 PVC</li>
+<li>pod 쌍마다 tc netem으로 송신 지연·대역폭 설정 (8×8 행렬)</li>
+<li>DT-FM <span class="mono">dist_runner</span>: GPipe + central PS, PP4×DP2, stage당 6 layer, batch 64, micro-batch 1</li>
+<li>원 DT-FM scheduler(GA)를 N=8로 호출해 배치를 받음</li>
+</ul>
+</div>
+<div class="col">
+<h3>측정</h3>
+<table>
+<tr><th>묶음</th><th class="r">run</th><th>용도</th></tr>
+<tr><td>11-03 topology T1–T6, homo, notc</td><td class="r">74</td><td>보정 데이터</td></tr>
+<tr><td>11-15 검증·순위 확인</td><td class="r">22</td><td>held-out 검증</td></tr>
+<tr><td>11-15 calib2 (PP8, PP4, PP2)</td><td class="r">24</td><td>추가 보정</td></tr>
+<tr><td>11-15 찾은 배치 채점</td><td class="r">17</td><td>실측 검증</td></tr>
+<tr><td>NCCL pod 쌍 측정 (topology별)</td><td class="r">–</td><td>실효 대역폭</td></tr>
+</table>
+<p class="note">같은 배치 반복 측정 잡음 0.01%. CuPy 13+ 호환 패치 외 DT-FM 학습 코드는 그대로.</p>
+</div>
+</div>
+<aside>GPU quota가 8장이라 실측은 N=8로 한정됩니다. tc는 각 pod의 송신에만 걸리므로 비대칭 링크도 표현할 수 있습니다. 측정 잡음이 0.01%로 매우 작아서, 배치 간 몇 % 차이도 의미 있게 비교할 수 있었습니다.</aside>
+</section>

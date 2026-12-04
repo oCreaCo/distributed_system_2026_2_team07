@@ -1,0 +1,13 @@
+<section id="sim-model" class="alt">
+<div class="head">
+<p class="eyebrow">C2 · 시뮬레이터 개발</p>
+<h2>파이프라인과 DP 동기화를 나눠 모델링한 해석적 시뮬레이터</h2>
+</div>
+<div class="formula">bw_eff = min(bw, tcp_window / RTT)<br>c_s &nbsp;&nbsp;&nbsp;= lat + 8 MB / bw_eff(s→s+1)<br>T_pipe = G·(M+S−1)·[ max_s overlap(f_s, c_s, α) + max_s overlap(b_s, c_s, α) ]<br>T_dp &nbsp;&nbsp;= max_s 2·(lat + grad_s / (dp_bw_eff · bw_eff(member→hub)))<br>T_iter = T_pipe + overlap(T_opt, T_dp, β)<br>overlap(x, y, k) = max(x, y) + k·min(x, y)</div>
+<div class="row">
+<div class="card"><p class="tag">파이프라인 병목 C</p><p>가장 느린 파이프라인 링크 하나가 모든 micro-batch를 묶는다. 계산과 거의 완전히 겹친다 (α ≈ 0).</p></div>
+<div class="card"><p class="tag">DP 병목 D</p><p>stage 구성원에서 hub(replica 0)까지 가장 느린 gradient 전송. CPU optimizer와 일부만 겹친다 (β = 0.13).</p></div>
+<div class="card"><p class="tag">보정 방법</p><p>파라미터 10개. 1단계 tc 없는 run으로 계산 항, 2단계 네트워크 항을 최소제곱 적합. 120 run, LOTO로 검증.</p></div>
+</div>
+<aside>시뮬레이터는 해석적 모델입니다. 결정적인 점은 시간이 사실상 두 병목, 가장 느린 파이프라인 링크 C와 가장 느린 gradient 링크 D로 정해진다는 것입니다. 이 구조는 뒤에서 정확 최적값을 MILP로 구하는 근거가 됩니다. 실효 대역폭에 TCP window 상한을 넣은 것이 논문 모델과 가장 큰 차이입니다.</aside>
+</section>

@@ -1,0 +1,19 @@
+<section id="opt-analysis" class="alt">
+<div class="head">
+<p class="eyebrow">C4 · 최적화 분석</p>
+<h2>정확 최적값과 비교하면, 처음 보는 topology에서<br>AdaEvolve가 가장 안정적이다</h2>
+</div>
+<table>
+<tr><th>sim(배치) / sim(정확 최적), 새 topology seed 5000–5004</th><th class="r">N16</th><th class="r">N32</th><th class="r">N64</th><th class="r">N128</th></tr>
+<tr><td>원 DT-FM GA (논문 모델)</td><td class="r">1.124</td><td class="r">1.425</td><td class="r">1.302</td><td class="r">1.227</td></tr>
+<tr><td>ga_sim (DT-FM GCMA + 시뮬레이터)</td><td class="r">1.033</td><td class="r">1.064</td><td class="r">1.056</td><td class="r">1.094</td></tr>
+<tr><td>EvoX</td><td class="r">1.005</td><td class="r">1.017</td><td class="r"><b>1.139</b></td><td class="r">1.030</td></tr>
+<tr class="hl"><td>AdaEvolve</td><td class="r">1.000</td><td class="r">1.031</td><td class="r">1.034</td><td class="r">1.032</td></tr>
+</table>
+<div class="row">
+<div class="card"><p class="tag">일반화</p><p>N=128(PP8×DP16)은 진화 중 한 번도 보지 않은 크기다. AdaEvolve는 모든 크기에서 최적의 3.4% 안이고, 실행 시간도 최대 11.9 s.</p></div>
+<div class="card"><p class="tag">과적합</p><p>EvoX는 train N64에서 ga_sim보다 5% 좋았지만 새 N64에서는 ga_sim보다 7% 나쁘다 (최적 대비 14%). train 12개에 맞춰진 흔적이고, N128에서 30 s 제한에도 걸렸다.</p></div>
+<div class="card"><p class="tag">포화의 이유</p><p>train 점수가 1.27에서 멈춘 것은 상한에 가깝기 때문이다. 시뮬레이터 구조를 직접 쓰는 별도 탐색도 train에서 1.277(+0.6%)에 그쳤다.</p></div>
+</div>
+<aside>이 표가 최적화 분석의 핵심입니다. 1.0이 시뮬레이터상 정확한 최적이고, 정확 최적값은 다음 슬라이드의 MILP로 구했습니다. 원 DT-FM은 12–43% 떨어져 있고, 같은 시뮬레이터를 쓴 DT-FM GA도 3–9% 떨어져 있습니다. AdaEvolve 알고리즘은 진화 중 보지 못한 크기까지 포함해 3.4% 이내입니다. EvoX는 한 크기에서 크게 무너져서, 점수 하나만 보면 놓치는 과적합을 보여 줍니다. 값은 진화 당시의 시뮬레이터 v1 기준입니다.</aside>
+</section>

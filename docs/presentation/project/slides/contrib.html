@@ -1,0 +1,13 @@
+<section id="contrib" class="alt">
+<div class="head">
+<p class="eyebrow">주요 기여와 방법</p>
+<h2>네 가지 기여</h2>
+</div>
+<div class="row" style="flex:1">
+<div class="card rise d1"><p class="contrib-n">C1</p><h3>DT-FM 재현과 분석</h3><p><b>방법</b>: k8s 8 pod A100 + tc netem으로 이종 네트워크 재현, 원 scheduler 호출, 74 run 실측</p><p><b>발견</b>: 논문 비용 모델은 실측 순위를 못 맞춤 (TCP window 효과). DT-FM 이득을 목적함수 효과와 탐색 효과로 분리</p></div>
+<div class="card rise d2"><p class="contrib-n">C2</p><h3>보정 시뮬레이터 개발과 분석</h3><p><b>방법</b>: 해석적 step-time 모델, 2단계 최소제곱 보정, leave-one-topology-out 검증</p><p><b>발견</b>: 로그로 파라미터 오류 수정, NCCL 실효 대역폭 반영(v2). PP8 오차와 느린 hop 누적을 한계로 규명</p></div>
+<div class="card hl rise d3"><p class="contrib-n">C3</p><h3>AdaEvolve 배치 알고리즘 탐색</h3><p><b>방법</b>: SkyDiscover AdaEvolve + DeepSeek v4.1 flash, 예산 제한 cost_fn, 같은 예산 기준선(ga_sim)</p><p><b>결과</b>: ga_sim 대비 +4.4% (train), $2.68. EvoX·CEGAS와 비교</p></div>
+<div class="card rise d4"><p class="contrib-n">C4</p><h3>최적화 분석과 실측 검증</h3><p><b>방법</b>: MILP로 시뮬레이터 정확 최적값, 새 topology·N=128 일반화, A100 재측정</p><p><b>결과</b>: 최적값 대비 0–3.4%, 실측 1.16× (DT-FM 대비)</p></div>
+</div>
+<aside>기여는 네 가지입니다. 탐색 알고리즘만이 아니라, 그 전제가 되는 DT-FM 재현과 비용 모델 분석, 그리고 시뮬레이터를 직접 만들고 한계를 분석한 것이 이 프로젝트의 절반 이상입니다. 각 카드에 방법과 결과를 같이 적었습니다.</aside>
+</section>

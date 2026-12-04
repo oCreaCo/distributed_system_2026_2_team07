@@ -1,0 +1,25 @@
+<section id="a100-loss">
+<div class="head">
+<p class="eyebrow">C2 · 실측이 드러낸 시뮬레이터의 한계</p>
+<h2>시뮬레이터상 최적에 가까운 배치가 실측에서 22% 느렸다</h2>
+</div>
+<div class="row" style="flex:1">
+<div class="col" style="flex:1.2">
+<table>
+<tr><th>N8_s1 (train topology)</th><th>DT-FM 배치</th><th>시뮬레이터 최적화 배치</th></tr>
+<tr><td>replica 0 파이프라인</td><td>3, 3, <b>39 ms</b></td><td><b>30 ms</b>, 2, 2</td></tr>
+<tr><td>replica 1 파이프라인</td><td>2, 2, 2 ms</td><td><b>39, 39, 30 ms</b></td></tr>
+<tr><td>느린 hop 수</td><td>1개</td><td>4개</td></tr>
+<tr><td>시뮬레이터 예측 비율</td><td colspan="2" class="r">1.02–1.06 (최적화 배치가 빠름)</td></tr>
+<tr class="hl"><td>실측 비율</td><td colspan="2" class="r">0.822 (최적화 배치가 22% 느림)</td></tr>
+</table>
+<p class="note">같은 병목 C(39 ms 링크) 안에서 DP 시간을 줄이려다 느린 hop이 늘었다. 실측은 느린 hop 하나마다 micro-batch당 그 지연만큼 늘어난다.</p>
+</div>
+<div class="col">
+<div class="card"><p class="tag">원인</p><p>모델은 파이프라인 시간을 가장 느린 링크 하나로 정한다. 실측에서는 느린 hop이 누적된다.</p></div>
+<div class="card"><p class="tag">시험한 수정</p><p>micro-batch당 λ·(hop 지연 합) 추가 (λ = 0.081): LOTO 순서 쌍 387 → 394/438, top-1 손해 1.73 → 1.31%.</p></div>
+<div class="card"><p class="tag">함의</p><p>실측 이득의 남은 여지는 탐색보다 시뮬레이터 정확도에 있다. PP8 과소 추정도 같은 원인일 가능성이 크다.</p></div>
+</div>
+</div>
+<aside>N=8 열 개 topology에서 시뮬레이터 기준 최적화 배치를 재 보니, 대부분 DT-FM보다 빨랐지만 한 topology에서 22% 느렸습니다. 원인을 추적해 보니 시뮬레이터가 보지 못하는 메커니즘, 즉 느린 hop의 누적이었습니다. 탐색이 실패한 것이 아니라 목적함수가 틀린 경우입니다. 이 항을 넣은 모델은 시험 단계에서 순위 지표가 좋아졌고, 다음 단계로 정식 검증할 계획입니다.</aside>
+</section>

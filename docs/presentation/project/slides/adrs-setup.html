@@ -1,0 +1,29 @@
+<section id="adrs-setup">
+<div class="head">
+<p class="eyebrow">C3 · 탐색 설정</p>
+<h2>LLM이 고치는 것은 배치가 아니라 배치 알고리즘이다</h2>
+</div>
+<div class="row" style="flex:1">
+<div class="col">
+<div class="formula">def schedule(delay_ms, bandwidth_gbps,<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pp, dp, cost_fn, budget):<br>&nbsp;&nbsp;&nbsp;&nbsp;... # 표준 라이브러리만<br>&nbsp;&nbsp;&nbsp;&nbsp;return rank_map&nbsp;&nbsp;# GPU → rank 순열</div>
+<ul>
+<li>시뮬레이터는 <span class="mono">cost_fn</span>으로만: topology당 2,000회, 30초</li>
+<li>채점: N = 8, 16, 32, 64 × seed 3개 = 12 topology</li>
+<li><b>combined_score</b> = topology별 sim(DT-FM 배치) / sim(후보 배치)의 기하평균</li>
+<li>held-out seed 3개는 진화가 끝난 뒤 한 번만</li>
+</ul>
+</div>
+<div class="col">
+<h3>공정한 기준선이 먼저 필요했다</h3>
+<table>
+<tr><th>기준선 (train)</th><th class="r">점수</th><th class="r">시뮬 호출</th></tr>
+<tr><td>seed 프로그램 (작은 GA)</td><td class="r">1.048</td><td class="r">2,000</td></tr>
+<tr><td>random</td><td class="r">1.050</td><td class="r">2,000</td></tr>
+<tr><td>greedy</td><td class="r">1.087</td><td class="r">0</td></tr>
+<tr class="hl"><td>ga_sim: DT-FM GCMA + 시뮬레이터</td><td class="r">1.217</td><td class="r">2,000</td></tr>
+</table>
+<p class="note">random도 1.05: 원 DT-FM 대비 이득 일부는 목적함수(시뮬레이터)를 바꾼 효과다. 탐색 알고리즘의 이득은 같은 시뮬레이터·같은 예산의 ga_sim 대비(<b>vs_ga_sim</b>)로 본다.</p>
+</div>
+</div>
+<aside>평가기 설계에서 가장 중요했던 것은 기준선입니다. 원 DT-FM 배치와만 비교하면, 목적함수를 실측 보정 시뮬레이터로 바꾼 효과와 탐색 알고리즘의 효과가 섞입니다. 실제로 N=8에서는 random search도 최적에 도달해 1.34배가 나옵니다. 그래서 DT-FM의 GA를 그대로 두고 목적함수만 시뮬레이터로 바꾼 ga_sim을 만들었고, 넘어야 할 기준은 1.05가 아니라 1.217이 됐습니다.</aside>
+</section>
