@@ -1,14 +1,17 @@
-"""Leave-one-topology-out comparison of simulator v1 (2026-11-03), v2 (2026-11-15) and v3 (2026-12-05) on all measured
-runs, plus the untouched holdout check (agent_cc vs DT-FM scoring runs of 2026-11-15, not in the calibration set).
+"""Leave-one-topology-out comparison of simulator v1 (2026-11-03), v2 (2026-11-15), v3 and v3.1 (2026-12-05) on all
+measured runs, plus the untouched holdout check (agent_cc vs DT-FM scoring runs of 2026-11-15, not in the calibration set).
 
   skydiscover/.venv/bin/python sim/compare_versions.py      # -> table + sim/loto_versions.json
 
 v1 = embedding parameters on the first and the last stage, no DP bandwidth efficiency (dp_bw_eff fixed at 1).
 v2 = embedding on stage 0 only, classification head on the last stage, dp_bw_eff fitted (10-entry theta: stepsim's v2
      pipeline model, link time lat + x of the slowest adjacent link).
-v3 = current sim/stepsim.py: pipeline link time x only, plus hop_lat * (sum of the non-bottleneck hops' latencies).
+v3 = 11-entry theta: pipeline link time x only, plus hop_lat * (sum of the non-bottleneck hops' latencies).
+v3.1 = 13-entry theta (current sim/theta.json): per-replica cycle-mean pipeline model (stepsim._pipe_v31) with the fixed
+     constants sock_buf_mb 4.5 and fill_k 14 (not fitted); alpha and hop_lat are unused (start values kept).
 "P only" (v2 parameter counts, dp_bw_eff fixed at 1) is reported too. Every variant is fitted with
-stepsim.fit_two_stage on all runs from the same start (v1 theta + dp_bw_eff 0.9 [+ hop_lat 0.5]), then refitted from
+stepsim.fit_two_stage on all runs from the same start (v1 theta + dp_bw_eff 0.9 [+ hop_lat 0.5] [v3.1: + hop_lat 0,
+sock_buf_mb 4.5, fill_k 14]), then refitted from
 that point on the runs of all other topologies and scored on the held-out topology. Ranking metrics compare
 placements within one (topology, PP x DP) group; pairs closer than 1% in measured time are skipped.
 Holdout: each variant's fit on all 120 runs predicts the 17 holdout runs; DT-FM/agent_cc ratio per topology as in
@@ -37,9 +40,10 @@ def v1_params(self, s):
     return self.layers * SS.LAYER_PARAMS + (SS.EMB_PARAMS if s in (0, self.pp - 1) else 0)
 
 
-# name -> (parameter counts, dp_bw_eff fitted, extra start values: [] = v2 pipeline model, [hop_lat] = v3)
+# name -> (parameter counts, dp_bw_eff fitted, extra start values: [] = v2 pipeline model, [hop_lat] = v3,
+# [hop_lat, sock_buf_mb, fill_k] = v3.1)
 VARIANTS = {"v1": (v1_params, False, []), "P only": (V2_PARAMS, False, []), "v2": (V2_PARAMS, True, []),
-            "v3": (V2_PARAMS, True, [0.5])}
+            "v3": (V2_PARAMS, True, [0.5]), "v3.1": (V2_PARAMS, True, [0.0, 4.5, 14.0])}
 
 
 def fit(runs, theta0, dp_eff_free):

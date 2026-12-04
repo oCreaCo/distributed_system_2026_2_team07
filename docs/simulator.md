@@ -1,13 +1,47 @@
-# 시뮬레이터 현재 상태 (v3)
+# 시뮬레이터 현재 상태 (v3.1)
 
-최종 갱신: 2026-12-05 (round 3: 이벤트 모델과 λ ∝ S의 원인 후보, A100 계획. 모델 코드 변경 없음). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
-변경 이력은 [v3 worklog](worklog/2026-12-05_0440_simulator-v3.md)(탐색 기록 전체는 `sim/v3_log.md`),
+최종 갱신: 2026-12-05 (round 4: 이벤트 모델에서 유도한 닫힌 식 v3.1 채택. round 3: 이벤트 모델과 λ ∝ S의 원인 후보, A100 계획). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
+변경 이력은 [v3.1 worklog](worklog/2026-12-05_0625_simulator-v3-round4.md), [v3 worklog](worklog/2026-12-05_0440_simulator-v3.md)(탐색 기록 전체는 `sim/v3_log.md`),
 [v2 worklog](worklog/2026-11-15_1500_simulator-v2.md), v1 분석은 [0941](worklog/2026-11-15_0941_calib2-analysis-and-optimization-status.md).
 
 ## 1. 무엇을 예측하나
 
 DT-FM 학습 설정 하나(GPipe + central_ps DP, GPT-3 XL 24 layer, QQP, CPU offload optimizer)에서, 배치(`rank_map`)와
 네트워크 행렬(`delay_ms`, `bandwidth_gbps`)을 받아 **iteration당 시간(초)**을 예측한다.
+
+### v3.1 (현재, θ 13개)
+
+replica·phase(forward / backward)마다, stage를 데이터가 흐르는 순서로 놓고 계산한다.
+hop h = stage h → h+1 (단방향 지연 d_h, 대역폭 B_h), c_s = stage s의 micro-batch당 계산, A = activation 8 MiB.
+
+```
+w      = c(S) · sock_buf          peer당 소켓 버퍼. c(S) = NCCL p2p channel 수 (S ≤ 4: 2, S = 8: 1), sock_buf = 4.5 MiB
+xw_h   = A · max(1/B_h, 2 d_h / w)                          hop의 대역폭·window 한계
+P      = 아래 cycle 평균들의 최댓값 (max-plus 주기)
+  항상     c_s,  xw_h
+  A > w   (PP8: 메시지가 버퍼보다 크다. send·recv 커널이 매번 window round trip을 기다린다)
+           첫 stage 2 d_0 + (A − w)/B_0,   마지막 stage 2 d + (A − w − NF)/B
+           중간 stage s: c_s + [2 d_in + (A − w − NF)/B_in] + [2 d_out + (A − w)/B_out] + q_s
+  A ≤ w   (PP4·PP2: 메시지가 버퍼에 들어간다. 직전 메시지의 ACK을 거치는 2·3-token cycle)
+           중간 stage s: (2 d_out + c_s + (2A − w)/B_out)/2,  (2 d_in + 2 d_out + c_s + (4A − 2w − NF)/B_out)/3,
+                        공유면 (2 d_out + c_s + (3A − w − NF)/B_out)/2
+T_phase = (M − 1)·P + Σ_s c_s + fill_k · Σ_h d_h            fill_k = 14 (첫 micro-batch가 TCP slow start로 hop을 건넌다)
+T_iter  = G·(max_replica T_fwd + max_replica T_bwd) + overlap(opt_per_gparam · params_max, T_dp, β)   (T_dp는 v3와 같다)
+```
+
+- "공유": stage s의 pod에서 들어오는 hop의 ACK·window update가 나가는 activation과 같은 netem 큐(같은 (지연, 대역폭) 쌍,
+  `k8s/test.py`)로 나간다. q_s = max(0, w − 2 d_out B_out)/B_out은 그 큐에 쌓인 대기열이다. NF = 1 MiB는 recv 커널 전에
+  NCCL proxy가 미리 읽는 양이다.
+- **왜 바꿨나 (round 4).** round 3 이벤트 모델과 v3는 N32·N64 배치 218개에서 순위가 달랐다 (Kendall τ 0.67).
+  분해해 보니 PP8에서는 NCCL 커널 직렬화(recv(i+1)은 send(i) 뒤, send(i)는 계산(i) 뒤) 때문에 중간 stage의 주기가
+  계산 + recv 대기 + send 대기의 **합**이고, 지연은 **인접한 두 hop**의 round trip으로만 드러난다.
+  v3는 max(계산, 전송)에 **모든** 비병목 hop 지연의 합을 더해서, 긴 hop이 파이프라인 전체에 흩어진 배치를 과하게,
+  긴 hop 두 개 사이에 낀 stage를 덜 벌했다. λ를 다시 맞춰도 고쳐지지 않는다.
+- 파이프라인에 적합하는 파라미터가 없다. `sock_buf_mb`(4.5)는 round 3에서 비-PP8 run의 LOTO가 좋은 구간(4–5 MiB)의 가운데로 고른 값이고 (비-PP8만으로 고르면 4),
+  `fill_k`(14)는 이벤트 모델 fill의 회귀값이다. 둘 다 θ에 고정값으로 들어 있다. `alpha`, `hop_lat`는 쓰지 않는다.
+- 이벤트 모델과의 차이는 replica·phase 시간 MAPE 1.2–1.8%다 (실측 run 구성, 생성 topology N8–N64).
+
+### v3 (θ 11개, `sim/theta_v3.json`)
 
 ```
 x_h    = 8 MB / bw_eff(h)                                   파이프라인 hop h(stage h → h+1)의 activation 전송 시간
@@ -42,26 +76,31 @@ bw_eff = min(bw, tcp_window / RTT),   overlap(x, y, k) = max(x, y) + k·min(x, y
 - stage별 파라미터 수는 로그에서 잰 값이다. 모든 stage에 layer당 50.36M, stage 0에만 embedding 63.58M,
   마지막 stage에만 분류 head 4.20M이 더해진다.
 - `theta`가 10개(v1·v2 파일)이면 `predict`는 v2 모델(링크 시간 lat + x, hop 항 없음, star DP)로 계산한다.
-  11개면 v3다.
+  11개면 v3, 13개면 v3.1이다.
 
-## 2. 파라미터 (v3, `sim/theta.json`)
+## 2. 파라미터 (v3.1, `sim/theta.json`; 괄호는 v3 `sim/theta_v3.json`)
 
 | 이름 | 값 | 뜻 |
 |---|---|---|
-| `f_layer`, `b_layer` | 0.00424, 0.01122 s | layer당 micro-batch forward / backward 계산 |
-| `f_emb`, `b_emb` | 0.01095, 0.01942 s | 첫·마지막 stage의 추가 계산 |
-| `alpha` | ≈ 0 | 파이프라인 전송과 계산의 비중첩 비율 (사실상 완전 중첩) |
-| `beta` | 0.113 | DP 전송과 optimizer의 비중첩 비율 |
-| `opt_per_gparam` | 13.48 s | 파라미터 10억 개당 CPU optimizer 시간 |
-| `lat_fixed_ms` | ≈ 0 | 링크당 고정 지연 |
-| `tcp_window_mb` | 8.17 MB | 실효 대역폭 상한 `window / RTT` (v2 10.1) |
-| `dp_bw_eff` | 0.908 | DP gradient 전송에만 곱하는 대역폭 효율 (v2 0.940) |
-| `hop_lat` | 0.413 | PP4에서 병목이 아닌 hop의 지연이 micro-batch마다 더해지는 비율. PP S에서는 ×S/4 (v3에서 추가) |
+| `f_layer`, `b_layer` | 0.00409, 0.01107 s (0.00424, 0.01122) | layer당 micro-batch forward / backward 계산 |
+| `f_emb`, `b_emb` | 0.01243, 0.02111 s (0.01095, 0.01942) | 첫·마지막 stage의 추가 계산 |
+| `alpha` | v3.1에서 안 씀 (v3 ≈ 0) | 파이프라인 전송과 계산의 비중첩 비율 |
+| `beta` | 0.047 (0.113) | DP 전송과 optimizer의 비중첩 비율 |
+| `opt_per_gparam` | 13.49 s (13.48) | 파라미터 10억 개당 CPU optimizer 시간 |
+| `lat_fixed_ms` | ≈ 0 (≈ 0) | 링크당 고정 지연 |
+| `tcp_window_mb` | 7.55 MB (8.17) | DP 링크의 실효 대역폭 상한 `window / RTT` (v3.1에서는 DP에만 쓴다) |
+| `dp_bw_eff` | 0.904 (0.908) | DP gradient 전송에만 곱하는 대역폭 효율 |
+| `hop_lat` | v3.1에서 안 씀 (v3 0.413) | v3: PP4에서 병목이 아닌 hop의 지연이 micro-batch마다 더해지는 비율, PP S에서 ×S/4 |
+| `sock_buf_mb` | 4.5 고정 | v3.1: NCCL 연결(channel)당 소켓 버퍼 |
+| `fill_k` | 14 고정 | v3.1: phase 시작 fill의 hop 지연 계수 (slow start) |
+
+- v3.1 compute 값이 v3와 다른 것은 no-tc run(1단계 적합)에서 v3.1은 계산과 전송을 겹치지 않는 식이기 때문이다.
 
 - `sim/theta.json`은 레포에 커밋한다. 최소제곱 적합이 시작점에 따라 조금 달라지기 때문이다.
-  - 재현: v1 theta(`adrs/dtfm_placement/output/sim_v1/theta.json`)에 `dp_bw_eff: 0.9`, `hop_lat: 0.5`를 더한 파일을
-    `--init`으로 주면 차이 0으로 같은 값이 나온다. `compare_versions.py`의 v3 fit-on-all과도 같다.
-  - 기본 시작점으로 돌리면 `beta` −9.1%, `opt_per_gparam` +1.1%, 나머지는 0.5% 이내로 다르다 (`hop_lat` −0.07%).
+  - v3.1 재현: v1 theta(`adrs/dtfm_placement/output/sim_v1/theta.json`)에 `dp_bw_eff: 0.9`, `hop_lat: 0`,
+    `sock_buf_mb: 4.5`, `fill_k: 14`를 더한 파일을 `--init`으로 준다. `compare_versions.py`의 v3.1 fit-on-all과 같다.
+  - v3 재현: v1 theta에 `dp_bw_eff: 0.9`, `hop_lat: 0.5`를 더한 파일을 `--init`으로 주면 `sim/theta_v3.json`과 차이 0이다.
+    기본 시작점(`--init` 없음)은 v3 θ(11개)를 맞춘다.
   - 절차는 [reproduce.md](reproduce.md#1-시뮬레이터-보정).
 
 ## 3. 보정 데이터
@@ -80,15 +119,22 @@ LOTO(leave-one-topology-out)는 topology 하나를 빼고 나머지 run으로 �
 topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는 것은 쉬우므로, 처음 보는 네트워크에서의 정확도를 보려고 이렇게 잰다.
 순위 지표는 같은 topology·같은 병렬 구성 안에서 계산했고, 측정 차이가 1% 미만인 쌍은 뺐다. 모든 버전이 같은 절차다.
 
-| 지표 | v1 | v2 | **v3** |
-|---|---|---|---|
-| MAPE 전체 | 10.9% | 10.8% | **5.0%** |
-| MAPE 11-03 / 11-15 | 8.4% / 14.5% | 8.3% / 14.5% | 4.6% / 5.5% |
-| MAPE PP8 / PP4 / PP2 | 26.0 / – / – | 26.0 / 9.3 / 10.0% | **8.4** / 4.7 / 3.6% |
-| 순서 맞춘 쌍 | 388/438 | 391/438 | **418/438** |
-| 그룹 평균 Spearman | 0.839 | 0.854 | **0.943** |
-| top-1 손해 평균 / 최대 | 1.19% / 6.66% | 1.19% / 6.66% | **0.22% / 1.99%** |
-| top-1 손해 > 2% 그룹 | s100, c2s305 PP4·PP2 | s100, c2s305 PP4·PP2 | 없음 |
+| 지표 | v1 | v2 | v3 | **v3.1** |
+|---|---|---|---|---|
+| MAPE 전체 | 10.9% | 10.8% | 5.0% | **4.2%** |
+| MAPE 11-03 / 11-15 | 8.4% / 14.5% | 8.3% / 14.5% | 4.6% / 5.5% | 4.5% / **3.6%** |
+| MAPE PP8 / PP4 / PP2 | 26.0 / – / – | 26.0 / 9.3 / 10.0% | 8.4 / 4.7 / 3.6% | **6.7 / 3.9** / 3.9% |
+| 순서 맞춘 쌍 | 388/438 | 391/438 | 418/438 (417–418) | 417/438 (416–420) |
+| 그룹 평균 Spearman | 0.839 | 0.854 | 0.943 (0.934–0.943) | 0.947 (0.937–0.955) |
+| top-1 손해 평균 / 최대 | 1.19% / 6.66% | 1.19% / 6.66% | 0.22% / 1.99% | 0.22% / 1.99% |
+| top-1 손해 > 2% 그룹 | s100, c2s305 PP4·PP2 | s100, c2s305 PP4·PP2 | 없음 | 없음 |
+| PP8 빼고 보정 → PP8 | – | 26.0% | 19.9% (−19.9) | **6.1% (+6.0)** |
+| 11-03만 보정 → 11-15 | – | 14.5% (PP8 26.6), 87/101 | 8.05% (PP8 17.1), 96/101 | **3.64% (PP8 5.8), 99/101** |
+
+- 괄호 안 범위는 최적화 시작점만 바꿨을 때의 잡음 폭이다. 순서 쌍·Spearman은 v3와 v3.1이 잡음 안에서 같고,
+  MAPE와 두 엄격한 검증은 v3.1이 분명히 좋다. 파이프라인 파라미터를 적합하지 않는데도 그렇다.
+- v3.1 민감도: `sock_buf_mb` 4.0이면 LOTO PP8 11.1%, PP8 제외 10.5% (4 MiB는 PP8을 보지 않고 고르면 나오는 값), 5.0이면
+  3.3% / 2.9%이지만 순서 쌍 411. `fill_k`를 0으로 하면 T2에서 top-1 손해 29.5%, 10–18이면 MAPE 4.2–4.5%.
 
 - 변경별 기여 (순서 쌍 / Spearman / PP8 MAPE): hop 항(S 비례 없이) + star DP 408 / 0.888 / 21.2%,
   hop 항(S 비례) + star DP 414 / 0.884 / 8.4%, v2 파이프라인 + DP chain 394 / 0.895 / 26.0%,
@@ -108,14 +154,15 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 | top-1 손해 | 모든 topology에서 0 s | 최대 13 s |
 
 보정에 쓰지 않은 실측(agent_cc vs DT-FM, N8 10 topology; 보정에 없는 17 run의 MAPE, 비율은 topology 10개)과 비교한 결과.
-각 버전을 120 run 전체로 보정한 θ로 예측했다. v3 후보를 고른 뒤 한 번만 확인했다.
+각 버전을 120 run 전체로 보정한 θ로 예측했다. v3 후보를 고른 뒤 한 번 확인했고, round 3 이벤트 모델에 한 번,
+v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선택에 쓰지 않음, 이 데이터를 본 세 번째).
 
-| | v1 | v2 | **v3** |
-|---|---|---|---|
-| 시간 MAPE (17 run) | 12.0% | 11.6% | **5.2%** |
-| DT-FM 대비 비율 오차 (절대값 평균) | 8.3% | 7.1% | **3.9%** |
-| 이득 방향 일치 | 8/10 | 8/10 | **10/10** |
-| 기하평균 비율 (실측 1.139) | 1.213 | 1.175 | **1.143** |
+| | v1 | v2 | v3 | **v3.1** |
+|---|---|---|---|---|
+| 시간 MAPE (17 run) | 12.0% | 11.6% | 5.2% | **3.6%** |
+| DT-FM 대비 비율 오차 (절대값 평균) | 8.3% | 7.1% | 3.9% | **1.8%** |
+| 이득 방향 일치 | 8/10 | 8/10 | 10/10 | 10/10 |
+| 기하평균 비율 (실측 1.139) | 1.213 | 1.175 | 1.143 | 1.146 |
 
 - v3는 v2가 틀린 두 topology(N8_s1 실측 0.822, s5000 0.976)의 방향을 맞힌다 (예측 0.92, 0.96). s1의 손해 크기(−18%)는
   아직 −8%로 작게 본다.
@@ -125,8 +172,8 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 
 | 문제 | 크기 | 상태 |
 |---|---|---|
-| 느린 파이프라인 hop의 누적 | 느린 hop이 하나 늘 때마다 micro-batch당 약 그 링크의 단방향 지연만큼 느려진다 | **v3에서 반영** (`hop_lat`·S/4). run별로 역산한 계수는 PP4 안에서도 0.4–1.0으로 흩어진다 (11-03 T 계열 ≈ 0.55, 1 Gbit hop ≈ 1) |
-| PP8 과소 추정 | LOTO MAPE 8.4% (v2 26%) | 대부분 해소 (λ ∝ S). 다만 근거는 PP8 topology 3개이고, PP8을 빼고 보정하면 아직 20% 과소 추정한다. 원인 후보는 NCCL p2p channel 수(위). 이벤트 모델은 PP8 제외 보정에서도 6.4%다. A100 run 2개로 판정할 수 있다 (`k8s/calib3/`) |
+| 느린 파이프라인 hop의 누적 | 느린 hop이 하나 늘 때마다 micro-batch당 약 그 링크의 단방향 지연만큼 느려진다 | v3에서 `hop_lat`·S/4로 반영, **v3.1에서 cycle 식으로 대체** (PP8은 인접 hop의 round trip이 stage마다 직렬로 더해지고, PP4는 2·3-token cycle과 slow-start fill) |
+| PP8 과소 추정 | LOTO MAPE 6.7% (v3 8.4, v2 26%) | v3.1은 PP8 데이터 없이도 PP8을 6.1%로 맞힌다 (v3 19.9%). 근거는 NCCL p2p channel 수 가정(위, pod 미확인)과 연결당 버퍼 4.5 MiB(절벽 파라미터)다. 가장 큰 오차는 p8d1_T1_identity +14.7%, c2s323 PP8 +8.6%로 이벤트 모델과 같다. A100 run 2개로 판정할 수 있다 (`k8s/calib3/`) |
 | 파이프라인 방향 효과 | 같은 배치의 역순이 최대 7.6% 다르다 | PP2×DP4의 6–8%는 v3 DP chain이 설명한다 (방향을 바꾸면 큰 stage-0 gradient가 다른 chain을 탄다). PP4·PP8의 1–3%는 미반영이다. 이벤트 모델은 c2s305 PP4(실측 0.969, 예측 0.971)만 설명한다 |
 | 링크 대역폭 과대 가정 | NCCL 실측은 tc 설정의 50–88% (지연이 클수록 낮음, 대역폭과는 무관) | DP 링크에만 0.917 반영. 모든 링크에 적용하면 PP4×DP2를 과대 추정한다 (v2 worklog). 효율이 지연에만 의존하는 것은 전송마다 RTT 4–8개가 더 드는 TCP slow start와 맞는다 (round 3) |
 | 외삽 | 보정은 N = 8뿐인데 N = 64(PP8×DP8)까지 채점한다 | DP chain은 DP8에서 v2 star와 크게 다를 수 있다. DP4(PP2) 8 run으로만 확인했다. hop 항은 PP8 3 topology로만 확인했다 |
@@ -170,6 +217,9 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 - 1회 계산이 N8 약 0.4 s, N64 약 1.7 s다 (v2의 약 10⁴배). cost_fn으로는 쓸 수 없다.
 - N32·N64 배치 218개에서 v3와의 Kendall τ는 0.67이다. v3가 고른 배치가 이벤트 모델에서 입는 손해는 최대 3.9%다.
   세 프로그램의 순서는 같다.
+- **v3.1은 이 모델의 닫힌 식 근사다** (round 4). 배치 218개에서 τ 0.897, top-1 일치 9/12, 손해 평균 0.08% / 최대 0.46%,
+  MAPE 1.0%. 식을 정한 뒤 새로 만든 topology(seed 2000–2009, 배치 24개씩)에서 N32·N64 τ 0.930 (v3 0.798),
+  N8·N16 τ 0.990 (v3 0.858). 남은 차이는 대부분 0.3% 이내의 동률 배치다.
 
 ## 6. MILP와 탐색에 주는 영향
 
@@ -181,19 +231,26 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
     max 항을 epigraph 변수로 써야 한다. 다시 쓰지 않았다.
   - `adrs/dtfm_placement/exact_milp.py`는 θ의 앞 10개만 읽고 v2 식을 쓴다. v3 θ로 실행하면 자체 검증(시뮬레이터 예측과
     비교)이 맞지 않는다. v2 전용으로 봐야 한다.
-- `reference.json`·`baselines.json` 캐시(gitignore)는 현재 시뮬레이터로 만든다. 12-05에 v3로 다시 만들었다
-  (v2 캐시 백업: `adrs/dtfm_placement/output/sim_v2/`). 정책들은 v1(일부 v2) 목적함수에서 만들어졌다.
+- v3.1도 (C, D) 구조가 없다. 파이프라인 시간은 replica마다 stage별 인접 hop 쌍의 cycle 최댓값과 hop 지연 합(fill)에 의존한다.
+- `reference.json`·`baselines.json` 캐시(gitignore)는 현재 시뮬레이터로 만든다. 12-05에 v3로, 같은 날 round 4에서 v3.1로
+  다시 만들었다 (`reference.py` 16분, `baselines.py` 7분, 3코어). 백업: v2 `adrs/dtfm_placement/output/sim_v2/`,
+  v3 `adrs/dtfm_placement/output/sim_v3/`. 정책들은 v1(일부 v2) 목적함수에서 만들어졌다.
 - **v3 재채점** ([round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)):
 
-  | 프로그램 | v2 train / held-out | v3 train / held-out | v3 vs_ga_sim |
-  |---|---|---|---|
-  | agent_cc | 1.269 / 1.304 | 1.172 / 1.200 | 0.962 / 0.958 |
-  | EvoX | 1.259 / 1.300 | 1.157 / 1.195 | 0.949 / 0.953 |
-  | adaevolve | 1.251 / 1.278 | **1.229 / 1.294** | **1.008 / 1.033** |
+  | 프로그램 | v2 train / held-out | v3 train / held-out | v3 vs_ga_sim | **v3.1 train / held-out** | v3.1 vs_ga_sim |
+  |---|---|---|---|---|---|
+  | agent_cc | 1.269 / 1.304 | 1.172 / 1.200 | 0.962 / 0.958 | 1.191 / 1.188 | 0.975 / 0.939 |
+  | EvoX | 1.259 / 1.300 | 1.157 / 1.195 | 0.949 / 0.953 | 1.192 / 1.176 | 0.976 / 0.929 |
+  | adaevolve | 1.251 / 1.278 | **1.229 / 1.294** | **1.008 / 1.033** | **1.230 / 1.304** | **1.007 / 1.031** |
 
-  v3에서는 순위가 뒤집히고, ga_sim을 넘는 것은 adaevolve뿐이다.
-- `adrs/dtfm_placement/a100_score.py`의 "v2" 열은 현재 `sim/theta.json`을 읽으므로 이제 v3 값이다.
-- 계산 비용: `predict` 1회 v2 대비 1.3–1.5배 (같은 기계, N8 0.022 vs 0.015 ms, N64 PP8×DP8 0.16 vs 0.12 ms).
+  v3에서는 순위가 뒤집히고, ga_sim을 넘는 것은 adaevolve뿐이다. v3.1에서도 같다 (round 4,
+  `sim/scratch/r4_scores/`). agent_cc와 EvoX는 train에서 동률(차이 0.001, agent_cc의 시간 상한 잡음 ±0.003 이내)이다.
+  N별로는 v3 대비 N32 train이 오르고(agent_cc 1.094 → 1.165, EvoX 1.044 → 1.140), held-out N64가 내린다
+  (agent_cc 1.017 → 0.987, EvoX 1.033 → 0.983; adaevolve 1.299 → 1.237).
+- `adrs/dtfm_placement/a100_score.py`의 "v2" 열은 현재 `sim/theta.json`을 읽으므로 이제 v3.1 값이다.
+- 계산 비용: `predict` 1회 N64 PP8×DP8 v3.1 0.154 ms, v3 0.164 ms, v2 0.117 ms (같은 기계, round 4). v3는 N8에서 v2의 약 1.5배였다.
+- v3.1은 링크 하나를 느리게 하면 예측이 줄 수 있는 경우가 하나 있다: 그 링크가 공유 netem 큐에서 빠질 때다 (무작위 800회 중 2회,
+  `sim/scratch/r4_mono.py`). tc 규칙 자체의 성질이다.
 
 ## 7. 버전
 
@@ -201,7 +258,8 @@ topology마다 반복한다. 보정 데이터에 들어간 topology를 맞히는
 |---|---|---|
 | v1 (11-03 보정) | git `095eef5`·`e07b345`의 `sim/stepsim.py` + `output/sim_v1/theta.json` | 첫 stage와 마지막 stage 모두에 embedding 파라미터를 더한다. `dp_bw_eff` 없음 |
 | v2 (11-15) | 10개짜리 θ로 `sim/stepsim.py` 실행 (git `dae7feb`의 `sim/theta.json`) | 위 오류 수정 + `dp_bw_eff`, 120 run으로 재보정 |
-| **v3 (12-05, 현재)** | `sim/stepsim.py`, `sim/theta.json` | 파이프라인 링크 시간에서 지연 제거 + 병목이 아닌 hop의 지연 합 항(`hop_lat`·S/4), DP를 NCCL ring chain으로. 같은 120 run으로 재보정 |
+| v3 (12-05) | 11개짜리 θ로 `sim/stepsim.py` 실행 (`sim/theta_v3.json` = git `a74a5cf`의 `sim/theta.json`) | 파이프라인 링크 시간에서 지연 제거 + 병목이 아닌 hop의 지연 합 항(`hop_lat`·S/4), DP를 NCCL ring chain으로. 같은 120 run으로 재보정 |
+| **v3.1 (12-05, 현재)** | `sim/stepsim.py`, `sim/theta.json` (13개) | 파이프라인을 이벤트 모델의 cycle 평균 식(`_pipe_v31`)으로 교체. 파이프라인 적합 파라미터 없음 (`sock_buf_mb` 4.5, `fill_k` 14 고정). DP·optimizer는 v3와 같다 |
 
 - **모든 진화·에이전트 탐색(adaevolve, EvoX, CEGAS, agent_cc)은 v1에서 이뤄졌다.**
 - v2로 다시 채점한 값은 [policies.md](policies.md)에, v3 재채점은 6절과 [round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)에 있다.

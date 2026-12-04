@@ -1,6 +1,16 @@
 """Calibrated step-time simulator for DT-FM placements (GPipe + central_ps DP).
 
-Model v3 (2026-12-05; per training iteration, S pipeline stages, M micro-batches per gradient-accumulation
+Model v3.1 (2026-12-05, current sim/theta.json: 13 entries) replaces v3's pipeline term by a closed form distilled from
+an event-level model of the testbed (sim/scratch/r3_net.py: netem queues shared per (delay, bw) class, TCP windows and
+slow start, NCCL p2p channels per peer, NCCL kernels of one communicator serialized in launch order). Per replica and
+phase the per-micro-batch period P is the largest of a few cycle means of that model (see _pipe_v31) and
+  T_phase = (M - 1) P + sum_s c_s + fill_k * sum_h d_h,     T_iter = G (T_fwd + T_bwd) + T_opt   (T_opt as in v3)
+with the slowest replica per phase. No pipeline parameter is fitted: sock_buf_mb = 4.5 (socket buffer per NCCL
+connection: middle of the 4-5 MiB range where the event model fits the non-PP8 runs best) and fill_k = 14 (first
+micro-batch in TCP slow start, regression on event-model fills) are fixed; alpha and hop_lat are unused.
+Derivation and checks: sim/v3_log.md round 4.
+
+Model v3 (11-entry theta; per training iteration, S pipeline stages, M micro-batches per gradient-accumulation
 step, G accumulation steps; pipeline terms per DP replica d, the slowest replica counts):
 
   f_s, b_s        = per-micro-batch forward / backward compute of stage s
@@ -27,7 +37,7 @@ v2 used c_s = lat + x of the slowest adjacent link, no hop term (H_d = 0) and th
 entries (v1/v2 files) is evaluated with that v2 model.
 
 Free parameters theta = [f_layer, b_layer, f_emb, b_emb, alpha, beta, opt_per_gparam, lat_fixed_ms, tcp_window_mb,
-dp_bw_eff, hop_lat].
+dp_bw_eff, hop_lat] (v3), + [sock_buf_mb, fill_k] (v3.1, fixed constants).
 Effective link bandwidth is min(bw, tcp_window / RTT): measured iteration time doubled going from
 10 ms to 50 ms one-way delay at 1 Gbit, which the paper's pure delay+size/bw model cannot produce.
 alpha / beta in [0,1] are the non-overlapped fractions for PP activation transfer vs compute and
@@ -45,9 +55,10 @@ from scipy.optimize import least_squares
 from scipy.stats import spearmanr
 
 PARAM_NAMES = ["f_layer", "b_layer", "f_emb", "b_emb", "alpha", "beta", "opt_per_gparam", "lat_fixed_ms", "tcp_window_mb",
-               "dp_bw_eff", "hop_lat"]
-THETA_LO = [0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.3, 0]
-THETA_HI = [1, 1, 1, 1, 1, 3, 100, 5, 1000, 1.0, 3]
+               "dp_bw_eff", "hop_lat", "sock_buf_mb", "fill_k"]
+THETA_LO = [0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.3, 0, 1, 0]
+THETA_HI = [1, 1, 1, 1, 1, 3, 100, 5, 1000, 1.0, 3, 16, 40]
+NF_BYTES = 1 << 20                 # v3.1: NCCL proxy read-ahead before the recv kernel runs (8 steps x 128 KiB chunks)
 LAYER_PARAMS = 50_358_272          # measured: 302,149,632 / 6 layers (hidden 2048)
 EMB_PARAMS = 63_582_208            # measured: 365,731,840 - 302,149,632 (stage 0 only: word embedding)
 HEAD_PARAMS = 4_200_450            # measured: 306,350,082 - 302,149,632 (last stage: classification head)
@@ -93,12 +104,15 @@ def predict_breakdown(theta, spec):
     S, M, G = spec.pp, spec.M, spec.G
     fs = [f_layer * spec.layers + (f_emb if s in (0, S - 1) else 0) for s in range(S)]
     bs = [b_layer * spec.layers + (b_emb if s in (0, S - 1) else 0) for s in range(S)]
-    if len(theta) == 10:
-        p_fwd, p_bwd = _pipe_v2(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb)
+    if len(theta) == 13:
+        t_fwd, t_bwd = (G * t for t in _pipe_v31(spec, fs, bs, lat_fixed_ms, theta[11], theta[12]))
     else:
-        p_fwd, p_bwd = _pipe_v3(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb, theta[10])
-    t_fwd = G * (M + S - 1) * p_fwd
-    t_bwd = G * (M + S - 1) * p_bwd
+        if len(theta) == 10:
+            p_fwd, p_bwd = _pipe_v2(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb)
+        else:
+            p_fwd, p_bwd = _pipe_v3(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb, theta[10])
+        t_fwd = G * (M + S - 1) * p_fwd
+        t_bwd = G * (M + S - 1) * p_bwd
     t_dp = max((_dp_v2 if len(theta) == 10 else _dp_v3)(spec, s, lat_fixed_ms, tcp_window_mb, dp_bw_eff) for s in range(S))
     t_opt0 = opt_per_gparam * max(spec.params(s) for s in range(S)) / 1e9 * (1.0 if spec.offload else 0.3)
     # gradient sync overlaps with the (CPU-offloaded) optimizer work; only the excess shows up
@@ -128,6 +142,57 @@ def _pipe_v3(spec, fs, bs, alpha, lat_fixed_ms, tcp_window_mb, hop_lat):
             p_fwd = max(p_fwd, overlap(fs[s], c, alpha) + hop_term)
             p_bwd = max(p_bwd, overlap(bs[s], c, alpha) + hop_term)
     return p_fwd, p_bwd
+
+
+def _pipe_v31(spec, fs, bs, lat_fixed_ms, sock_buf_mb, fill_k):
+    """v3.1: forward / backward phase time (s, one gradient-accumulation step) of the slowest pipeline replica.
+    Per replica and phase (stages in data-flow order; hop h = stage h -> h+1 with one-way delay d_h, rate B_h; c_s =
+    per-micro-batch compute of stage s; A = activation bytes; w = c(S) * sock_buf = socket buffer per NCCL peer with
+    c(S) = 2 p2p channels for S <= 4, else 1; NF = NCCL read-ahead):
+      P = max of the cycle means below; T = (M - 1) P + sum_s c_s + fill_k * sum_h d_h.
+      always:   c_s;  xw_h = A * max(1 / B_h, 2 d_h / w)                   (compute; rate / window limit of a hop)
+      A > w:    first stage 2 d_0 + (A - w) / B_0;  last stage 2 d + (A - w - NF) / B
+                middle stage s: c_s + 2 d_in + (A - w - NF) / B_in + 2 d_out + (A - w) / B_out + q_s
+      A <= w:   middle stage s: (2 d_out + c_s + (2A - w) / B_out) / 2,
+                                (2 d_in + 2 d_out + c_s + (4A - 2w - NF) / B_out) / 3,
+                                if shared: (2 d_out + c_s + (3A - w - NF) / B_out) / 2
+      shared = the stage's ACKs for its incoming hop leave through the same netem class as its outgoing activations
+      (k8s/test.py: one netem qdisc per distinct (delay, bw) pair per pod); q_s = max(0, w - 2 d_out B_out) / B_out.
+    All replicas of a phase are evaluated at once (rows)."""
+    S, M = spec.pp, spec.M
+    if S == 1:
+        return M * fs[0], M * bs[0]
+    A = float(ACT_BYTES)
+    w = (2 if S <= 4 else 1) * sock_buf_mb * (1 << 20)
+    pods = np.array([[spec.pod[(s, d)] for s in range(S)] for d in range(spec.dp)])
+    out = []
+    for comp, order in ((fs, pods), (bs, pods[:, ::-1])):
+        c = np.asarray(comp if order is pods else comp[::-1], float)
+        a, b = order[:, :-1], order[:, 1:]
+        if spec.delay is None:
+            dl = np.full(a.shape, lat_fixed_ms / 1e3); bw = np.full(a.shape, 10e9 / 8)
+            sh = np.ones((len(order), S - 2), bool)
+        else:
+            dl = spec.delay[a, b] / 1e3 + lat_fixed_ms / 1e3
+            bw = spec.bw[a, b] * 1e9 / 8
+            mid, prv, nxt = order[:, 1:-1], order[:, :-2], order[:, 2:]
+            sh = (spec.delay[mid, prv] == spec.delay[mid, nxt]) & (spec.bw[mid, prv] == spec.bw[mid, nxt])
+        P = np.maximum(c.max(), (A * np.maximum(1 / bw, 2 * dl / w)).max(axis=1))
+        if S > 2:
+            din, dout, bin_, bout, cm = dl[:, :-1], dl[:, 1:], bw[:, :-1], bw[:, 1:], c[1:-1]
+        if A > w:
+            P = np.maximum(P, np.maximum(2 * dl[:, 0] + (A - w) / bw[:, 0], 2 * dl[:, -1] + max(0.0, A - w - NF_BYTES) / bw[:, -1]))
+            if S > 2:
+                q = np.where(sh, np.maximum(0.0, w - 2 * dout * bout) / bout, 0.0)
+                mids = cm + 2 * din + max(0.0, A - w - NF_BYTES) / bin_ + 2 * dout + (A - w) / bout + q
+                P = np.maximum(P, mids.max(axis=1))
+        elif S > 2:
+            mids = np.maximum((2 * dout + cm + max(0.0, 2 * A - w) / bout) / 2,
+                              (2 * din + 2 * dout + cm + max(0.0, 4 * A - 2 * w - NF_BYTES) / bout) / 3)
+            mids = np.where(sh, np.maximum(mids, (2 * dout + cm + max(0.0, 3 * A - w - NF_BYTES) / bout) / 2), mids)
+            P = np.maximum(P, mids.max(axis=1))
+        out.append(float(((M - 1) * P + c.sum() + fill_k * dl.sum(axis=1)).max()))
+    return out[0], out[1]
 
 
 def _dp_v3(spec, s, lat_fixed_ms, tcp_window_mb, dp_bw_eff):
@@ -241,6 +306,7 @@ def spec_from_summary(run, topologies):
 
 COMPUTE_IDX = [0, 1, 2, 3, 6]      # f_layer, b_layer, f_emb, b_emb, opt_per_gparam
 NET_IDX = [4, 5, 7, 8, 9, 10]      # alpha, beta, lat_fixed_ms, tcp_window_mb, dp_bw_eff, hop_lat
+NET_IDX_V31 = [5, 7, 8, 9]         # v3.1 (13-entry theta): alpha and hop_lat are unused, sock_buf_mb and fill_k are fixed
 
 
 def fit_two_stage(specs, measured, breakdowns, is_notc, theta0=None):
@@ -275,7 +341,8 @@ def fit_two_stage(specs, measured, breakdowns, is_notc, theta0=None):
             theta[i] = float(v)
 
     sub_fit(COMPUTE_IDX, is_notc)
-    sub_fit([i for i in NET_IDX if i < len(theta)], [True] * len(specs))
+    net = [i for i in NET_IDX if i < len(theta)] if len(theta) < 13 else [i for i in NET_IDX_V31 if i in NET_IDX]
+    sub_fit(net, [True] * len(specs))
     return theta
 
 

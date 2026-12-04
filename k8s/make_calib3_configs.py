@@ -5,7 +5,7 @@ fewest A100 runs. Writes k8s/calib3/{mech,dp}.json + predictions.json (configs o
 
 Per run: an optional "env" dict (NCCL_* variables) and "sysctl" list, which k8s/test.py does not support yet
 (k8s/calib3/test_py.patch adds both). Predictions printed for each hypothesis:
-  v3      sim/stepsim.py + sim/theta.json (closed form, lam = hop_lat * S / 4)
+  v3      sim/stepsim.py + sim/theta_v3.json (closed form, lam = hop_lat * S / 4; sim/theta.json is v3.1 since round 4)
   event   sim/scratch/r3_iter.py event model (b4.5: 4.5 MiB socket buffers per TCP connection, p2p channels per peer
           from the NCCL 2.20.5 rule, TCP slow start / idle restart), with the run's channel count / buffers / batch
   star    v3 with the v2 star DP model (round 2 variant #28 theta), for the DP runs only
@@ -32,7 +32,7 @@ OUT = os.path.join(ROOT, "k8s", "calib3")
 COMMON = json.load(open(os.path.join(ROOT, "k8s", "calib", "manifest.json")))["common_args"]
 TOPO = json.load(open(os.path.join(ROOT, "k8s", "calib", "manifest.json")))["topologies"]
 C2 = {r["tag"]: r for r in json.load(open(os.path.join(ROOT, "k8s", "calib2", "p2d4.json")))["runs"]}
-TH3 = list(json.load(open(os.path.join(ROOT, "sim", "theta.json"))).values())
+TH3 = list(json.load(open(os.path.join(ROOT, "sim", "theta_v3.json"))).values())
 MB = 1 << 20
 NCCL_DEBUG = {"NCCL_DEBUG": "INFO", "NCCL_DEBUG_SUBSYS": "INIT,GRAPH,P2P,NET,TUNING"}
 PP8 = ["--pipeline-group-size", "8", "--data-group-size", "1", "--num-layers", "3"]

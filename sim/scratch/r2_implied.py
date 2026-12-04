@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness as H
 SS = H.SS
 ROOT = H.ROOT
-TH = list(json.load(open(os.path.join(ROOT, "sim", "theta.json"))).values())
+TH = list(json.load(open(os.path.join(ROOT, "sim", "theta_v3.json"))).values())
 
 
 def feats(spec, th):

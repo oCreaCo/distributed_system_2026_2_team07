@@ -467,3 +467,127 @@ Checks of 55c (b 4.5):
     v3's choice costs ≤ 3.9% under the event model.
 - **Not identified:** which event-model feature v3 lacks at big N. Candidates are the buffer-deficit per hop
   (nonlinear in bw·RTT) and the stage-level serialization coupling.
+
+# Round 4 (2026-12-05 06:25-): fast closed form distilled from the event model -> v3.1 (adopted)
+
+Scripts (`sim/scratch/`): `r4_data.py` (per-replica event data: `bigN` = the 218 placements, `meas` = measured runs,
+`fresh s0 s1 [8,16]` = random + region-sorted placements on generated topologies; -> `r4_rep_*.json`), `r4_an.py` (rows),
+`r4_diag*.py` / `r4_fill.py` (big-N decomposition), `r4_sweep.py` (homogeneous-line sweeps), `r4_pp4*.py` (PP4-regime
+cycles), `r4_model.py` (first PP8 form), `r4_v31.py` + `r4_v31_check.py` (final form vs event), `r4_cand.py` (LOTO +
+strict, candidates `hyb`, `hybS`, `hybF`, `v31`), `r4_cmp.py` (per group), `r4_sens.py` (b / k_f sensitivity, start band),
+`r4_rank.py` / `r4_rank31.py` / `r4_rank_fresh.py` (ranking vs event), `r4_verify.py` (v2/v3 unchanged, speed).
+Event model = r3 config b4.5 everywhere. Compute parameters for the event runs: v3 theta (now `sim/theta_v3.json`).
+Holdout not used for any choice (compare_versions printed it once after the adoption decision).
+
+## Diagnosis of the big-N gap (approach 1)
+
+Per replica-phase event data at N32 / N64 (2640 replica-phases of the 218 placements; PP8, layers 3, c = 1 channel,
+w = 4.5 MiB < A = 8 MiB): phase time = fill + (M - 1) P, fill median 12% of the phase. Forms for the period P:
+
+| period form (no fit) | MAPE vs event | bias |
+|---|---|---|
+| max c + max x | 29.1 | -25.9 |
+| v3 structure: max(c, x) + 0.83 (sum d - d_b) | 21.3 | -18.5 |
+| max_s c_s + x_in + x_out | 17.6 | -6.1 |
+| **local serialized stage: max_s [c_s + g_r(in) + g_s(out)]**, g_s = 2d + (A - w)/B, g_r = 2d + (A - w - NF)/B | **2.6** | -1.5 |
+| + first / last stage overlap (max(c_0, g_s), max(c_last, g_r)) | 2.5 (unshared stages 0.8) | -2.3 |
+| + shared netem class: q = max(0, w - 2 d B_out)/B_out on the stage cycle | 1.43 | -0.9 |
+
+- **What v3 lacks:** at PP8 the message (8 MiB) is larger than the per-peer buffer (4.5 MiB), so each NCCL send kernel
+  blocks until A - w bytes are acked and each recv kernel waits for a window update: both cost a full round trip of the
+  *adjacent* hop. Because the kernels of one communicator are serialized (recv(i+1) after send(i), send(i) after
+  compute(i)), a middle stage's cycle is the **sum** c_s + recv block + send block (no compute overlap). The slowest
+  stage sets the period: the latency exposure is local (4 one-way delays of the two adjacent hops), not v3's sum over
+  all non-bottleneck hops on top of max(c, x). v3 therefore over-penalizes placements with many moderately long hops
+  spread along the pipeline and under-penalizes a stage between two long hops; refitting v3's lambda cannot fix this.
+- DP / optimizer terms are identical in both models (v3 chain); the gap is entirely in the pipeline term.
+- Fill: event fill ~ sum_s c_s + 13-14 sum_h d_h in every regime (`r4_fill.py`, PP4 and PP8; T-equivalent error
+  0.6-1.2%): the first micro-batch crosses every hop in TCP slow start (cold window each phase, ~7 RTT per hop).
+- PP4 regime (A <= w = 9 MiB; sweeps `r4_sweep.py` on a homogeneous 4-stage line): unshared P ~ (4d + c + 13.2 MiB/B)/3,
+  shared P ~ (2d + c + 14 MiB/B)/2 (slopes 4/3 and 1 per ms of delay; independent of c up to the c/3, c/2 offsets).
+  Heterogeneous data add a 2-token sender cycle (2 d_out + c + (2A - w)/B_out)/2 (single slow hop after a heavy stage).
+  These are max-plus cycle means with 2-3 messages (tokens) in the cycle: the send kernel waits for the previous
+  message's ACKs beyond the buffer, the shared queue delays the ACKs of the incoming hop.
+
+## Candidates (#57-#62)
+
+| # | candidate | vs event at big N (218): tau / top-1 / regret / MAPE | LOTO MAPE (PP8, PP4, PP2) pairs rho regret | PP8-excluded | date split | verdict |
+|---|---|---|---|---|---|---|
+| ref | v3 | 0.666 / 4/12 / 1.42, 3.87 / 20.2 | 5.0 (8.4, 4.7, 3.6) 418 0.943 0.22/1.99 | 19.9 (-19.9) | 8.05 (17.1) 96/101 0.907 | |
+| ref | event b4.5 (offline) | 1 | 3.7 (6.5, 3.4, 3.9) 420 0.941 0.14/1.99 | 6.4 | 3.44 (5.3) 99/101 | |
+| 57 | PP8 local form (`r4_model.py`, + v3 DP with the event theta) | 0.882 / 9/12 / 0.08, 0.46 / 1.8 | - | - | - | basis of 58-60 |
+| 58 | hyb: v3 for PP <= 4, #57 for PP8, fill (M-1)P + sum c + 13 sum d | same as 57 | 5.3 (6.1, 5.4, 3.7) 413 0.920 0.22/1.99 | 5.8 (+5.3) | 7.24 (5.4) 93/101 0.906 | rejected: PP4 loses (hop_lat refits to 0.25 without the PP8 runs' pull; pairs -5) |
+| 58b | hyb with fill (M + S - 1) P | | 5.5 (7.6, 5.4, 3.8) 415 0.923 | 7.2 (+4.3) | 7.52 (7.1) 93/101 | rejected |
+| 58c | hyb + slow-start fill also for PP4 (v3 period) | | 5.2 (6.5, 5.2, 4.3) 416 0.927 | 6.1 (+6.0) | 6.01 (5.8) 95/101 | rejected (hop_lat -> 0, PP4 still worse) |
+| 59 | PP4-regime cycle forms vs event periods (`r4_pp4*.py`, fresh N8/N16 seeds 1000-1009 / measured runs) | max(c, xw) 6.2 / 4.8; + shared stall variants 5.2-5.8; + 2-token shared 3.4 / 2.0; + 3-token stage 0.84 / 0.73 (K3 13.2 MiB) | | | | structure for 60 |
+| **60** | **v3.1 (`r4_v31.py` = `stepsim._pipe_v31`): one cycle-mean form for both regimes, fill sum c + 14 sum d, b = 4.5 MiB and k_f = 14 fixed, no fitted pipeline parameter** | **0.897 / 9/12 / 0.08, 0.46 / 1.0** | **4.2 (6.7, 3.9, 3.9) 417 0.947 0.22/1.99** | **6.1 (+6.0)** | **3.64 (5.8) 99/101 0.938 0.41/1.99** | **adopted** |
+| 61 | v3.1 sensitivity: b 4.0 / 5.0; k_f 10 / 18 / 0 | | 4.3 (11.1) 413 / 4.2 (3.3) 411; 4.5 (5.1) 414 / 4.2 (9.9) 419 / 6.6 (6.7) 407, T2 regret 29.5% | 10.5 / 2.9; 4.7 / 9.3 / 6.5 | 4.31 / 3.58; 4.41 / 3.78 / 7.59 | b is the cliff parameter (as in the event model); the fill term is needed |
+| 62 | v3.1 optimizer start band (W 4 / 8 / 12, dp_eff 0.7, beta 0.5 starts) | | 4.2 (6.4-6.7) 416-420 0.937-0.955 0.22/1.99 | | | band of v3.1 |
+
+v3.1 vs the event model per replica-phase (`r4_v31_check.py`), phase-time MAPE (bias): measured runs PP2 0.41 (-0.4),
+PP4 1.29 (-0.9), PP8 1.50 (+0.6); fresh N8/N16 seeds 1000-1009 1.20, N32/N64 1.83; big-N set 1.41 (0.0).
+**Out-of-derivation check** (fresh seeds 2000-2009, generated after the form was fixed): N32/N64 period 0.80 / phase
+1.54%, N8/N16 1.03 / 1.28%.
+
+Ranking vs the event model (iteration level, same DP / optimizer):
+
+| set | v3 tau / top-1 / regret mean, max | v3.1 tau / top-1 / regret mean, max |
+|---|---|---|
+| 218 big-N placements (12 topologies) | 0.666 / 4/12 / 1.42, 3.87% | 0.897 / 9/12 / 0.08, 0.46% |
+| fresh N32/N64, seeds 1000-1009 (20 topologies x 24 placements) | 0.847 / 18/20 / 0.67, 8.45% | 0.964 / 20/20 / 0, 0% |
+| fresh N8/N16, seeds 1000-1009 | 0.834 / 17/20 / 0.09, 0.81% | 0.977 / 20/20 / 0, 0% |
+| fresh N32/N64, seeds 2000-2009 (out of derivation) | 0.798 / 15/20 / 0.90, 6.12% | 0.930 / 18/20 / 0.10, 1.37% |
+| fresh N8/N16, seeds 2000-2009 (out of derivation) | 0.858 / 15/20 / 0.98, 10.8% | 0.990 / 19/20 / 0.05, 1.02% |
+
+The remaining tau gap on the 218 set is near-ties (e.g. N32_s2: 12 placements within 0.3% under the event model);
+event b4.5 vs b5 itself gives tau 0.967.
+
+Per measured group (LOTO, v3 -> v3.1 MAPE): T4 5.0 -> 1.1, c2s305 PP4 8.9 -> 2.9, s102 7.2 -> 3.5, s100 4.0 -> 1.8,
+c2s305 PP8 7.4 -> 3.4, c2s323 PP8 11.5 -> 8.6 (bias -9.7 -> +8.6), T1 PP8 3.9 -> 9.4 (p8d1_T1_identity +14.7%, event
++16.1%), T2 3.2 -> 4.7 (T2_dplocal -9.9%), T3 1.5 -> 2.8, PP2 groups +0.5-1.0 worse. Same failure cases as the event model.
+
+Speed (`r4_verify.py`, same machine): v2 0.117, v3 0.164, **v3.1 0.154 ms per N64 call** (all replicas and both phases
+vectorized in numpy). v2 and v3 predictions are bit-identical to HEAD over 338 specs; stepsim v3.1 equals the scratch
+form exactly.
+
+Approach 3 (surrogate fitted to event outputs) was not needed: the derived form is within ~1-2% of the event model.
+
+## Adopted: v3.1 (theta length 13)
+
+- `sim/stepsim.py`: `_pipe_v31`, selected by a 13-entry theta (v2 = 10, v3 = 11 unchanged). `PARAM_NAMES` +=
+  `sock_buf_mb`, `fill_k`; `NET_IDX_V31 = [5, 7, 8, 9]` (beta, lat_fixed_ms, tcp_window_mb, dp_bw_eff are refitted;
+  alpha, hop_lat unused; sock_buf_mb, fill_k fixed).
+- `sim/theta.json` = compare_versions' v3.1 fit on all 120 runs from v1 theta + dp_bw_eff 0.9 + [hop_lat 0,
+  sock_buf_mb 4.5, fill_k 14]. v3 theta kept as `sim/theta_v3.json` (= git a74a5cf `sim/theta.json`); round 3/4 scratch
+  scripts and `k8s/make_calib3_configs.py` now read that file. v3 caches backed up to `adrs/dtfm_placement/output/sim_v3/`.
+- compare_versions.py (v3.1 row): LOTO 4.2% (11-03 4.5, 11-15 3.6, PP8 6.7), pairs 417/438, Spearman 0.947, regret
+  0.22/1.99. Holdout (printed after the decision, third look overall, not used): MAPE 3.6%, ratio |err| 1.8%, sign 10/10,
+  geomean 1.146 (measured 1.139); v3 5.2 / 3.9 / 10/10 / 1.143.
+
+Added / inherited assumptions (all from the event model, none verified on the pods): NCCL p2p channels per peer 2 at
+S <= 4 and 1 at S = 8 (p2pnChannels = 2 assumed); 4.5 MiB socket buffer per connection (cliff parameter: 4 MiB gives
+PP8 LOTO 11%); NCCL read-ahead NF = 1 MiB; netem class shared per (delay, bw) per pod (exact equality of the matrix
+entries decides sharing); cold TCP window per phase (fill_k = 14 from event regressions, not from measurements); the
+cycle constants 2A - w, 3A - w - NF, 4A - 2w - NF are my reading of the sweep fits (13.2 / 14.0 MiB fitted vs 13 / 14
+derived). The regime switch c(S) b vs A makes v3.1 discontinuous in b and, for this model size, in S (PP <= 4 vs PP8).
+
+## Rescoring under v3.1 (`r4_score_all.sh` -> `sim/scratch/r4_scores/`)
+
+Caches regenerated with `taskset -c 9-11` (`reference.py` 16 min, `baselines.py` 7 min; log `sim/scratch/rebuild_v31.log`).
+
+| program | v3 train / held-out (vs_ga_sim) | v3.1 train / held-out (vs_ga_sim) | v3.1 held-out N8 / N16 / N32 / N64 |
+|---|---|---|---|
+| agent_cc | 1.172 / 1.200 (0.962 / 0.958) | 1.191 / 1.188 (0.975 / 0.939) | 1.186 / 1.224 / 1.389 / 0.987 |
+| EvoX | 1.157 / 1.195 (0.949 / 0.953) | 1.192 / 1.176 (0.976 / 0.929) | 1.186 / 1.224 / 1.339 / 0.983 |
+| adaevolve | 1.229 / 1.294 (1.008 / 1.033) | 1.230 / 1.304 (1.007 / 1.031) | 1.186 / 1.233 / 1.597 / 1.237 |
+
+- Same order as v3 (adaevolve first and the only one above ga_sim; agent_cc and EvoX tie on train within agent_cc's
+  +-0.003 time-limit noise). Shifts: N32 train up (agent_cc 1.094 -> 1.165, EvoX 1.044 -> 1.140), held-out N64 down
+  (agent_cc 1.017 -> 0.987, EvoX 1.033 -> 0.983, adaevolve 1.299 -> 1.237).
+- `sim/fit.py --init` reproduces `sim/theta.json` (v3.1 start) and `sim/theta_v3.json` (v3 start) with zero difference.
+- `r4_mono.py`: slowing one link (delay +20% or bw -20%, 800 random cases N8-N64) lowered the v3.1 prediction in 2 cases,
+  both where the link left a shared netem class (a property of the tc rule, not a bug).
+- Bookkeeping: `sim/theta_v3.json` is matched by the `sim/*.json` gitignore rule (like `sim/theta.json`, it needs
+  `git add -f`). `r2_rank.placements()` now reads the v3 placements from `output/sim_v3/` (the regenerated caches in
+  `adrs/dtfm_placement/` are v3.1), so `r3_bigN.py` / `r4_rank*.py` still see the same 218 placements (re-run: identical).
+- Timing repeated under a loaded machine (load ~8-10): v2 0.240, v3 0.320, v3.1 0.296 ms per N64 call (v3.1 = 1.2x v2).

@@ -7,7 +7,7 @@ with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.St
     import r2_rank as RR
 SS = RR.SS; T = RR.T
 ev = json.load(open("r3_bigN.json"))
-TH = list(json.load(open(os.path.join(RR.H.ROOT, "sim", "theta.json"))).values())
+TH = list(json.load(open(os.path.join(RR.H.ROOT, "sim", "theta_v3.json"))).values())
 topos = [t for s in ("train", "heldout") for t in T.topology_set(s)[0] if t["n"] >= 32]
 share = []; taus = []
 for t in topos:

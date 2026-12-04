@@ -28,7 +28,7 @@ def variants():
     out = {}
     for name, kw in SPECS.items():
         if kw is None:
-            out[name] = (SS.predict, list(json.load(open(os.path.join(H.ROOT, "sim", "theta.json"))).values()))
+            out[name] = (SS.predict, list(json.load(open(os.path.join(H.ROOT, "sim", "theta_v3.json"))).values()))
             continue
         if kw == "v2":
             th = list(json.load(open(os.path.join(H.ROOT, "adrs", "dtfm_placement", "output", "sim_v2", "theta.json"))).values())

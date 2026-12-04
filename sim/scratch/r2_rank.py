@@ -26,7 +26,7 @@ def spec_of(topo, rm):
 
 def placements(tn):
     P = {}
-    for ver, d in (("v2", os.path.join(ADRS, "output", "sim_v2")), ("v3", ADRS)):
+    for ver, d in (("v2", os.path.join(ADRS, "output", "sim_v2")), ("v3", os.path.join(ADRS, "output", "sim_v3"))):
         ref = json.load(open(os.path.join(d, "reference.json")))[tn]
         bl = json.load(open(os.path.join(d, "baselines.json")))[tn]
         P["paper_ga"] = ref["paper_ga"]["rank_map"]

@@ -1,0 +1,52 @@
+N8_s100  paper_ga   74.64s  random   56.73s  optimum   56.73s
+N8_s101  paper_ga   71.88s  random   63.78s  optimum   63.78s
+N16_s2   paper_ga   65.29s  random   57.49s
+N16_s100 paper_ga   76.36s  random   64.68s
+N8_s102  paper_ga   92.69s  random   82.37s  optimum   82.37s
+N8_s0    paper_ga   59.24s  random   41.79s  optimum   41.79s
+N8_s1    paper_ga   63.47s  random   62.69s  optimum   62.69s
+N16_s102 paper_ga   63.17s  random   63.05s
+N8_s2    paper_ga   76.74s  random   51.37s  optimum   51.37s
+N16_s0   paper_ga   59.63s  random   77.23s
+N16_s101 paper_ga   97.97s  random   79.21s
+N16_s1   paper_ga   69.06s  random   61.91s
+N32_s2   paper_ga   75.01s  random  113.04s
+N32_s100 paper_ga  139.09s  random  146.28s
+N32_s102 paper_ga  124.99s  random  127.17s
+N32_s0   paper_ga   97.65s  random  131.40s
+N32_s1   paper_ga   71.71s  random   98.44s
+N32_s101 paper_ga  110.51s  random  140.35s
+N64_s100 paper_ga   76.97s  random  150.16s
+N64_s102 paper_ga   73.55s  random  151.60s
+N64_s2   paper_ga   98.05s  random  123.44s
+N64_s0   paper_ga   80.03s  random  128.58s
+N64_s1   paper_ga  104.95s  random  153.06s
+N64_s101 paper_ga   91.62s  random  133.76s
+wrote /home/yeomjy/dist2026/team07_wt/simv3/adrs/dtfm_placement/reference.json (24 topologies)
+taskset -c 9-11 ../../skydiscover/.venv/bin/python reference.py  2827.81s user 0.62s system 292% cpu 16:08.20 total
+N8_s2    ga_sim   51.37s  greedy   51.37s
+N8_s101  ga_sim   63.79s  greedy   63.79s
+N8_s102  ga_sim   83.71s  greedy   83.40s
+N8_s1    ga_sim   62.69s  greedy   62.69s
+N8_s100  ga_sim   57.10s  greedy   65.53s
+N8_s0    ga_sim   41.79s  greedy   42.20s
+N16_s2   ga_sim   57.49s  greedy   67.99s
+N16_s1   ga_sim   57.78s  greedy   84.93s
+N16_s101 ga_sim   73.37s  greedy   94.67s
+N16_s0   ga_sim   58.20s  greedy   56.45s
+N16_s102 ga_sim   53.40s  greedy   67.40s
+N16_s100 ga_sim   67.20s  greedy   68.01s
+N32_s100 ga_sim   81.14s  greedy  114.00s
+N32_s102 ga_sim   65.43s  greedy   89.03s
+N32_s2   ga_sim   70.81s  greedy   99.95s
+N32_s0   ga_sim   74.26s  greedy   96.23s
+N32_s101 ga_sim  104.82s  greedy   96.90s
+N32_s1   ga_sim   63.49s  greedy   73.66s
+N64_s100 ga_sim   69.42s  greedy   94.93s
+N64_s1   ga_sim   68.66s  greedy  119.02s
+N64_s2   ga_sim   71.20s  greedy   94.85s
+N64_s0   ga_sim   71.88s  greedy   78.55s
+N64_s102 ga_sim   65.41s  greedy   94.81s
+N64_s101 ga_sim   68.68s  greedy  112.86s
+wrote /home/yeomjy/dist2026/team07_wt/simv3/adrs/dtfm_placement/baselines.json (24 topologies)
+taskset -c 9-11 ../../skydiscover/.venv/bin/python baselines.py  1213.00s user 0.48s system 293% cpu 6:52.90 total

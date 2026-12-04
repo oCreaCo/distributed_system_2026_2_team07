@@ -1,0 +1,10 @@
+v3.1 b4.0 k_f14              MAPE  4.3 (03  4.4, 15  4.2, PP8 11.1, PP4  3.7, PP2  3.4) pairs 413/438 rho 0.933 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 10.5 bias +10.5 | date split: MAPE 4.31 PP8 10.4 pairs 97/101 rho 0.950 regret 0.38/1.99
+v3.1 b5.0 k_f14              MAPE  4.2 (03  4.7, 15  3.5, PP8  3.3, PP4  4.3, PP2  4.2) pairs 411/438 rho 0.939 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 2.9 bias +1.5 | date split: MAPE 3.58 PP8 2.7 pairs 101/101 rho 0.978 regret 0.40/1.99
+v3.1 b4.5 k_f10              MAPE  4.5 (03  4.7, 15  4.3, PP8  5.1, PP4  4.5, PP2  4.0) pairs 414/438 rho 0.941 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 4.7 bias +2.7 | date split: MAPE 4.41 PP8 4.5 pairs 101/101 rho 0.978 regret 0.40/1.99
+v3.1 b4.5 k_f18              MAPE  4.2 (03  4.5, 15  3.8, PP8  9.9, PP4  3.7, PP2  3.7) pairs 419/438 rho 0.952 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 9.3 bias +9.3 | date split: MAPE 3.78 PP8 9.3 pairs 99/101 rho 0.967 regret 0.40/1.99
+v3.1 b4.5 k_f0               MAPE  6.6 (03  6.2, 15  7.1, PP8  6.7, PP4  6.8, PP2  4.3) pairs 407/438 rho 0.933 regret 2.06/29.53 {'T2': np.float64(29.5)}
+   strict PP8-excluded: MAPE 6.5 bias +1.2 | date split: MAPE 7.59 PP8 5.6 pairs 99/101 rho 0.949 regret 0.40/1.99

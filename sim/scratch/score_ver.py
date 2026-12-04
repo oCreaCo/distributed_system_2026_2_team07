@@ -1,9 +1,9 @@
 """Scratch: score a program under simulator v2 or v3 with the evaluator's own code, keeping the rank maps.
 
-  python sim/scratch/score_ver.py <program.py> <train|heldout> <v2|v3> [workers] [out.json]
+  python sim/scratch/score_ver.py <program.py> <train|heldout> <v2|v3|v31> [workers] [out.json]
 
-v2 = output/sim_v2/{theta,reference,baselines}.json (backup of the committed v2 caches), v3 = sim/theta.json + the
-regenerated reference.json / baselines.json. Same as `evaluator.py <prog> <split>` except that the candidate runs in
+v2 = output/sim_v2/{theta,reference,baselines}.json (backup of the committed v2 caches), v3 = output/sim_v3/ (backup of
+the v3 caches, round 4), v31 = sim/theta.json + the regenerated reference.json / baselines.json (current). Same as `evaluator.py <prog> <split>` except that the candidate runs in
 a Pool of `workers` processes (default: one per topology, as _run_candidate.py) - each topology still has its own 30 s
 alarm, so with workers = cores no topology is starved of CPU.
 """
@@ -29,8 +29,8 @@ def main(prog, split, ver, workers=None, out=None):
     prog = os.path.abspath(os.path.join(ORIG, prog))
     if out:
         out = os.path.abspath(os.path.join(ORIG, out))
-    if ver == "v2":
-        d = os.path.join(HERE, "output", "sim_v2")
+    if ver in ("v2", "v3"):
+        d = os.path.join(HERE, "output", f"sim_{ver}")
         th = list(json.load(open(os.path.join(d, "theta.json"))).values())
         REF.load_theta = lambda: list(th)
         REF.CACHE = os.path.join(d, "reference.json")

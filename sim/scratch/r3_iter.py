@@ -17,7 +17,7 @@ import harness as H
 import r3_net as N
 SS = H.SS
 HERE = os.path.dirname(os.path.abspath(__file__))
-TH = json.load(open(os.path.join(H.ROOT, "sim", "theta.json")))
+TH = json.load(open(os.path.join(H.ROOT, "sim", "theta_v3.json")))
 MB = 1 << 20
 
 CONFIGS = {

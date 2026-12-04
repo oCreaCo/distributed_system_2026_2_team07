@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(ROOT, "sim"))
 with contextlib.redirect_stdout(io.StringIO()):
     import fit as FIT, stepsim as SS
 SUMM = json.load(open(os.path.join(ROOT, "A100_results", "summary.json")))
-TH = json.load(open(os.path.join(ROOT, "sim", "theta.json")))
+TH = json.load(open(os.path.join(ROOT, "sim", "theta_v3.json")))
 RUNS = FIT.load()
 
 def hops(sp, d):

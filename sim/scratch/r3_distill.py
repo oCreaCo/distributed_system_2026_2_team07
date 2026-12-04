@@ -12,7 +12,7 @@ with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.St
 SS = RR.SS; T = RR.T
 HERE = os.path.dirname(os.path.abspath(__file__))
 ev = json.load(open(os.path.join(HERE, "r3_bigN.json")))
-TH = list(json.load(open(os.path.join(RR.H.ROOT, "sim", "theta.json"))).values())
+TH = list(json.load(open(os.path.join(RR.H.ROOT, "sim", "theta_v3.json"))).values())
 topos = [t for s in ("train", "heldout") for t in T.topology_set(s)[0] if t["n"] >= 32]
 data = []
 for t in topos:

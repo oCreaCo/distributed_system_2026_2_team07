@@ -43,3 +43,7 @@ adrs/dtfm_placement/output/cegas_r300_s0/best/*
 A100_results/**/status_pod*.txt
 
 references/*.pdf
+
+# large regenerable scratch outputs (event-model replica dumps, rescoring runs)
+sim/scratch/r4_rep_*.json
+sim/scratch/r4_scores/

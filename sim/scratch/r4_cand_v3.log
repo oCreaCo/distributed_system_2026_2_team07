@@ -1,0 +1,4 @@
+v3 (harness)                 MAPE  5.0 (03  4.6, 15  5.5, PP8  8.4, PP4  4.7, PP2  3.6) pairs 418/438 rho 0.943 regret 0.22/1.99 {}
+   theta_all [0.0042, 0.0112, 0.0109, 0.0194, 0.0, 0.1128, 13.4808, 0.0, 8.166, 0.9082, 0.4128]
+   strict PP8-excluded: MAPE 19.9 bias -19.9 | date split: MAPE 8.05 PP8 17.1 pairs 96/101 rho 0.907 regret 0.41/1.99
+   1 s

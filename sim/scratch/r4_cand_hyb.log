@@ -1,0 +1,4 @@
+hyb                          MAPE  5.3 (03  4.6, 15  6.5, PP8  6.1, PP4  5.4, PP2  3.7) pairs 413/438 rho 0.920 regret 0.22/1.99 {}
+   theta_all [0.0041, 0.011, 0.012, 0.021, 0.0, 0.1084, 13.4786, 0.0, 7.9275, 0.8964, 0.2519, 4.5]
+   strict PP8-excluded: MAPE 5.8 bias +5.3 | date split: MAPE 7.24 PP8 5.4 pairs 93/101 rho 0.906 regret 0.40/1.99
+   1 s
