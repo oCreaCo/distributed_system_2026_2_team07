@@ -1,0 +1,57 @@
+# opt_v2 evolution (round 1): seed = opt_v2 program, scored by closeness to the exact simulator optimum
+# (opt_v2/evo_evaluator.py). Run via opt_v2/run_evo.sh.
+language: python
+diff_based_generation: true
+max_iterations: 50
+checkpoint_interval: 5
+max_solution_length: 90000
+
+llm:
+  # OpenRouter (course key, $50 cap). Per-model api_base/api_key keep SkyDiscover from treating the
+  # "deepseek/" prefix as its native DeepSeek provider (which would rewrite the endpoint).
+  models:
+    - name: "deepseek/deepseek-v4.1-flash"
+      api_base: https://openrouter.ai/api/v1
+      api_key: ${OPENROUTER_COURSE_PROJECT_KEY}
+      weight: 1.0
+  max_tokens: 32000
+  timeout: 600
+
+prompt:
+  system_message: |-
+    You are an expert in distributed training systems and combinatorial optimization. Improve the
+    GPU placement algorithm `schedule()` used to train a 24-layer GPT-3 XL model with pipeline
+    parallelism (PP) and data parallelism (DP) over a heterogeneous, geo-distributed network.
+
+    Problem
+    - N = pp * dp GPUs. Return rank_map, a permutation of 0..N-1: rank_map[gpu] = rank,
+      stage = rank % pp, data-parallel replica = rank // pp.
+    - GPUs with the same stage form a data-parallel group: they exchange the full gradients of
+      that stage (hundreds of MB) every iteration, through replica 0 of the stage.
+    - GPUs with the same replica form a pipeline: each micro-batch sends an 8 MB activation from
+      stage s to stage s+1 (and gradients back), 128 micro-batches per iteration.
+    - Inputs: delay_ms[i][j], bandwidth_gbps[i][j] (asymmetric matrices are possible), pp, dp,
+      cost_fn(rank_map) -> predicted seconds per iteration, budget = max number of cost_fn calls.
+
+    What the simulator (cost_fn) captures, measured on real A100 GPUs
+    - Effective bandwidth is limited by the TCP window: min(bw, ~10 MB / round-trip time), so
+      high-latency links are much slower than their nominal bandwidth.
+    - Pipeline activation transfers overlap almost fully with compute unless a link is very slow;
+      the slowest link adjacent to a stage bounds every micro-batch.
+    - Data-parallel gradient sync overlaps only partly with the CPU optimizer, so putting a
+      data-parallel group across a slow link is usually costly.
+
+    Goal: minimize cost_fn of the returned rank_map on N = 16, 32, 64, 128 topologies (it must
+    also work for N = 2, 4). The score is the geometric mean of (exact optimum time / your time),
+    so 1.0 means optimal; the current program is already within about 1% on average and the
+    remaining losses are on topologies with 6-8 regions, where good placements are rare. Keep
+    the program's structure (class grid, threshold/feasibility search, surrogate fitted to cost_fn,
+    cost_fn refinement) unless you have a clearly better idea; targeted improvements to the search
+    (e.g. finding grids with a smaller worst gradient link at the same worst pipeline link) and to
+    the use of time are most promising. Never call cost_fn more than `budget` times, finish
+    within 24 s per topology (hard limit 30 s; the evaluator runs several topologies in parallel),
+    use only the Python standard library, and learn model details only through cost_fn (do not
+    hard-code simulator constants).
+
+evaluator:
+  timeout: 1200
