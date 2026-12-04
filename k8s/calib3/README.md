@@ -35,12 +35,66 @@ The traces alone can answer most of (a)–(c) for the 120 calibration runs:
 
 The iterations are appended to one list. Use iterations ≥ 1; iteration 0 includes connection setup.
 
-Two further questions from round 5 (`docs/worklog/2026-12-05_0740_simulator-v3-round5.md`) that the traces answer:
-- PP8 (p8d1_T1_identity / _rev, p8_c2s323_*): does the recv of micro-batch i+1 start before the compute of i ends? The
-  measured periods show only about half of the compute (v3.1 and the event model assume full serialization).
-- PP8 × DP1: per-rank `opt_comp` duration vs the time the rank finished its backward. Rank 0's optimizer step varies
-  0.6–2.8 s with the backward-end stagger (CPU contention of the 8 pods' offloaded optimizers on one host?). Also record
-  `nproc` / the CPU limit of a pod.
+Two further questions from rounds 5–7 (`docs/worklog/2026-12-05_0740_simulator-v3-round5.md`,
+`..._simulator-v3-round7.md`) that the traces answer. Details of what to read follow in the next section.
+- PP8 (p8d1_T1_identity / _rev, p8_c2s305_* / p8_c2s323_* best and bestrev): why the period shows only about half of the
+  compute (κ ≈ 0.5). NCCL 2.20.5 serializes the kernels, and round 7 showed that proxy-side buffering cannot give a
+  uniform 1/2 either. The traces decide between "the compute itself" and "the waits shrink".
+- PP8 × DP1: the optimizer step. Rank 0's time varies 0.6–2.8 s. Round 7 found all pods on one node (`10.42.0.x`) and a
+  processor-sharing fit (leave-one-run-out rms 0.28 s vs 0.74 s without contention). The traces give each rank's own
+  optimizer duration, without the final barrier.
+
+## What to read in the traces (round 7)
+
+Trace entries are chrome-trace `X` events: `pid` = global rank, `tid` ∈ `1. forward-recv`, `2. forward-compute`,
+`3. forward-send`, `4. backward-recv`, `5. backward-compute`, `6. backward-send`, `7. optimizer-step` (DP 1) or
+`opt_reduce` / `opt_broadcast` / `opt_comp` (DP > 1). `ts` is in µs: the pod's `time.time()` at the iteration start
+plus CUDA-event elapsed time. All pods share one node, so `ts` can be compared across ranks. `args.micro-batch` = i.
+
+Two event placements change what the durations mean (`dist_gpipe_pipeline_async.py`):
+- The recv start event is recorded on the recv stream before NCCL makes that stream wait on its device stream. So
+  `recv.dur` runs from the end of the previous recv. At a middle stage it therefore includes comp(i−1) and send(i−1).
+- The send start event is recorded after `wait_event(comp_ready)` and is effectively comp(i) end. `send.dur` is the
+  send kernel.
+
+Per middle stage s and micro-batch i, use iterations ≥ 1 and drop i < S and i > M − S (fill / drain):
+- c(i) = `comp.dur`; S(i) = `send.ts + send.dur − (comp.ts + comp.dur)`;
+- R(i+1) = `recv(i+1).ts + recv(i+1).dur − (send(i).ts + send(i).dur)`. This is the real recv kernel wait: NCCL
+  serializes recv(i+1) after send(i).
+- gap(i+1) = `comp(i+1).ts − (recv(i+1).ts + recv(i+1).dur)`, expected ≈ 0.
+- Period check: c + S + R + gap ≈ the period from the phase time.
+
+How to read the κ question (PP8 phase pairs with the same hop sequence, forward vs backward):
+- **Compute.** Is the middle-stage c_b − c_f in the tc runs 17.7 ms (the no-tc fit, `sim/theta_v31_phase.json`) or
+  about 9 ms? About 9 ms means κ is a compute effect. Compare the same stage's `comp.dur` in `p8d1_notc_identity`.
+- **Waits.** If the compute difference is the full 17.7 ms: does S + R of the binding stage shrink by about half of it
+  from forward to backward? A uniform half-shrink on every pair contradicts the round-7 event-model result, where each
+  binding cycle has dP/dc of 0 or 1. Then look at which of S or R shrinks:
+  - S shrinks: the sender-side buffer (NCCL FIFO + sndbuf) holds more than modelled.
+  - R shrinks: more of message i+1 arrives during comp(i) than NF + receive window.
+- **Strict serialization.** recv(i+1) end ≥ send(i) end must hold at every middle stage. A violation means the kernels
+  are not serialized as assumed, and v3.1's cycle structure is wrong.
+
+How to read the optimizer question (PP8 × DP1):
+- `7. optimizer-step` gives each rank's (ts, dur). Count, for each rank, how many other ranks' windows overlap its own.
+  Contention predicts that dur grows with the overlap count. The solo rate is ≈ 2.9 s/Gparam (rank 0 alone in
+  p8_c2s323_worst). Rank 0 has 0.215 Gparam, ranks 1–6 0.151, rank 7 0.155.
+
+Socket and NCCL evidence for the proxy model in a new run. Release NCCL builds have no proxy profiler:
+`NCCL_PROXY_PROFILE` needs `PROFILE_PROXY` at compile time, and `TRACE` needs `ENABLE_TRACE`. So collect:
+- `NCCL_DEBUG=INFO` (already in the patch). Check `P2P Chunksize set to 131072`, `nNodes 8`, and the
+  `Channel xx/yy : a[.] -> b[.] [send] via NET/Socket/0/Shared` lines. One per peer at PP8 means NF = 8 × 128 KiB = 1 MiB.
+- Once per pod: `uname -r`; `sysctl net.ipv4.tcp_rmem net.ipv4.tcp_wmem net.ipv4.tcp_adv_win_scale
+  net.ipv4.tcp_slow_start_after_idle net.core.rmem_max net.core.wmem_max` (per network namespace); `nproc`;
+  `cat /sys/fs/cgroup/cpu.max`; and on the host `kubectl get pod -o wide` (node) and `lscpu`.
+- During one PP8 phase, `ss -tinm` every 10–20 ms on one middle pod, filtered to the two peer IPs:
+  - `skmem:(r…,rb…,t…,tb…)`: receive / send buffer in use and their limits. Is tb or rb the binding capacity, and how
+    large is it (the model's 4.5 MiB per connection)?
+  - `cwnd`, `snd_wnd`, `rcv_space`, `rcv_ssthresh`, `unacked`, `notsent`, `app_limited`: whether the sender is window-,
+    cwnd- or application-limited at the moment send(i) ends.
+- Confirms the proxy model: `notsent` + `unacked` at send(i) end ≈ FIFO + sndbuf, and `r` ≈ NF + window when recv(i+1)
+  starts. Refutes it: the outgoing hop is still busy with message i when comp(i+1) ends (sender-side buffer > model),
+  or the incoming queue holds more than NF + window of message i+1 before recv(i+1) starts.
 
 ## Prerequisite for new runs
 

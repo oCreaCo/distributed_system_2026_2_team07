@@ -1,6 +1,6 @@
 # Handoff
 
-최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 6). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
+최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 7). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
 
 ## 1. 한눈에 보는 현재 상태
 
@@ -37,7 +37,9 @@
    v3.1은 파이프라인 시간이 stage별 인접 hop 쌍의 cycle로 정해지고 DP가 chain이라 (C, D) 구조가 없다
    ([MILP 문서 5a절](milp-exact-optimum.md#5a-정확해가-가능한-이유와-범위)).
 4. 그 밖에 남은 것: DP8 chain 가정(미측정, N64 결정을 최대 12% 움직일 수 있음), 긴 RTT hop의 과소 추정(T2),
-   PP8 주기에서 계산이 절반만 드러나는 이유 (round 6: hop이 같은 phase 쌍에서 직접 잰 민감도 0.50, 메커니즘 미확인).
+   PP8 주기에서 계산이 절반만 드러나는 이유 (round 6: hop이 같은 phase 쌍에서 직접 잰 민감도 0.50; round 7: NCCL proxy 쪽 버퍼로는
+   0/1만 나와 기각, PP8에만 있음, 메커니즘 미확인). PP8 optimizer 시간 변동은 한 노드의 CPU 경합으로 확인했고 모델에는 넣지 않았다
+   (채점 배치에는 호스트 개념이 없다; pod마다 호스트가 따로라면 optimizer 항이 약 4.6배 과대).
 
 ## 4. 시뮬레이터 상태 (v3.1)
 
@@ -79,9 +81,10 @@
   | c3_p2d4_c2s305_chainA / B | | 62.1 / 83.8 | 63.4 / 86.3 | | 63.4 / 86.1 | | DP chain vs star (star 90.9 / 66.6) |
 
   - ch2 ≈ 27–30 s이고 ch1 ≈ 40–45 s면 v3.1의 channel 가정이 맞다. 둘 다 그대로면(±3%) 가정이 틀렸고 v3.1의 PP8 근거가 사라진다.
-  - 기존 tidy trace에서 볼 것: PP8 run 하나의 micro-batch별 recv·comp·send 구간. 계산(i)이 길 때 send(i)나 recv(i+1)이 짧아지는지
-    (PP8 계산 노출; NCCL 2.20.5에서 커널은 직렬이므로 겹친다면 proxy 쪽 데이터 이동이다), rank별 optimizer 시간과 backward 종료 시차.
-- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#65, Round 6), 단계별 요약은 worklog 12-05 04:40–08:00.
+  - 기존 tidy trace에서 볼 것 (판정 순서와 필드는 `k8s/calib3/README.md` "What to read in the traces (round 7)"): `recv.dur`는
+    이전 recv 끝부터 재므로 실제 대기는 R(i+1) = recv(i+1) 끝 − send(i) 끝이다. 먼저 PP8 중간 stage `comp.dur`의 backward − forward가
+    17.7 ms인지(그러면 대기가 줄어드는 것) 약 9 ms인지(계산 효과)를 본다. rank별 `7. optimizer-step` 창의 겹침과 길이도 본다.
+- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#68, Round 7), 단계별 요약은 worklog 12-05 04:40–08:30.
 
 ## 5. 주의사항
 

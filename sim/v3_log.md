@@ -806,3 +806,102 @@ For v3, the phase target clearly improves MAPE and the strict PP8-excluded check
   micro-batch recv / comp / send events of one PP8 run): does send(i)'s duration shrink when comp(i) is longer (proxy
   drains buffered bytes during compute), or does recv(i+1)'s duration shrink (bytes of i+1 arrive during comp(i) beyond
   the w + NF the model allows)? kappa not adopted.
+
+# Round 7 (2026-12-05 08:00-): proxy-side model of kappa, CPU contention of the PP8 optimizer step
+
+Scripts (`sim/scratch/`): `r7_ev_sens.py` (event-model compute sensitivity on the 6 PP8 same-hop-sequence pairs + period
+level, any `r3_net.phase` kwargs), `r7_grid.py` / `r7_grid2.py` (156 buffer configurations, logs `r7_grid*.log`), `r7_jit.py`
+(stochastic per-message hold), `r7_net.py` (= r3_net + per-kernel times, `detail=True`), `r7_trace.py` (per-stage recv /
+compute / send of one micro-batch in the event model), `r7_bounds.py` (v3.1 period split into non-compute bound and
+middle cycle), `r7_lam.py` / `r7_lamF.py` (compute weight per PP group), `r7_opt.py` (optimizer step vs host contention).
+NCCL 2.20.5 sources read: `src/transport/net.cc` (send / recvProxyProgress), `src/transport/net_socket.cc`,
+`src/proxy.cc` (ProxyAppend), `src/init.cc` (p2p chunk size), `src/misc/profiler.cc`. No model change, holdout not used.
+
+## kappa: proxy (CPU-side) asynchrony as implemented in NCCL 2.20.5 (#66)
+
+What the proxy can move, from the code (socket transport, nNodes = 8 so `p2pChunkSize` = NCCL_P2P_NET_CHUNKSIZE 128 KiB;
+p2p connections use shared buffers; NCCL_SOCKET_NTHREADS / NSOCKS_PERTHREAD auto = 0 / 1 on a veth, so the data goes on
+the request's control socket: one TCP connection per channel and direction; NCCL sets TCP_NODELAY only, no SO_SNDBUF /
+SO_RCVBUF, so Linux autotuning applies):
+- Proxy ops of one connection run strictly in order (`ProxyAppend`: a new op on a busy connection becomes `nextPeer` and is
+  started only when the previous op is freed).
+- Send op i: posts at most min(NCCL_STEPS 8, 16 / nsubs) credits of 128 KiB to the GPU (`posted < done + maxDepth`), isends
+  a slot when the GPU filled it, frees the slot when `test` reports the isend complete, i.e. when the 128 KiB were
+  accepted into the socket send buffer. Op i+1 (its GPU credits) starts only after every isend of op i completed.
+- Recv op i+1: posts at most 8 irecvs of 128 KiB (= NF, 1 MiB) and only after op i is done, i.e. after the GPU consumed
+  message i (recv kernel i end). Bytes beyond the posted irecvs stay in the kernel receive buffer (TCP window).
+- So while stage s computes micro-batch i (and while its send(i) kernel runs), the proxy can pre-load message i+1 by at
+  most NF + receive window on the incoming hop (+ the upstream's sender-side FIFO / sndbuf), and drain at most the
+  residual (FIFO + sndbuf) of the previous send on the outgoing hop. These are capacities, fixed per hop; compute time
+  only decides whether they are reached. This is exactly what `r3_net` simulates (SB = FIFO + sndbuf, RB = window,
+  NF, ACK on arrival, window update on read, kernels serialized).
+- Derivation: the middle stage's GPU chain is recv(i+1) -> comp(i+1) -> send(i+1) -> recv(i+2) for every i (NCCL
+  serialization + the event waits), so P = c_s + R_s + S_s at the binding stage. A wait can only shrink with c if it is
+  rate-limited (a buffer still filling / draining at the end of the compute); then it shrinks by the full delta-c and the
+  binding bound becomes a hop bound (A / B type). If capacity-limited, it does not shrink. Per binding cycle dP/dc is 0 or
+  1. A uniform 1/2 needs a cycle of 2 tokens with one compute, which needs per-hop buffering >= A (A <= w forms), whose
+  level is 23-39% too short (round 6). **The proxy model does not give "1-token cost, half the compute".**
+- Check with the event model (all of the above at 128 KiB chunks), 156 configurations SB 3.5-9, RB 2.5-8, W 4.5-16, NF 1-2 MiB
+  (`r7_grid*.log`); measured per-pair sensitivity 0.41-0.61 (sd 0.07):
+  - default b 4.5: 1.00 on all 6 pairs, period MAPE 6.3% (bias +4.7);
+  - configurations with mean sensitivity 0.3-0.7 (31): per-pair sd >= 0.26 (mixtures of ~0 and ~1, e.g. SB 6.5 / RB 6:
+    0.26 0.89 0.96 0.96 0.61 0.50) and |period bias| 23-32% unless SB >= 7.5 MiB;
+  - configurations with |period bias| < 10% (76): mean >= 0.33, again 0/1 mixtures (SB 9 / RB 3: 1, 1, 0.06, 0, 0, -0.04);
+    SB 7.5 / RB 3.5 (mean 0.63, MAPE 6.1) needs 6.5 MiB of sndbuf payload behind the 1 MiB FIFO, above the per-netns
+    default tcp_wmem max 4 MiB.
+- Stochastic smoothing (`r7_jit.py`, per-message hold Exp(j RTT), 3 seeds): j 0.1 / 0.3 / 0.6 -> mean sensitivity 0.99 /
+  0.98 / 0.90, period bias +8 / +15 / +27%. Not it.
+- T1_identity is the one pair near a kink (hop bound 59.9 ms vs middle cycle 68.0 F / 85.6 B, `r7_bounds.py`); all other
+  PP8 phases sit 56-156 ms above the hop bound, so a max-type switch cannot explain them.
+
+## kappa is PP8-specific (#67)
+
+Compute weight lambda in the v3.1 cycle terms (fill unscaled), forward phase of replica 0 only (clean target also for
+DP 2; `r7_lamF.py`), MAPE / bias %:
+
+| group | lambda 0 | 0.5 | 0.75 | 1.0 | 1.25 | model dP/dc |
+|---|---|---|---|---|---|---|
+| PP4 (93) | 14.4 / -14.4 | 11.5 / -11.5 | 8.3 / -8.2 | **5.8 / -4.2** | 8.2 / +0.1 | 0.36 |
+| PP8 (10) | 5.0 / -3.2 | **4.5 / -0.6** | **4.3 / +1.1** | 5.0 / +2.8 | 5.8 / +4.5 | 1.00 |
+| PP2 (10) | 25.4 | 13.4 | **7.9 / -3.1** | 17.5 / +9.0 | 30.2 | 0.63 |
+
+PP4 wants the full compute weight (or more), so "compute runs faster in tc runs than in the no-tc fit" is not a general
+explanation; the effect is tied to PP8 (1 p2p channel, A > w regime). The per-phase B targets of DP 2 runs include
+the wait for the other replica (barrier), so they are not usable for this test (`r7_lam.py`: B - F residual +20 / +33 ms
+per micro-batch at PP4 / PP2).
+
+Status: **kappa unexplained; not adopted** (#64 stays "ready, not adopted"). Remaining candidates, all outside the
+modelled protocol: the compute of PP8 middle stages in tc phases (c_b - c_f smaller than the no-tc 17.7 ms), Linux TCP
+behaviour not in the event model (receive-window update threshold, autotuning of rcvbuf / sndbuf that follows cwnd).
+Decisive trace fields: `k8s/calib3/README.md` (round 7 section).
+
+## PP8 optimizer step: CPU contention (#68)
+
+- Placement: every pod log of all 17 jobs (118 logs, `A100_results/jobs/*/pod*.log`) prints `ip=10.42.0.x`; the cluster
+  CIDR 10.42.0.0/16 with a /24 per node (k3s / flannel default, assumed) means **all pods ran on one node**.
+  `experiment.yaml` sets no CPU request / limit (GPU limit only). No log records nproc or the node's CPU count.
+- Absolute per-rank timing (`r7_opt.py`, PP8 x DP1, 11 runs, 55 iterations): "optimizer step" = offloaded Adam +
+  cuda sync + final barrier, so all ranks end together (spread <= 0.13 s) and rank 0 (always the last to finish its
+  backward) logs T_end - Be_0. Rank 7 finishes first; the backward-end spread equals the stagger.
+  - No contention (T_end = max_r (Be_r + w P_r), P_r from `spec.params`, rank 0 0.215 Gparam, middle 0.151, rank 7
+    0.155): rms 0.68 s, corr 0.70; with an offset: leave-one-run-out run-mean error rms 0.74 s. It predicts a constant
+    rank-0 time (rank 0 has the most parameters and finishes last), so it cannot produce 0.63-2.78 s.
+  - Processor sharing (rate min(1, k / n_active)): fitted w 1.77 s/Gparam, k 0.84: leave-one-run-out rms **0.28 s** (max
+    0.54); k = 2 fixed: rms 0.29, corr 0.96. It reproduces the direction pairs (c2s305 best / bestrev measured 0.80 /
+    1.30, PS-2 1.19 / 1.69; c2s323 2.07 / 0.91 vs 1.87 / 1.23).
+  - Rates: alone 0.63 s / 0.215 Gparam = 2.9 s/Gparam (c2s323_worst, stagger 3.5 s); all 8 together (p8 notc, stagger
+    0.37 s) 12.9 s/Gparam; theta's opt_per_gparam 13.5 s/Gparam is the contended rate. PP4 x DP2 notc offload vs
+    no-offload: 5.9 vs 1.15 s. The host behaves as if it ran about 1-2 offloaded optimizers at full speed.
+- Conclusion: supported (shared host resource: CPU or host memory / PCIe, not distinguishable from the logs). **Not
+  modelled**: it depends on how many pods share a host and on per-stage end times; the scored N16-N64 settings have no
+  host layout. Recorded consequence: the fitted optimizer rate is ~4.6x the solo rate, so for a deployment with one pod
+  per host the optimizer term (and the DP time it hides through beta) is overstated; placement ranking at DP > 1 could
+  shift through the overlap term (not quantified).
+
+## Registry (#66-#68)
+
+| # | idea | result | verdict |
+|---|---|---|---|
+| 66 | kappa from proxy-side asynchrony (NCCL 2.20.5 op serialization, 8 x 128 KiB slots, socket buffers) | derivation: dP/dc in {0, 1} per binding cycle; event model over 156 buffer configs never gives per-pair ~0.5 at the right level; jitter does not either | rejected as the kappa mechanism |
+| 67 | kappa = compute weight in tc runs (all PP) | PP4 forward wants lambda 1.0-1.25, PP8 0.5-0.75 | rejected as a general effect; kappa is PP8-specific |
+| 68 | PP8 optimizer step = host contention of the 8 offloaded optimizers | one node (10.42.0.x), PS model LORO rms 0.28 s vs 0.74 s without contention | supported; documented, not modelled |
