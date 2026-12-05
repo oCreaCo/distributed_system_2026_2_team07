@@ -1,6 +1,6 @@
 # Handoff
 
-최종 갱신: 2026-11-25. 이 작업을 이어받는 사람이 처음 읽을 문서다.
+최종 갱신: 2026-12-05 (policy 부분만: opt_v2). 이 작업을 이어받는 사람이 처음 읽을 문서다.
 
 ## 1. 한눈에 보는 현재 상태
 
@@ -10,6 +10,11 @@
   - 처음 보는 topology에서는 1.089배이고, 10개 중 2개에서는 졌다.
 - **시뮬레이터 점수:** v2 기준 train 1.269 / held-out 1.306. 같은 예산의 DT-FM 탐색(ga_sim)보다 3.0% / 4.7% 높다.
 - **탐색은 시뮬레이터 기준으로 거의 최적이다.** MILP 정확 최적값 대비 N16–N128에서 0.1–2.6% 차이다.
+- **시뮬레이터 v2 전용 최고 프로그램: opt_v2** (`adrs/dtfm_placement/opt_v2/best_program.py`, branch `policy-improve-v2`).
+  - v2 공식 점수 1.27476 / 1.32109 (agent_cc 1.269 / 1.306). 처음 쓰는 test 100개(N8–N128)에서 모두 정확 최적값에 도달.
+  - 핵심은 순수 Python 정확 (C, D) solver와 `cost_fn`에 맞춘 링크 모델이다. 극단 입력(65개)과 2배 CPU 부하에서도 확인했다.
+  - **시뮬레이터 v3.1에서는 이득이 없다**: 시뮬레이터 branch 보고로 1.188 / 1.200, agent_cc·EvoX와 같고 adaevolve(1.230 / 1.304)보다 낮다.
+    v3로 넘어가면 policy는 다시 최적화해야 한다. 자세한 내용은 [policies.md 8절](policies.md#8-opt_v2-2026-12-05-시뮬레이터-v2-전용).
 - **남은 이득은 시뮬레이터 정확도에 있다.** 느린 hop 누적과 PP8 오차가 대표적이다. 실측에서 진 경우의 원인도 여기에 있다.
 
 ## 2. 문서 지도
@@ -35,7 +40,8 @@
      - LOTO(`compare_versions.py` 방식)와, 보정에 쓰지 않은 agent_cc 실측 17 run으로 검증한다.
    - PP8 과소 추정도 함께 설명되는지 본다.
 2. **v3로 policy 다시 최적화.**
-   - 지금 프로그램은 v1 구조(끝 stage gradient가 큼, C·D 두 병목만 봄)를 가정한다.
+   - 지금 프로그램은 v1 구조(끝 stage gradient가 큼, C·D 두 병목만 봄)를 가정한다. opt_v2도 v2의 (C, D) 구조를 가정한다.
+     다만 opt_v2의 정확 solver("모든 파이프라인 링크 ≤ C, gradient 링크 ≤ D인 배치가 있는가")는 v3에서도 부분 문제로 쓸 수 있다.
    - hop 합 항이 들어가면 MILP의 (C, D) 구조가 깨진다. 비교 기준을 다시 정식화해야 한다
      ([MILP 문서 5a절](milp-exact-optimum.md#5a-정확해가-가능한-이유와-범위)).
 3. **다음 A100 슬롯에서 확인.**
@@ -43,7 +49,7 @@
    - 가능하면 같은 topology에서 PP8과 PP4를 짝지어 잰다. PP8 메커니즘을 가르는 데 필요하다.
 4. 그 밖에 남은 것:
    - 파이프라인 방향 효과(최대 7.6%)는 모델에 없다.
-   - N64 dev set으로 탐색을 조금 더 개선할 여지가 있다 (v2 기준 2.6%).
+   - v2 기준 탐색 여지는 opt_v2로 닫혔다 (12-05). 남은 것은 시뮬레이터 정확도다.
 
 ## 4. 주의사항
 
@@ -78,5 +84,6 @@
 | `adrs/dtfm_placement/make_a100_config.py`, `a100_score.py` | A100 실측 구성 생성과 채점 |
 | `adrs/dtfm_placement/repro/` | 재현 스크립트와 프롬프트 |
 | `adrs/dtfm_placement/output/{agent_cc, main_evox_100/best, main_adaevolve_100/best}` | 최고 프로그램 |
+| `adrs/dtfm_placement/opt_v2/` | opt_v2 (v2 전용 최고 프로그램), registry `log.md`, tuning/test/stress 도구 |
 | `adrs/dtfm_placement/cegas/` | CEGAS 이식 코드 (TCResearch 사용) |
 | `k8s/`, `A100_results/` | A100 실험 도구와 측정 결과 (11-03 74 run, 11-15 63 run + bench 2) |

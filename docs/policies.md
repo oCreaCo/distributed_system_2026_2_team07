@@ -1,6 +1,6 @@
 # Best program (policy) 현재 상태
 
-최종 갱신: 2026-11-25. 대상은 adaevolve, EvoX, agent_cc의 최고 프로그램이다. CEGAS는 이 문서에서 다루지 않는다
+최종 갱신: 2026-12-05 (8절 opt_v2 추가). 1–7절의 대상은 adaevolve, EvoX, agent_cc의 최고 프로그램이다. CEGAS는 이 문서에서 다루지 않는다
 (결과는 [overview](overview.md)와 worklog 참고). 재현 절차는 [reproduce.md](reproduce.md)에 있다.
 
 ## 1. 파일
@@ -120,3 +120,51 @@ MILP로 구한 시뮬레이터 정확 최적값 대비다. 값은 `sim(프로그
 - **실측 손해의 원인은 탐색이 아니라 시뮬레이터에 있다.** hop 누적과 PP8 오차가 그 예다. 시뮬레이터를 고치면 프로그램도 그에 맞춰 다시 최적화해야 한다.
 - **agent_cc 결과는 CPU 부하에 따라 조금 변한다.** 실행 시간 상한(`time.time()`)을 쓰기 때문이다.
 - **N128 실행 시간 여유가 작은 프로그램이 있다.** EvoX는 30 s 제한에 걸린 적이 있다.
+
+## 8. opt_v2 (2026-12-05, 시뮬레이터 v2 전용)
+
+> 이 절의 점수는 모두 **시뮬레이터 v2** 기준이다. 시뮬레이터 v3.1(다른 branch에서 개발 중)에서는 이득이 이어지지 않는다:
+> 시뮬레이터 branch가 잰 값으로 opt_v2는 1.188 / 1.200(train / held-out)이고, agent_cc·EvoX와 같으며 adaevolve(1.230 / 1.304)보다
+> 낮다. 이 v3.1 값은 이 문서 작성자가 잰 것이 아니라 시뮬레이터 branch의 보고다.
+
+- 프로그램: `adrs/dtfm_placement/opt_v2/best_program.py` (1,298줄). 이전 버전 `best_program_r1.py`, `best_program_r2.py`.
+- 기록: `opt_v2/log.md` (registry), [worklog](worklog/2026-12-05_1100_opt-v2-exact-gap.md).
+- 만든 방법: agent_cc에서 시작해 Claude Code 에이전트가 손으로 고쳤다 (3차). LLM 진화는 1차에만 썼고 이득이 없었다 ($1.86).
+
+**구조** (agent_cc의 1·5·6·7단계는 그대로):
+1. GPU를 class로 묶고 배치를 dp × pp class 격자로 본다.
+2. 링크 모델을 `cost_fn`에 맞춘다: `T ≈ a·C + b·D + c`의 적합 잔차로 activation 크기, TCP window, gradient 대역폭 효율,
+   첫·마지막 stage 추가 gradient를 고른다. 중간 stage gradient는 GPT-3 XL 24/pp layer로 계산한다 (agent_cc는 모든 PP에 300 MB).
+3. surrogate SA 뒤에 **정확한 (C, D) staircase**를 돈다. 각 C에서 실현 가능한 최소 D를 bisection으로 찾는다. 실현 가능성은
+   순수 Python 정확 solver로 판정한다: hub 행 prefix DFS, column generation으로 푼 LP 완화로 가지치기, Farkas certificate
+   nogood, hub 행이 정해지면 walk usage vector의 정확한 multiset 합.
+4. 견고성: 검사 예산은 CPU 시간, CPU 경합 시 SA 시간을 staircase로 넘김, class가 16개를 넘으면 정확 단계 생략, 모든
+   반복문에 시간 검사, wall 24 s에서 멈춤.
+
+**점수 (v2)**
+
+| | train / held-out | vs_ga_sim train |
+|---|---|---|
+| **opt_v2** | **1.27476 / 1.32109** | 1.0345 |
+| agent_cc (11-25 / 12-05 재실행) | 1.2694 / 1.3057, 1.26943 / 1.30795 | 1.030 |
+
+N별 DT-FM 대비 (train): N8 1.310, N16 1.105, N32 1.292, N64 **1.413** (agent_cc 1.393). held-out N64 1.329 (agent_cc 1.277).
+이득은 N64에서만 난다.
+
+**정확 최적값 대비** (sim / 최적, 기하평균; 처음 쓰는 test set, 프로그램을 같은 호출에서 차례로 실행):
+
+| test set | 프로그램 | N8 | N16 | N32 | N64 | N128 |
+|---|---|---|---|---|---|---|
+| 3차: seed 9000–9019 (100개) | **opt_v2** | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| | agent_cc | 1.0000 | 1.0002 | 1.0019 | 1.0066 | 1.0140 |
+| 2차: seed 8000–8009 (40개) | **opt_v2** | – | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| | agent_cc | – | 1.0040 | 1.0004 | 1.0078 | 1.0198 |
+
+- 3차 test에서 opt_v2는 100개 모두 기준값(MILP, 순수 Python exact staircase와 일치)에 도달했다. 4개는 MILP·staircase
+  모두 시간 제한이 걸린 상한이라 최적이 증명되지는 않았다.
+- 실행 시간: 평균 13.3 s, 최대 24.0 s (agent_cc 9.6 / 19.0 s).
+
+**한계**
+- 시뮬레이터 v2의 (C, D) 병목 구조를 가정한다. v3.1의 hop 지연 합 항이 들어가면 이 구조가 깨진다 (위 인용 참고).
+- class가 16개를 넘는 입력에서는 정확 단계가 없다 (유효성만 확인).
+- wall-clock 제한 탐색이라 결과가 CPU 부하에 따라 조금 바뀔 수 있다. 2배 부하 tuning에서 220개 중 최대 1개, +0.08%.

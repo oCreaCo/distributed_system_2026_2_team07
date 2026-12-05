@@ -1,5 +1,14 @@
 # opt_v2: closing the gap to the simulator-v2 exact optimum
 
+**Round 3 summary (2026-12-05, 10:15-).** Final `opt_v2/best_program.py` = round-2 algorithm, rewritten for
+readability (behaviour-identical under a deterministic clock on 25 topologies) plus robustness fixes: the round-2
+program hung (> 60 s) on every input with >= 32 link classes and crashed at pp = 1; now 0 problems on 65 stress cases.
+Feasibility checks are budgeted in CPU time and, under CPU contention, the surrogate SA hands time to the exact
+staircase. 2x load tuning runs: without this change 1-2 misses per run (N64 7008 +0.08 to +1.9%, once N128 7000
++22%), with it 0 and 1 (7008 +0.08%); no change at 1x load (0 of 220 off). Fresh test (seeds 9000-9019 x N8-N128, 100 topologies, touched
+once): final 1.0000 on every N (0 of 100 off; r1 N64 / N128 1.0097 / 1.0093, agent_cc 1.0002-1.0140). Official
+evaluator unchanged: 1.27476 / 1.32109. No LLM spend. Details: "Round 3" at the end.
+
 **Round 2 summary (2026-12-05, 07:50-).** Final candidate `opt_v2/best_program.py` (round-1 program kept as
 `best_program_r1.py`). New test set (seeds 8000-8009, touched once), sim / best known optimum, geomean:
 final **1.0000 / 1.0000 / 1.0000 / 1.0000** (N16/32/64/128, 0 of 40 off) vs r1 1.0000 / 1.0000 / 1.0031 / 1.0038 and
@@ -331,3 +340,70 @@ The final program degrades much less under load than r1 (the exact staircase nee
   stronger leaf bound (e.g. per-class parity / 2-class projections of the multiset sum) would make those checks fast.
 - Simulator v3 (hop-latency sum) breaks the pure (C, D) objective; the solver still answers "is there a grid with
   every pipeline link <= C and every gradient link <= D", which remains a useful subroutine.
+
+---
+
+# Round 3 (2026-12-05, 10:15-): adversarial audit, robustness, readable deliverable
+
+Fresh test set: seeds 9000-9019 x N8/16/32/64/128 (100 topologies), touched once at the end (`test_r3.py`).
+Seeds 5000-5004 and 8000-8009 are spent. Final program: `best_program.py` (round-2 program kept as
+`best_program_r2.py`, byte-identical to the round-2 commit).
+
+## R3 registry
+
+| # | what | data | result | verdict |
+|---|---|---|---|---|
+| R3-1 | fresh-test optima: `test_r3.py optima` (MILP, 6 workers) + second opinion `scratch/stair_exact.py` (pure-Python exact staircase, true tables, 20 s per check) on all 100 + exhaustive N8 (`scratch/n8_exhaustive.py`, 8! placements) | test 9000-9019 (optima only, no program run) | MILP == staircase on all 100 (max rel. diff < 1e-9); MILP == exhaustive on all 20 N8 (4e-13). MILP timeouts on 9: staircase proves 5 of them (N64 9004, N128 9000/9004/9014/9019); N64 9017, N128 9013/9015/9018 remain upper bounds (both methods have timeouts but agree) | `output/opt_v2/test_r3/{optima.json, stair_exact.txt, n8_exhaustive.json, best_known.json}` |
+| R3-2 | stress test `scratch/stress_r3.py` (65 cases: N2/N4, single region, all-equal links, two-valued links (ties everywhere), all-distinct links (k = n) symmetric and asymmetric, asymmetric region links, 10/16/32/64/all regions, near-ties, pp = 1 / dp = 1 / pp 3, 6) on the round-2 program | synthetic | **15 hangs** (alarm at 60 s; would fail the 30 s limit): every case with k >= 32 classes (two-valued, all-distinct, 32+ regions at N32-N128). Cause: tables of size 2^k (`succ_of_mask`, `popm`), the walk-usage enumeration without a time check, the first threshold loop (`ci0`) and the inner hypothesis loop without a time check (16k pipeline values x 20k SA steps), banded orders O(k^4) at k = 128. **2 crashes** at pp = 1 (`rng.sample(range(1), 2)` in the local search; outside the scored PARALLELISM table). Everything else valid, <= 24.0 s | `output/opt_v2/stress_r3_r2.txt` |
+| R3-3 | latent solver bug found by reading: packed usage vectors use 8 bits per class with the top bit as underflow guard, so a class with >= 128 GPUs (only N128 with a single class) makes the solver wrongly report "infeasible" | | harmless in practice (k = 1 is trivial) but unsound | fixed: field width = max(8, bits(max count) + 1) |
+| R3-4 | readability refactor `scratch/refactor_a.py`: same algorithm, clear names, header docstring in algorithm order, dead code removed (unused solver stats / random-order / hub-order parameters, dead `ci0` recomputation, duplicate surrogate functions, `fit` tuple juggling), helpers `add_scored`, `bottlenecks`, `masks_for`, `sorted_values` replace repeated blocks. Verified with `scratch/equiv.py`: deterministic fake clock (every time() call advances 0.5 ms) so a run is a pure function of the code path | tuning N8-N128 7000-7003 (20) + hard N64 7008/7016/7039/7043/7048 | **25/25 identical rank maps and call counts** vs round 2 | behaviour-preserving. Only intended numeric difference: the initial gradient seconds-per-byte table is 1/bw (via `link_tables`) instead of (lat + 1/bw) - lat (float rounding ~1e-8 relative); no effect on these 25 |
+| R3-5 | `refactor_b.py` = a + robustness fixes: time checks in the `ci0` loop, the inner hypothesis loop and the banded-order construction; exact staircase only for k <= 16 (`MAX_K_EXACT`); walk-usage enumeration checks the deadline and a 300k-vector cap; field width (R3-3); pp = 1 guard in the local search | stress 65 cases | **0 problems** (max 24.0 s); all-distinct N128 now 12.6 s, 2000 calls | |
+| R3-6 | `refactor_c.py` = b + feasibility checks budgeted in **process CPU time** (`past((cpu_deadline, wall_deadline))`; per-check budgets 0.25 / 1 / 4 CPU-s, the staircase window stays wall-clock) | 2x load (12 procs on 6 cores), N32/64/128 7000-7039 | b: N64 7008 +1.82%, rest 0 off; c: 7008 +1.93% | does not fix the load miss alone |
+| R3-7 | diagnosis (`scratch/dbg_c.py`, 7008 unloaded vs 2 copies on one core) | | unloaded: staircase finds the optimum's (C, D) in pass 1 at t = 14.8 s. Loaded: same checks take 2x wall; the fitted model differs (el 0 vs 0.02, fewer SA samples); the decisive check (C 0.143, D 5.46) is cut by the wall end of the window at t = 21.0 s (cpu 0.07 s used) | load miss = staircase window too short in CPU terms |
+| R3-8 | `refactor_d.py` = c + load-aware split: at the SA start, slowdown = wall / CPU time so far; if > 1.2 the SA window is shortened by the factor (1 - 1/min(slowdown, 3)) and the time moved to the staircase window. No effect when slowdown <= 1.2 | 2x load (16 procs on 8 cores), N32/64/128 7000-7039 | c: 7008 +1.93% (1/40 off); **d: 0 off** | |
+| R3-9 | 1x load, wall clock, 8 workers, r2 then d (`tune_r3_wall1x.txt`) | tuning 220 (N8 20, N16 40, N32 60, N64 60, N128 40) | r2: 0/220 off; **d: 0/220 off**; max time 9.2 / 13.9 / 23.1 / 23.4 / 24.0 s (r2 8.4 / 13.9 / 23.1 / 23.5 / 24.0) | no regression at normal load |
+| R3-10 | 2x load, 16 workers on 8 cores, r2 then d (`tune_r3_load2x_rd.txt`) | tuning 220 | r2: N64 7008 +0.08%, **N128 7000 +22.1%** (354 calls: the model-fit failure mode of R2-14), rest 0 off. d: only 7008 +0.08% | d >= r2 under load (two 2x runs: d 0 and 1 off of 120 / 220, r2 1-2 off) |
+| R3-11 | `best_program.py` = d + docstring wording (AST-identical to d apart from docstrings) | official evaluator (14 processes, cores 0-7), final then r2 | final train **1.27476** / held-out **1.32109**, 0 failures, max 23.3 s; r2 same session identical (1.27476 / 1.32109) | |
+| R3-12 | stress on the final program, 8 workers on 8 cores | 65 cases | 0 problems, max 24.01 s | `stress_r3_final.txt` |
+
+## R3 fresh test (touched once, 11:13-11:25; seeds 9000-9019 x N8/16/32/64/128)
+
+`test_r3.py run final=best_program.py r2=best_program_r2.py r1=best_program_r1.py agent_cc=agent_cc_ref.py` (one call,
+programs back to back, 8 workers on cores 0-7, wall clock, 30 s), `test_r3.py report`. Outputs
+`output/opt_v2/test_r3/` (`run_*.json`, `report.txt`). Reference = MILP value; it equals the pure-Python staircase on
+all 100 and the exhaustive optimum on all 20 N8 (R3-1); N64 9017, N128 9013 / 9015 / 9018 are upper bounds.
+
+| sim / optimum (geomean, off = > 0.05% above) | N8 | N16 | N32 | N64 | N128 | mean / max time |
+|---|---|---|---|---|---|---|
+| **final r3** | **1.0000 (0/20)** | **1.0000 (0/20)** | **1.0000 (0/20)** | **1.0000 (0/20)** | **1.0000 (0/20)** | 13.3 / 24.0 s |
+| r2 | 1.0000 (0/20) | 1.0000 (0/20) | 1.0000 (0/20) | 1.0000 (0/20) | 1.0000 (0/20) | 13.5 / 24.0 s |
+| r1 | 1.0000 (0/20) | 1.0000 (0/20) | 1.0000 (0/20) | 1.0097 (6/20) | 1.0093 (5/20) | 17.0 / 24.0 s |
+| agent_cc | 1.0000 (0/20) | 1.0002 (2/20) | 1.0019 (1/20) | 1.0066 (4/20) | 1.0140 (5/20) | 9.6 / 19.0 s |
+
+- final and r2 reach the reference on all 100 (on the 4 upper-bound topologies they equal it; not proved optimal).
+- No program is better than final on any topology. Largest misses of the others: agent_cc N128 9013 +11.5%,
+  N128 9015 +7.1%, N64 9017 +7.0%; r1 N128 9015 +9.1%, N64 9005 +5.7%, N64 9014 +5.7%.
+- 0 errors, 0 timeouts for all four programs.
+
+## R3 spend, assumptions, remaining
+
+- OpenRouter: $0.00 this round (no LLM run: after R3-9 / R3-10 the tuning set had at most one miss of 220 at 1x or
+  2x load, so there was nothing for an LLM search to select on).
+- New assumptions: none about the simulator. Robustness constants: `MAX_K_EXACT = 16` (exact phase off above 16
+  classes; generated topologies have <= 8 regions), `MAX_USAGE_VECTORS = 300000`, load threshold slowdown > 1.2.
+- Not verified: quality (not validity) on the synthetic k > 16 inputs (no exact optimum for them); behaviour under
+  > 3x load (the SA hand-over is capped at slowdown 3); pp = 1 configurations are outside the scored table and only
+  checked for validity.
+- The program is specific to simulator v2's (C, D) structure. Under simulator v3.1 (other branch) the simulator
+  agent reports opt_v2 at 1.188 / 1.200, tied with agent_cc / EvoX and below adaevolve 1.230 / 1.304 (reported, not
+  measured here).
+
+## R3 files
+
+- `best_program.py` (final, = `output/opt_v2/final_r3/opt_v2_r3.py`), `best_program_r2.py` (round-2 final; the
+  same bytes as `scratch/r2_frozen.py`, the path used in the R3 tuning outputs).
+- `test_r3.py` (fresh test driver), `scratch/stress_r3.py`, `scratch/equiv.py` (fake-clock equivalence),
+  `scratch/n8_exhaustive.py`, `scratch/refactor_{a,b,c,d}.py` (R3 registry versions; d + docstrings = final),
+  `scratch/dbg_c.py` (c with staircase trace prints, R3-7).
+- Outputs: `output/opt_v2/test_r3/`, `final_r3/` (official evaluator, final and r2), `tune_r3_*.txt`, `stress_r3_*.txt`,
+  `equiv_a*.txt`.
