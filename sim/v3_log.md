@@ -1,4 +1,30 @@
-# Simulator v3 exploration registry (round 1, 2026-12-05)
+# Simulator v3 exploration registry (rounds 1-8, 2026-12-05)
+
+## Status (after round 8; model reference: docs/simulator.md, round summary: docs/worklog/2026-12-05_1025_simulator-v3-summary.md)
+
+- **Current default: v3.1** = `sim/stepsim.py` + `sim/theta.json` (13 entries, rank0 fit targets; pipeline has no fitted
+  parameter: `sock_buf_mb` 4.5 and `fill_k` 14 fixed). 120-run LOTO MAPE 4.2% (PP8 6.7%), pairs 417/438, Spearman 0.947,
+  top-1 regret max 1.99%; fit without PP8 -> PP8 6.1%; 11-03 only -> 11-15 3.6%; holdout 3.6%.
+  Options kept but not default: `theta_v31_phase.json` (phase targets, LOTO 3.8%, ranking within noise; recommended target
+  for the next refit), `theta_v31_deploy.json` (uncontended optimizer rate 2.10 s/Gparam, prediction only; rankings and
+  scores unchanged within noise). v3 / v2 remain selectable by theta length (11 / 10).
+- **Open problems, and the data that would close them**
+  1. NCCL p2p channels per peer (2 for PP <= 4, 1 for PP8) is assumed, not observed on the pods; it carries v3.1's PP8
+     accuracy. -> calib3 `c3_p8_T1rev_ch2` / `c3_p4_T1rnd0_ch1` (v3.1 predicts 26.9 / 44.6 s vs 39.2 / 29.5 s with the
+     default rule) and `c3_p8_T1rev_bigbuf` (23.2 s), with NCCL_DEBUG logs of the channel count (`k8s/calib3/`).
+  2. kappa: PP8 periods show about half of the middle-stage compute (paired phases 0.41-0.61, model 1.00); NCCL kernel
+     serialization (round 6) and proxy buffering (round 7) do not explain it. -> per-rank tidy traces of the existing and
+     calib3 PP8 runs (fields in `k8s/calib3/README.md`: backward - forward of the middle-stage `comp.dur`, R(i+1) = recv end
+     - send end) and `ss -tinm` socket state during a phase; `c3_p8_T1rev_b16` separates steady state from fill.
+  3. DP8 chain and NCCL ring order are unmeasured (8 GPUs only); chain vs star moves N64 decisions by up to 12% (tau 0.85).
+     -> calib3 `c3_p2d4_c2s305_chainA/B` (DP4 chain vs star: 63.4 / 86.1 s vs star 90.9 / 66.6 s) and NCCL ring logs; DP8
+     needs more GPUs.
+  4. Long-RTT hops (67-100 ms) run 16-21% slower than A * 2d / w (T2_dplocal -9.9%, homo_d100 -7.7%); opposite sign at short
+     RTT, so no RTT-dependent buffer fits. -> `ss -tinm` (cwnd, rcv_space, skmem) on long-RTT PP4 runs.
+  5. Optimizer CPU contention: calibration pods shared one host (opt_per_gparam 13.49 is the contended rate); the scored
+     setting has no host notion. -> runs with known host placement (node CPU count, pod placement, per-rank optimizer windows).
+  6. Extrapolation: calibration is N = 8 only, scoring goes to N = 64 (PP8 x DP8); no measurement can close this on 8 GPUs.
+
 
 Running log of every hypothesis tried. All LOTO numbers use the same procedure as `sim/compare_versions.py`
 (`fit_two_stage` on all 120 runs from v1 theta + `dp_bw_eff` 0.9 (+ candidate extras), then per held-out topology a refit

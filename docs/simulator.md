@@ -1,8 +1,12 @@
 # 시뮬레이터 현재 상태 (v3.1)
 
-최종 갱신: 2026-12-05 (round 8: optimizer를 경합 없는 속도로 바꾼 배포 변형 `sim/theta_v31_deploy.json`, 순위·점수 영향은 잡음 수준이라 기본값 유지, 6절 끝. round 7: κ의 proxy 쪽 모델 기각, PP8 optimizer 시간은 한 노드의 CPU 경합, 모델 변경 없음. round 6: 보정 목표를 phase 시간으로 바꾸는 옵션 `fit.py --targets phase`와 모든 버전의 phase θ, 기본값은 그대로. round 5: 남은 오차 진단, 매끄러움, A100 계획에 v3.1 예측 추가, 모델 변경 없음. round 4: 이벤트 모델에서 유도한 닫힌 식 v3.1 채택. round 3: 이벤트 모델과 λ ∝ S의 원인 후보, A100 계획). 코드 `sim/stepsim.py`, 파라미터 `sim/theta.json`, 보정 `sim/fit.py`, 버전 비교 `sim/compare_versions.py`.
-변경 이력은 [round 8 worklog](worklog/2026-12-05_0930_simulator-v3-round8.md), [round 7 worklog](worklog/2026-12-05_0830_simulator-v3-round7.md), [round 6 worklog](worklog/2026-12-05_0800_simulator-v3-round6.md), [round 5 worklog](worklog/2026-12-05_0740_simulator-v3-round5.md), [v3.1 worklog](worklog/2026-12-05_0625_simulator-v3-round4.md), [v3 worklog](worklog/2026-12-05_0440_simulator-v3.md)(탐색 기록 전체는 `sim/v3_log.md`),
-[v2 worklog](worklog/2026-11-15_1500_simulator-v2.md), v1 분석은 [0941](worklog/2026-11-15_0941_calib2-analysis-and-optimization-status.md).
+최종 갱신: 2026-12-05 (정리: 코드 가독성 정리와 재현 확인, 모델·θ 변경 없음). 시뮬레이터의 기준 문서다.
+순서: 용어(0) → 예측 대상과 현재 모델 v3.1, 이전 모델 v3·v2(1) → 파라미터(2) → 보정 데이터(3) → 검증(4) → 알려진 오차(5)
+→ 채점·탐색에 주는 영향(6) → 버전(7) → 버전 전환(8).
+코드는 `sim/stepsim.py`(모델; docstring에 같은 식), `sim/fit.py`(보정), `sim/compare_versions.py`(버전 비교), 기본 θ는 `sim/theta.json`.
+변경 이력: round 1–8 요약은 [v3 요약 worklog](worklog/2026-12-05_1025_simulator-v3-summary.md)(round별 worklog 링크 포함),
+후보별 기록은 `sim/v3_log.md`, v2는 [1500 worklog](worklog/2026-11-15_1500_simulator-v2.md),
+v1 분석은 [0941](worklog/2026-11-15_0941_calib2-analysis-and-optimization-status.md).
 
 ## 0. 용어
 
@@ -35,7 +39,7 @@
   **잡음 폭**은 최적화 시작점만 바꿨을 때 지표가 움직이는 범위다.
 - **holdout**은 보정에 넣지 않은 agent_cc vs DT-FM 실측 17 run이다. 이미 네 번 봤으므로 (round 6이 네 번째) 선택에 쓰지 않는다.
 - **이벤트 모델**은 round 3에 만든 chunk 단위 네트워크 시뮬레이션(5절 끝)이다. 느려서 오프라인 기준으로만 쓴다.
-- **θ**(theta)는 보정한 파라미터 벡터이고, 길이로 모델 버전이 정해진다 (7절).
+- **θ**(theta)는 보정한 파라미터 벡터이고, 길이로 모델 버전이 정해진다: 10개 v2, 11개 v3, 13개 v3.1 (8절).
 - **배포 변형**(round 8)은 θ에서 `opt_per_gparam`만 pod 하나가 호스트를 혼자 쓸 때의 optimizer 속도로 바꾼 예측 전용 θ다
   (`sim/theta_v31_deploy.json`). 기본 θ의 값은 testbed에서 8개 pod가 한 호스트의 CPU를 나눠 쓴 **경합 상태** 값이다.
   **DP가 가려진다**는 것은 T_dp < optimizer 시간이라 DP 동기화가 optimizer 뒤에 숨어 iteration 시간에 거의 안 보이는 경우다.
@@ -47,6 +51,21 @@
 
 DT-FM 학습 설정 하나(GPipe + central_ps DP, GPT-3 XL 24 layer, QQP, CPU offload optimizer)에서, 배치(`rank_map`)와
 네트워크 행렬(`delay_ms`, `bandwidth_gbps`)을 받아 **iteration당 시간(초)**을 예측한다.
+
+모든 버전이 같은 틀을 쓴다. T_fwd·T_bwd는 GA step 하나의 forward·backward phase 시간(가장 느린 replica)이고,
+T_dp는 DP gradient 동기화 시간이다.
+
+```
+T_iter = G·(T_fwd + T_bwd) + T_opt
+T_opt  = overlap(opt_per_gparam · params_max, T_dp, β)      overlap(x, y, k) = max(x, y) + k·min(x, y)
+```
+
+- params_max는 가장 큰 stage의 파라미터 수(10억 단위)다. CPU optimizer와 DP 동기화는 동시에 돌아서, 긴 쪽에 짧은 쪽의 β배만 더해진다.
+- stage별 파라미터 수는 로그에서 잰 값이다 (v2부터). 모든 stage에 layer당 50.36M, stage 0에만 embedding 63.58M,
+  마지막 stage에만 분류 head 4.20M이 더해진다.
+- 버전 사이의 차이는 파이프라인(T_fwd·T_bwd)과 DP(T_dp) 식뿐이다. 아래에 현재 모델 v3.1을 먼저, 이전 모델 v3·v2를 뒤에 둔다.
+- T_dp는 v3·v3.1에서 DT-FM central_ps의 NCCL reduce + broadcast를 DP rank 순서의 chain으로 본 값이고 (v3 절의 "DP" 항목),
+  v2에서는 replica 0 중심의 star다.
 
 ### v3.1 (현재, θ 13개)
 
@@ -114,12 +133,16 @@ bw_eff = min(bw, tcp_window / RTT),   overlap(x, y, k) = max(x, y) + k·min(x, y
   - reduce: replica 1 → 2 → … → D−1 → 0, broadcast: 0 → 1 → … → D−1.
   - 각각 `grad_bytes / (chain에서 가장 느린 링크의 bw_eff·dp_bw_eff) + chain 지연 합`이다.
   - DP = 2에서는 v2의 star 모델(`2·(lat + grad_bytes/bw)`)과 같다. DP ≥ 3에서만 달라진다.
-- stage별 파라미터 수는 로그에서 잰 값이다. 모든 stage에 layer당 50.36M, stage 0에만 embedding 63.58M,
-  마지막 stage에만 분류 head 4.20M이 더해진다.
-- `theta`가 10개(v1·v2 파일)이면 `predict`는 v2 모델(링크 시간 lat + x, hop 항 없음, star DP)로 계산한다.
-  11개면 v3, 13개면 v3.1이다.
 
-## 2. 파라미터 (v3.1, `sim/theta.json`; 괄호는 v3 `sim/theta_v3.json`)
+### v2 (θ 10개, git `dae7feb`의 `sim/theta.json`)
+
+- 파이프라인: stage s의 통신 c_s = 앞뒤 링크 중 느린 쪽의 `lat + 8 MB / bw_eff` (모든 replica 중 최악), hop 항 없음.
+  P_fwd = max_s overlap(f_s, c_s, α), T_pipe = G·(M+S−1)·(P_fwd + P_bwd).
+- DP: star. replica d마다 replica 0과 `2·(lat + grad_bytes / bw)`, 최댓값.
+
+## 2. 파라미터
+
+v3.1 `sim/theta.json`의 값이다. 괄호는 v3 `sim/theta_v3.json`의 값이다.
 
 | 이름 | 값 | 뜻 |
 |---|---|---|
@@ -248,7 +271,7 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 | PP8 과대 추정의 내역 (round 5–6) | PP8 tc 10 run 평균: forward +1.3, backward +2.8, optimizer +2.2% (iteration 대비) | **주기:** PP8 phase 20개 중 15개에서 v3.1 주기가 길다 (평균 +4.7%, 최대 +20%). hop 순서가 똑같고 forward·backward 계산만 다른 phase 6쌍(T1_identity, T1_rev, c2s305·c2s323 best/bestrev)에서 주기 차이 / 중간 stage 계산 차이(17.7 ms)는 0.41–0.61, 평균 0.50이다 (round 6, 통신 모델 없이 잰 값). v3.1과 이벤트 모델은 1.00이다. 계산에 κ ≈ 0.53을 곱하면 맞지만(후보 #64, T1_identity −1.9%) 메커니즘이 없어 채택하지 않았다. NCCL 2.20.5 코드상 한 communicator의 커널은 GPU에서 직렬이라 recv(i+1) 커널이 계산(i)과 겹칠 수는 없다. 주기 수준은 1-token cycle과 맞고(2·3-token 식은 23–39% 짧다) 계산만 절반 보인다. round 7: proxy(CPU) 쪽도 원인이 아니다. NCCL 2.20.5에서 같은 연결의 op은 순서대로 돌고(send op i+1의 GPU credit은 op i가 전부 sndbuf에 들어간 뒤, recv op i+1의 irecv 8 × 128 KiB는 메시지 i 소비 뒤), 계산 중 proxy가 옮길 수 있는 양은 hop마다 고정된 용량(NF + 수신 window, FIFO + sndbuf)이다. 그래서 묶는 cycle의 계산 민감도는 0 또는 1이고, 이벤트 모델 버퍼 설정 156개와 무작위 지연으로도 쌍별 0.5를 맞는 주기 수준으로 내지 못한다. κ는 PP8에만 있다 (PP4 forward는 계산 가중 1 이상을 원함). 남은 후보는 tc phase의 PP8 중간 stage 계산 자체와 이벤트 모델에 없는 Linux TCP 동작이고, 판정할 trace 필드는 `k8s/calib3/README.md`에 있다. **optimizer:** 아래 방향 효과 행 |
 | 파이프라인 방향 효과 | 같은 배치의 역순이 최대 7.6% 다르다 | PP2×DP4의 6–8%는 v3 DP chain이 설명한다 (방향을 바꾸면 큰 stage-0 gradient가 다른 chain을 탄다). c2s305 PP4(실측 0.969)는 이벤트 모델·v3.1이 설명한다. **PP8(c2s323 best / bestrev 2%)은 파이프라인이 아니라 rank 0 optimizer 시간 차이다** (2.07 / 0.91 s, 파이프라인 phase는 0.4% 안에서 같다). DP = 1인데도 optimizer 시간이 0.63–2.78 s로 변하고 backward 종료 시차와 단조 관계다 (Spearman −0.945, 11 run). 8개 pod의 CPU optimizer가 한 호스트를 나눠 쓰는 경합이다 (round 7: pod 로그 118개가 모두 10.42.0.x로 한 노드, CPU limit 없음. processor sharing 모델이 rank 0 시간을 run 하나 빼고 rms 0.28 s로 맞히고 경합 없는 모델은 0.74 s. 혼자 2.9 s/Gparam, 8개 동시 12.9 s/Gparam이고 θ의 13.5는 경합 상태 값). testbed 성질이라 모델에 넣지 않았다. pod마다 호스트가 따로인 배치에서는 optimizer 항이 약 6배(2.1–3.8 s/Gparam이면 3.5–6.4배) 과대다. 채점 결론에 주는 영향은 6절 끝(round 8): 순위·점수 모두 잡음 수준 |
 | 긴 RTT hop의 window 한계 (round 5) | T2_dplocal −9.9%, homo_d100 −7.7% | 67–100 ms hop의 측정 주기가 A·2d/w보다 16–21% 길다 (연결당 버퍼로 환산 3.7–3.9 MiB). 짧은 RTT의 PP8 run은 반대 방향이라 RTT 의존 버퍼는 정할 수 없다. 이벤트 모델도 같다 |
-| 링크 대역폭 과대 가정 | NCCL 실측은 tc 설정의 50–88% (지연이 클수록 낮음, 대역폭과는 무관) | DP 링크에만 0.917 반영. 모든 링크에 적용하면 PP4×DP2를 과대 추정한다 (v2 worklog). 효율이 지연에만 의존하는 것은 전송마다 RTT 4–8개가 더 드는 TCP slow start와 맞는다 (round 3) |
+| 링크 대역폭 과대 가정 | NCCL 실측은 tc 설정의 50–88% (지연이 클수록 낮음, 대역폭과는 무관) | DP 링크에만 `dp_bw_eff`로 반영 (v3.1 0.904, v3 0.908, v2 0.940). 모든 링크에 적용하면 PP4×DP2를 과대 추정한다 (v2 worklog). 효율이 지연에만 의존하는 것은 전송마다 RTT 4–8개가 더 드는 TCP slow start와 맞는다 (round 3) |
 | 외삽 | 보정은 N = 8뿐인데 N = 64(PP8×DP8)까지 채점한다 | DP chain은 DP8에서 v2 star와 크게 다를 수 있다. DP4(PP2) 8 run으로만 확인했다. hop 항은 PP8 3 topology로만 확인했다 |
 
 - 이 오차들은 N32·N64 채점(PP8)에 직접 영향을 준다. 실측 확인은 GPU 8장 제약 때문에 N8에서만 가능하다.
@@ -260,7 +283,6 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
   - 따라서 N64 점수에서 가장 중요한 미검증 가정은 DP8 chain이다.
 - LOTO 순위 지표의 최적화 잡음: 시작값만 바꿔도 순서 쌍 417–418, Spearman 0.934–0.943이다. 1쌍 차이는 잡음이다.
 - 수치를 인용할 때는 LOTO 값을 쓴다. `fit.py`의 "fit on all"은 검증용 topology까지 보정에 넣은 값이다.
-  `stepsim.fit()`과 `fit_two_stage` 안의 `residuals`는 쓰이지 않는 코드다.
 - 기본 보정(`fit.py --targets rank0`)의 phase 잔차는 rank 0의 fwd/bwd를 쓴다. 모델의 `fwd`·`bwd`는 phase 전체(stage 0 시작 →
   마지막 stage 끝)인데, rank 0의 fwd는 그보다 일찍 끝나고 rank 0의 bwd에는 마지막 stage forward를 기다린 시간이 들어간다.
   - 예전에 시도한 "rank 최댓값" 목표도 phase 시간이 아니다. 마지막 rank의 두 번째 GA step forward에는 rank 0의 backward를
@@ -301,17 +323,19 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 
 ## 6. MILP와 탐색에 주는 영향
 
-- **[MILP](milp-exact-optimum.md)의 (C, D) 구조는 v3에서 성립하지 않는다.**
+- **[MILP](milp-exact-optimum.md)는 v2 전용이다. (C, D) 구조가 v3·v3.1에서 성립하지 않는다.**
   - v2에서는 시간이 가장 느린 파이프라인 링크 C와 가장 느린 gradient 링크 D 두 값으로만 정해졌다.
   - v3의 파이프라인 시간은 replica마다 hop 지연의 합을 포함한다. 배치 경로 전체에 의존하므로 임계값 하나로 쓸 수 없다.
   - DP 시간도 hub와의 링크가 아니라 DP rank 순서로 이웃한 replica 사이 링크(chain)와 그 지연 합에 의존한다.
   - 정식화하려면 인접 stage 쌍마다 링크 변수(y[d,s,a,b] = x[d,s,a]·x[d,s+1,b]를 선형화)를 두고, 각 replica의 지연 합과
     max 항을 epigraph 변수로 써야 한다. 다시 쓰지 않았다.
-  - `adrs/dtfm_placement/exact_milp.py`는 θ의 앞 10개만 읽고 v2 식을 쓴다. v3 θ로 실행하면 자체 검증(시뮬레이터 예측과
-    비교)이 맞지 않는다. v2 전용으로 봐야 한다.
+  - `adrs/dtfm_placement/exact_milp.py`는 `sim/theta.json`의 앞 10개만 읽고 v2 식을 쓴다. 지금 `sim/theta.json`은 v3.1이라
+    그대로 실행하면 v2 식에 v3.1 계산 파라미터를 넣은 혼합 목적함수를 풀고, 출력의 `model`(MILP 목적값)과 `opt`(현재 시뮬레이터
+    예측)가 다르다. v2 결과를 재현하려면 v2 θ(`git show dae7feb:sim/theta.json`)를 `sim/theta.json` 자리에 두고 실행한 뒤
+    `git restore sim/theta.json`으로 되돌린다.
 - v3.1도 (C, D) 구조가 없다. 파이프라인 시간은 replica마다 stage별 인접 hop 쌍의 cycle 최댓값과 hop 지연 합(fill)에 의존한다.
 - `reference.json`·`baselines.json` 캐시(gitignore)는 현재 시뮬레이터로 만든다. 12-05에 v3로, 같은 날 round 4에서 v3.1로
-  다시 만들었다 (`reference.py` 16분, `baselines.py` 7분, 3코어). 백업: v2 `adrs/dtfm_placement/output/sim_v2/`,
+  다시 만들었다 (`reference.py` 16–18분, `baselines.py` 7–8분, 3코어). 백업: v2 `adrs/dtfm_placement/output/sim_v2/`,
   v3 `adrs/dtfm_placement/output/sim_v3/`. 정책들은 v1(일부 v2) 목적함수에서 만들어졌다.
 - **v3 재채점** ([round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)):
 
@@ -322,7 +346,10 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
   | adaevolve | 1.251 / 1.278 | **1.229 / 1.294** | **1.008 / 1.033** | **1.230 / 1.304** | **1.007 / 1.031** |
 
   v3에서는 순위가 뒤집히고, ga_sim을 넘는 것은 adaevolve뿐이다. v3.1에서도 같다 (round 4,
-  `sim/scratch/r4_scores/`). agent_cc와 EvoX는 train에서 동률(차이 0.001, agent_cc의 시간 상한 잡음 ±0.003 이내)이다.
+  `sim/scratch/r4_scores/`). agent_cc와 EvoX는 train에서 차이 0.001이지만, agent_cc 값은 실행 시간 상한 때문에 기계 부하에 민감해서
+  둘의 순서는 정해지지 않는다: 12-05 정리 때 3코어에서 다시 재면 agent_cc train 1.180–1.210, held-out 1.188–1.240이었다
+  (vs_ga_sim은 여전히 1 미만). EvoX·adaevolve는 같은 값이 다시 나왔다 ([reproduce.md](reproduce.md) 0절).
+  v2 열의 agent_cc held-out 1.304는 round 2 재측정 값이다 ([policies.md](policies.md#2-점수)의 11-25 값은 1.306).
   N별로는 v3 대비 N32 train이 오르고(agent_cc 1.094 → 1.165, EvoX 1.044 → 1.140), held-out N64가 내린다
   (agent_cc 1.017 → 0.987, EvoX 1.033 → 0.983; adaevolve 1.299 → 1.237).
 - `adrs/dtfm_placement/a100_score.py`의 "v2" 열은 현재 `sim/theta.json`을 읽으므로 이제 v3.1 값이다.
@@ -404,19 +431,36 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 
 | 버전 | 위치 | 차이 |
 |---|---|---|
-| v1 (11-03 보정) | git `095eef5`·`e07b345`의 `sim/stepsim.py` + `output/sim_v1/theta.json` | 첫 stage와 마지막 stage 모두에 embedding 파라미터를 더한다. `dp_bw_eff` 없음 |
+| v1 (11-03 보정) | git `095eef5`·`e07b345`의 `sim/stepsim.py` + `adrs/dtfm_placement/output/sim_v1/theta.json` (θ 9개) | 첫 stage와 마지막 stage 모두에 embedding 파라미터를 더한다. `dp_bw_eff` 없음 |
 | v2 (11-15) | 10개짜리 θ로 `sim/stepsim.py` 실행 (git `dae7feb`의 `sim/theta.json`) | 위 오류 수정 + `dp_bw_eff`, 120 run으로 재보정 |
 | v3 (12-05) | 11개짜리 θ로 `sim/stepsim.py` 실행 (`sim/theta_v3.json` = git `a74a5cf`의 `sim/theta.json`) | 파이프라인 링크 시간에서 지연 제거 + 병목이 아닌 hop의 지연 합 항(`hop_lat`·S/4), DP를 NCCL ring chain으로. 같은 120 run으로 재보정 |
 | **v3.1 (12-05, 현재)** | `sim/stepsim.py`, `sim/theta.json` (13개) | 파이프라인을 이벤트 모델의 cycle 평균 식(`_pipe_v31`)으로 교체. 파이프라인 적합 파라미터 없음 (`sock_buf_mb` 4.5, `fill_k` 14 고정). DP·optimizer는 v3와 같다 |
 
-- **버전 전환.** `stepsim.predict(theta, spec)`은 θ 길이로 모델을 고른다: 10개 v2, 11개 v3, 13개 v3.1.
-  - 파일: v3.1 `sim/theta.json`, v3 `sim/theta_v3.json`, v2 `adrs/dtfm_placement/output/sim_v2/theta.json`
-    (v1은 다른 코드가 필요하다, 위 표). phase 목표로 보정한 같은 모델: `sim/theta_v31_phase.json`, `sim/theta_v3_phase.json`,
-    `sim/theta_v2_phase.json` (기본값 아님, 4절 끝). 배포 변형 `sim/theta_v31_deploy.json` (optimizer 속도만 다름, 6절 끝).
-    `sim/*.json`은 gitignore라 커밋하려면 `git add -f`가 필요하다.
-  - 채점 도구(`evaluator.py`, `reference.py`, `baselines.py`, `a100_score.py`)는 `sim/theta.json`을 읽는다. 다른 버전으로 채점하려면
-    그 파일을 바꾸고 `reference.json`·`baselines.json` 캐시도 같은 버전으로 다시 만든다 (6절, [reproduce.md](reproduce.md)).
-  - `sim/compare_versions.py`는 v1·P only·v2·v3·v3.1과 v2·v3·v3.1의 phase 목표 행을 같은 절차로 다시 보정해 비교한다.
 - **모든 진화·에이전트 탐색(adaevolve, EvoX, CEGAS, agent_cc)은 v1에서 이뤄졌다.**
-- v2로 다시 채점한 값은 [policies.md](policies.md)에, v3 재채점은 6절과 [round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)에 있다.
+- 재채점 값: v2는 [policies.md](policies.md#2-점수), v3·v3.1은 6절 표 (v3는 [round2 worklog](worklog/2026-12-05_0530_simulator-v3-round2.md)).
 - v1 환경을 다시 만드는 방법은 [reproduce.md](reproduce.md#3-v1-환경-진화-당시-재현)에 있다.
+
+## 8. 버전 전환
+
+- `stepsim.predict(theta, spec)`은 θ 길이로 모델을 고른다: 10개 v2, 11개 v3, 13개 v3.1. 코드 하나가 세 모델을 모두 계산하고,
+  v1은 다른 코드가 필요하다 (7절 표).
+
+  | θ 파일 | 모델 | 보정 목표 | 용도 |
+  |---|---|---|---|
+  | `sim/theta.json` | v3.1 | rank0 | **기본값.** 채점 도구가 읽는다 |
+  | `sim/theta_v31_phase.json` | v3.1 | phase | 다음 재보정 때 권장하는 목표 (4절 끝), 기본값 아님 |
+  | `sim/theta_v31_deploy.json` | v3.1 | rank0 | 배포 변형: `opt_per_gparam`만 2.10 (6절 끝), 예측 전용 |
+  | `sim/theta_v3.json`, `sim/theta_v3_phase.json` | v3 | rank0 / phase | 비교용 |
+  | `sim/theta_v2_phase.json`, v2 θ (`git show dae7feb:sim/theta.json`) | v2 | phase / rank0 | 비교용, MILP |
+  | `adrs/dtfm_placement/output/sim_v1/theta.json` | v1 | rank0 | v1 코드와 함께 (reproduce.md 3절) |
+
+  - 모든 θ의 재현 명령은 [reproduce.md](reproduce.md#1-시뮬레이터-보정) 1절에 있다 (2026-12-05 정리 때 전부 차이 0으로 재현).
+  - `sim/*.json`은 gitignore라 θ 파일을 커밋하려면 `git add -f`가 필요하다. `sim/loto_versions.json`은 커밋하지 않는다.
+  - 로컬 백업(gitignore): v2 `adrs/dtfm_placement/output/sim_v2/`(θ = dae7feb와 같음, 캐시), v3 `output/sim_v3/`(캐시),
+    배포 변형 `output/sim_v31_deploy/`(θ, 캐시).
+- **채점 버전을 바꾸려면** 채점 도구(`evaluator.py`, `reference.py`, `baselines.py`, `a100_score.py`, `exact_milp.py`)가 모두
+  `sim/theta.json`을 읽으므로 그 파일을 바꾸고 `reference.json`·`baselines.json` 캐시도 같은 버전으로 다시 만든다
+  ([reproduce.md](reproduce.md#2-기준선-캐시) 2절). 캐시와 θ를 섞으면 점수가 틀린다. 파일을 바꾸지 않고 다른 버전으로 채점하려면
+  `sim/scratch/score_ver.py <prog> <train|heldout> <v2|v3|v31|v31_deploy>`(위 백업 캐시를 쓴다)를 쓴다.
+- `RunSpec(..., p2p_channels=1 또는 2)`는 v3.1에서만 쓰는 예측 전용 설정이다 (1절).
+- `sim/compare_versions.py`는 v1·P only·v2·v3·v3.1과 v2·v3·v3.1의 phase 목표 행을 같은 절차로 다시 보정해 비교한다 (4절).

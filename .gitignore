@@ -1,9 +1,9 @@
 __pycache__
 
 # simulator fits, regenerated from A100_results/summary.json:
-#   python3 sim/fit.py --exclude '^T[456]_|simbest' --out sim/theta_preheldout.json
-# sim/theta.json (v2) is tracked: the least-squares fit depends on its start point, and it was fit from the v1 theta
-# (adrs/dtfm_placement/output/sim_v1/theta.json) with dp_bw_eff = 0.9 via `sim/fit.py --init <that file>`.
+#   skydiscover/.venv/bin/python sim/fit.py --exclude '^T[456]_|simbest' --out sim/theta_preheldout.json
+# sim/theta.json (current default, v3.1) and the other committed theta files (added with `git add -f`) are tracked: the
+# least-squares fit depends on its start point; commands in docs/reproduce.md section 1.
 sim/*.json
 !sim/theta.json
 

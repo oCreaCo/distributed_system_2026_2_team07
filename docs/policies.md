@@ -1,13 +1,13 @@
 # Best program (policy) 현재 상태
 
-최종 갱신: 2026-11-25. 대상은 adaevolve, EvoX, agent_cc의 최고 프로그램이다. CEGAS는 이 문서에서 다루지 않는다
+최종 갱신: 2026-11-25 (2026-12-05: 2절에 v3.1 점수 메모만 추가). 대상은 adaevolve, EvoX, agent_cc의 최고 프로그램이다. CEGAS는 이 문서에서 다루지 않는다
 (결과는 [overview](overview.md)와 worklog 참고). 재현 절차는 [reproduce.md](reproduce.md)에 있다.
 
 ## 1. 파일
 
 | 이름 | 만든 방법 | 프로그램 | 과정 기록 |
 |---|---|---|---|
-| **agent_cc** (현재 최고) | Claude Code 서브에이전트 (claude-opus-5-5), 약 23분, 평가기 7회 | `adrs/dtfm_placement/output/agent_cc/best_program.py` (483줄, = `v7.py`) | `agent_cc/log.md`, 중간 버전 `v1.py`–`v8.py`, 프롬프트 `repro/agent_cc_prompt.md` |
+| **agent_cc** (v1·v2 기준 최고) | Claude Code 서브에이전트 (claude-opus-5-5), 약 23분, 평가기 7회 | `adrs/dtfm_placement/output/agent_cc/best_program.py` (483줄, = `v7.py`) | `agent_cc/log.md`, 중간 버전 `v1.py`–`v8.py`, 프롬프트 `repro/agent_cc_prompt.md` |
 | **EvoX** | SkyDiscover `evox`, deepseek-v4.1-flash, 100 it., 88분, $2.72 | `output/main_evox_100/best/best_program.py` (634줄, iteration 58) | `best/best_program_info.json`, 설정 `repro/config_evox.yaml` |
 | **adaevolve** | SkyDiscover `adaevolve`, deepseek-v4.1-flash, 100 it., 72.5분, $2.68 | `output/main_adaevolve_100/best/best_program.py` (1,091줄, iteration 65) | `best/best_program_info.json`, 설정 `config.yaml` |
 | seed (비교용) | DT-FM 스타일 작은 GA | `adrs/dtfm_placement/initial_program.py` | – |
@@ -15,7 +15,7 @@
 
 - 경로는 모두 `adrs/dtfm_placement/` 기준이다.
 - 커밋된 것은 위 표의 프로그램과 기록뿐이다. checkpoint와 SkyDiscover 로그(합계 약 210 MB)는 로컬 `output/`에만 있다.
-- 세 프로그램 모두 **시뮬레이터 v1**을 `cost_fn`으로 해서 만들어졌다 ([simulator.md](simulator.md#6-버전)).
+- 세 프로그램 모두 **시뮬레이터 v1**을 `cost_fn`으로 해서 만들어졌다 ([simulator.md](simulator.md#7-버전)).
 
 ## 2. 점수
 
@@ -33,6 +33,11 @@
 - agent_cc는 1.2686 → 1.2694, 1.3068 → 1.3057로 조금 달랐다. 이 프로그램은 실행 시간(wall-clock) 상한을 써서 결과가 CPU 부하에
   따라 조금씩 바뀐다.
 - **평가기를 여러 개 동시에 돌리면 점수가 떨어진다** (EvoX 0.65, agent_cc 1.247까지). 공식 점수는 단독 실행으로 잰다.
+
+> **v3.1 점수 (2026-12-05, 현재 기본 시뮬레이터).** 이 문서의 점수는 v1·v2 기준이다. 현재 시뮬레이터 v3.1로 다시 재면
+> agent_cc 1.191 / 1.188 (vs_ga_sim 0.975 / 0.939), EvoX 1.192 / 1.176 (0.976 / 0.929), adaevolve **1.230 / 1.304**
+> (1.007 / 1.031)이다. 순위가 바뀌어 ga_sim을 넘는 것은 adaevolve뿐이다. agent_cc 값은 기계 부하에 따라 1.18–1.24까지 흔들린다 (시간 상한). 표와 N별 값, 배포 변형 결과는
+> [simulator.md 6절](simulator.md#6-milp와-탐색에-주는-영향)에 있다. 이 문서의 나머지(일반화, 최적값 차이, 구조)는 v1·v2 기준 그대로다.
 
 N별 DT-FM 대비 (v2, train):
 

@@ -1,11 +1,11 @@
 # Handoff
 
-최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 8). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
+최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 1–8 정리). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
 
 ## 1. 한눈에 보는 현재 상태
 
 - **목표:** DT-FM GPU 배치 알고리즘보다 나은 알고리즘을 ADRS(LLM 프로그램 진화)로 찾고, A100 실측으로 확인한다.
-- **최고 policy:** `adrs/dtfm_placement/output/agent_cc/best_program.py`.
+- **최고 policy (v1·v2 시뮬레이터 기준, A100 실측으로 확인):** `adrs/dtfm_placement/output/agent_cc/best_program.py`.
   - A100 실측에서 DT-FM보다 평균 **1.139배** 빠르다 (N8, 10개 topology).
   - 처음 보는 topology에서는 1.089배이고, 10개 중 2개에서는 졌다.
 - **시뮬레이터는 v3.1이다** (12-05, 4절). 현재 시뮬레이터로 다시 채점하면 agent_cc train 1.191 / held-out 1.188로, 같은 예산의
@@ -52,10 +52,11 @@
   공유 netem 큐)의 닫힌 식 근사이고 파이프라인 적합 파라미터는 없다 (소켓 버퍼 4.5 MiB, fill 14 고정). DP는 NCCL ring chain
   (reduce + broadcast), optimizer는 DP 전송과 겹친다. N64 1회 약 0.15 ms.
 - **버전 전환.** `stepsim.predict(theta, spec)`은 θ 길이로 고른다: 10개 v2, 11개 v3, 13개 v3.1.
-  파일은 `sim/theta.json`(v3.1), `sim/theta_v3.json`, `adrs/dtfm_placement/output/sim_v2/theta.json`.
-  phase 목표로 보정한 같은 모델은 `sim/theta_v31_phase.json`, `sim/theta_v3_phase.json`, `sim/theta_v2_phase.json`(기본값 아님).
+  파일은 `sim/theta.json`(v3.1), `sim/theta_v3.json`, v2 θ `git show dae7feb:sim/theta.json`(로컬 사본
+  `adrs/dtfm_placement/output/sim_v2/theta.json`). phase 목표로 보정한 같은 모델은 `sim/theta_v31_phase.json`,
+  `sim/theta_v3_phase.json`, `sim/theta_v2_phase.json`(기본값 아님). 전체 표는 [simulator.md 8절](simulator.md#8-버전-전환).
   보정 목표는 `fit.py --targets rank0`(기본, 기존 θ를 차이 0으로 재현) / `phase`.
-  채점 도구는 모두 `sim/theta.json`을 읽으므로, 버전을 바꾸면 `reference.py`·`baselines.py` 캐시를 다시 만든다 (3코어 약 25분).
+  채점 도구는 모두 `sim/theta.json`을 읽으므로, 버전을 바꾸면 `reference.py`·`baselines.py` 캐시를 다시 만든다 (3코어 약 26분).
   v3 캐시 백업은 `adrs/dtfm_placement/output/sim_v3/`.
 - **정확도** (120 run LOTO): MAPE 4.2% (PP8 6.7%), 순서 쌍 417/438, Spearman 0.947, top-1 손해 최대 1.99%.
   PP8 없이 보정해도 PP8 6.1%, 11-03만 보정 → 11-15 3.6%. 이벤트 모델과 큰 N 순위 τ 0.90.
@@ -91,7 +92,8 @@
   - 기존 tidy trace에서 볼 것 (판정 순서와 필드는 `k8s/calib3/README.md` "What to read in the traces (round 7)"): `recv.dur`는
     이전 recv 끝부터 재므로 실제 대기는 R(i+1) = recv(i+1) 끝 − send(i) 끝이다. 먼저 PP8 중간 stage `comp.dur`의 backward − forward가
     17.7 ms인지(그러면 대기가 줄어드는 것) 약 9 ms인지(계산 효과)를 본다. rank별 `7. optimizer-step` 창의 겹침과 길이도 본다.
-- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#72, Round 8), 단계별 요약은 worklog 12-05 04:40–09:30.
+- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#72, Round 8, 맨 위에 현재 상태), round 1–8 요약표는
+  [v3 요약 worklog](worklog/2026-12-05_1025_simulator-v3-summary.md), 단계별 상세는 worklog 12-05 04:40–09:30.
 
 ## 5. 주의사항
 
@@ -101,9 +103,9 @@
 - **LLM 예산:** 과목 키 한도는 $50이고, 11-15 기준 약 $9.4를 썼다. flash급 모델만 쓴다. 주력은 `deepseek/deepseek-v4.1-flash`다.
 - **점수 측정**
   - 평가기는 한 번에 하나만 돌린다. 동시에 10개를 돌렸을 때 EvoX가 0.65, agent_cc가 1.247까지 떨어졌다.
-  - agent_cc는 실행 시간 상한을 써서 결과가 ±0.003 흔들린다.
+  - agent_cc는 실행 시간 상한을 써서 결과가 흔들린다 (v2 ±0.003, v3.1에서 부하가 큰 3코어 기계는 ±0.03; reproduce.md 0절).
 - **`sim/fit.py`의 기본 출력은 `sim/theta.json`이다.** 실험할 때는 `--out`을 준다. 덮어썼다면 `git restore sim/theta.json`으로 되돌린다.
-- **held-out N8 topology(s100–s102)는 v2 보정 데이터에 들어갔다.** 이 3개에 대한 v2 예측은 실측에 맞춰져 있다.
+- **held-out N8 topology(s100–s102)는 v2 이후 모든 θ의 보정 데이터에 들어갔다.** 이 3개에 대한 예측은 실측에 맞춰져 있다.
   공정한 일반화 지표는 seed 5000번대 topology다.
 - **A100**
   - 팀 할당 시간에만 쓸 수 있다. GPU는 8장, Job은 최대 2시간이다.
@@ -117,7 +119,7 @@
 
 | 경로 | 내용 |
 |---|---|
-| `sim/stepsim.py`, `sim/theta.json`, `sim/theta_v3.json`, `sim/fit.py` | 시뮬레이터 (v2·v3·v3.1)와 보정 |
+| `sim/stepsim.py`, `sim/theta*.json`, `sim/fit.py` | 시뮬레이터 (v2·v3·v3.1, θ 길이로 선택)와 보정 |
 | `sim/compare_versions.py`, `sim/variants_eval.py` | 버전 비교 (LOTO), 수정 후보 평가 |
 | `sim/v3_log.md`, `sim/scratch/` | v3 이후 후보 기록과 실험 스크립트 (이벤트 모델 `r3_net.py`·`r3_iter.py`, round별 `r4_*`·`r5_*`) |
 | `k8s/calib3/`, `k8s/make_calib3_configs.py` | 다음 A100 실측 계획과 예측 |

@@ -1,23 +1,23 @@
-"""Leave-one-topology-out comparison of simulator v1 (2026-11-03), v2 (2026-11-15), v3 and v3.1 (2026-12-05) on all
-measured runs, plus the untouched holdout check (agent_cc vs DT-FM scoring runs of 2026-11-15, not in the calibration set).
+"""Compare simulator versions with the same fitting procedure: leave-one-topology-out (LOTO) on the 120 measured runs,
+plus the holdout check (agent_cc vs DT-FM scoring runs of 2026-11-15 that are not in the calibration set).
 
-  skydiscover/.venv/bin/python sim/compare_versions.py      # -> table + sim/loto_versions.json
+  skydiscover/.venv/bin/python sim/compare_versions.py      # -> one table row pair per variant + sim/loto_versions.json
 
-v1 = embedding parameters on the first and the last stage, no DP bandwidth efficiency (dp_bw_eff fixed at 1).
-v2 = embedding on stage 0 only, classification head on the last stage, dp_bw_eff fitted (10-entry theta: stepsim's v2
-     pipeline model, link time lat + x of the slowest adjacent link).
-v3 = 11-entry theta: pipeline link time x only, plus hop_lat * (sum of the non-bottleneck hops' latencies).
-v3.1 = 13-entry theta (current sim/theta.json): per-replica cycle-mean pipeline model (stepsim._pipe_v31) with the fixed
-     constants sock_buf_mb 4.5 and fill_k 14 (not fitted); alpha and hop_lat are unused (start values kept).
-"P only" (v2 parameter counts, dp_bw_eff fixed at 1) is reported too. Rows "... phase" (2026-12-05 round 6) are the same
-model fitted with fit.load("phase") breakdown targets (phase times from absolute per-rank timing, fit.phase_targets)
-instead of rank 0's logged fwd / bwd; their fit on all runs is sim/theta_v2_phase.json / theta_v3_phase.json /
-theta_v31_phase.json. Every variant is fitted with
-stepsim.fit_two_stage on all runs from the same start (v1 theta + dp_bw_eff 0.9 [+ hop_lat 0.5] [v3.1: + hop_lat 0,
-sock_buf_mb 4.5, fill_k 14]), then refitted from
-that point on the runs of all other topologies and scored on the held-out topology. Ranking metrics compare
-placements within one (topology, PP x DP) group; pairs closer than 1% in measured time are skipped.
-Holdout: each variant's fit on all 120 runs predicts the 17 holdout runs; DT-FM/agent_cc ratio per topology as in
+Variants (VARIANTS: parameter counts per stage, whether dp_bw_eff is fitted, theta length = model, fit targets):
+  v1      embedding parameters on the first and the last stage, dp_bw_eff fixed at 1, v2 pipeline model (10 entries)
+  P only  v2 parameter counts (embedding on stage 0, classification head on the last stage), dp_bw_eff fixed at 1
+  v2      P only + dp_bw_eff fitted (10 entries)
+  v3      11 entries: v3 pipeline model (hop_lat) + NCCL-chain DP
+  v3.1    13 entries (current sim/theta.json): cycle-mean pipeline model, sock_buf_mb 4.5 and fill_k 14 fixed;
+          alpha and hop_lat unused (start value 0)
+  "... phase": the same model fitted to fit.load("phase") breakdown targets (fit.phase_targets) instead of rank 0's
+          logged fwd / bwd (round 6); their fit on all runs is sim/theta_v2_phase.json / theta_v3_phase.json /
+          theta_v31_phase.json.
+Procedure per variant: stepsim.fit_two_stage on all runs from the common start (v1 theta + dp_bw_eff 0.9, or 1.0 where
+fixed, + hop_lat 0.5 for v3, + [hop_lat 0, sock_buf_mb 4.5, fill_k 14] for v3.1) gives "fit on all"; then for every
+topology a refit from that point on the other topologies' runs predicts the held-out topology. MAPE over all tc runs;
+ranking metrics compare placements within one (topology, PP x DP) group, skipping pairs closer than 1% in measured time.
+Holdout: each variant's fit on all runs predicts the 17 holdout runs; DT-FM / agent_cc ratio per topology as in
 adrs/dtfm_placement/a100_score.py (the DT-FM runs of seeds 100-102 are calibration runs and only enter the ratio).
 """
 import glob
@@ -40,18 +40,24 @@ NET_V2 = list(SS.NET_IDX)
 
 
 def v1_params(self, s):
+    """v1 parameter count of stage s (the embedding counted on the first and the last stage)."""
     return self.layers * SS.LAYER_PARAMS + (SS.EMB_PARAMS if s in (0, self.pp - 1) else 0)
 
 
-# name -> (parameter counts, dp_bw_eff fitted, extra start values: [] = v2 pipeline model, [hop_lat] = v3,
-# [hop_lat, sock_buf_mb, fill_k] = v3.1, breakdown targets of fit.load)
-VARIANTS = {"v1": (v1_params, False, [], "rank0"), "P only": (V2_PARAMS, False, [], "rank0"),
-            "v2": (V2_PARAMS, True, [], "rank0"), "v3": (V2_PARAMS, True, [0.5], "rank0"),
-            "v3.1": (V2_PARAMS, True, [0.0, 4.5, 14.0], "rank0"), "v2 phase": (V2_PARAMS, True, [], "phase"),
-            "v3 phase": (V2_PARAMS, True, [0.5], "phase"), "v3.1 phase": (V2_PARAMS, True, [0.0, 4.5, 14.0], "phase")}
+# name -> (parameter counts, dp_bw_eff fitted, start values after the 10 v2 entries (selects the model: [] v2,
+# [hop_lat] v3, [hop_lat, sock_buf_mb, fill_k] v3.1), breakdown targets of fit.load)
+VARIANTS = {"v1": (v1_params, False, [], "rank0"),
+            "P only": (V2_PARAMS, False, [], "rank0"),
+            "v2": (V2_PARAMS, True, [], "rank0"),
+            "v3": (V2_PARAMS, True, [0.5], "rank0"),
+            "v3.1": (V2_PARAMS, True, [0.0, 4.5, 14.0], "rank0"),
+            "v2 phase": (V2_PARAMS, True, [], "phase"),
+            "v3 phase": (V2_PARAMS, True, [0.5], "phase"),
+            "v3.1 phase": (V2_PARAMS, True, [0.0, 4.5, 14.0], "phase")}
 
 
 def fit(runs, theta0, dp_eff_free):
+    """fit_two_stage on runs; with dp_eff_free False, dp_bw_eff stays at its start value."""
     SS.NET_IDX[:] = NET_V2 if dp_eff_free else [i for i in NET_V2 if i != 9]
     return SS.fit_two_stage([r["spec"] for r in runs], [r["measured"] for r in runs], [r["breakdown"] for r in runs],
                             [r["topology"] == "notc" for r in runs], theta0=theta0)

@@ -1,13 +1,20 @@
-"""Fit the step-time simulator to measured runs and report its fidelity vs the paper cost model.
+"""Fit the step-time simulator (sim/stepsim.py) to the measured A100 runs and report its fidelity vs the paper cost model.
 
-  python sim/fit.py                # fit on everything, leave-one-topology-out evaluation, write sim/theta.json
+  skydiscover/.venv/bin/python sim/fit.py [--init THETA.json] [--targets rank0|phase] [--out OUT.json] [--exclude REGEX]
 
-Data: A100_results/summary.json (from k8s/collect_results.py summarize) + k8s/calib/manifest.json.
-The first single-run measurements (case3_*, full_notc) are mapped onto the T1 topology here.
+--init gives the least-squares start point; its length selects the model (10 entries v2, 11 v3, 13 v3.1, see stepsim).
+Without --init the start is a fixed 11-entry (v3) theta. The fit is start-point dependent, so the committed theta files
+were fitted from the v1 theta + dp_bw_eff 0.9 (+ the model's extra entries): docs/reproduce.md section 1.
+--out defaults to sim/theta.json (overwritten). The output prints the fit on all runs, then ranking metrics for that
+fit, for a leave-one-topology-out refit (started from the same point) and for the paper cost model.
+
+Data: A100_results/summary.json (from k8s/collect_results.py summarize) + k8s/calib/manifest.json (2026-11-03 runs) and
+the batch configs in INLINE_CONFIGS (2026-11-15 runs). The first single-run measurements (case3_*, full_notc) are mapped
+onto the T1 topology here (LEGACY).
 
 Breakdown targets (--targets): besides the iteration time, the fit matches the model's per-GA-step forward / backward
-phase and the optimizer step. "rank0" (every theta before 2026-12-05 round 6) uses rank 0's logged fwd / bwd; rank 0's
-forward ends before the last stage's and its backward includes the wait for it, so that split is not the model's.
+phase and the optimizer step. "rank0" (every committed theta except *_phase.json) uses rank 0's logged fwd / bwd; rank
+0's forward ends before the last stage's and its backward includes the wait for it, so that split is not the model's.
 "phase" uses phase_targets() (phase times from absolute per-rank timing). The optimizer target is rank 0's in both.
 """
 import glob
@@ -33,6 +40,9 @@ LEGACY = {  # tag -> (topology, placement, rank_map); 10-iteration runs from the
 
 
 def load(targets="rank0"):
+    """All usable measured runs (120): dicts with tag, topology, placement, spec (stepsim.RunSpec), measured (iteration
+    time, s), paper_cost (None without tc or for inline configs), breakdown (fit targets, see breakdown()), and for the
+    2026-11-15 runs group (topology / parallel config)."""
     summary = json.load(open(os.path.join(ROOT, "A100_results", "summary.json")))
     manifest = json.load(open(os.path.join(ROOT, "k8s", "calib", "manifest.json")))
     topologies = manifest["topologies"]
@@ -60,6 +70,7 @@ INLINE_CONFIGS = ["adrs/dtfm_placement/output/a100_N8_heldout_val.json", "adrs/d
 
 
 def load_inline(summary, configs=INLINE_CONFIGS, targets="rank0"):
+    """Measured runs of the batch configs (first config listing a tag wins)."""
     runs, seen = [], set()
     for path in configs:
         cfg = json.load(open(os.path.join(ROOT, path)))
@@ -79,6 +90,8 @@ def load_inline(summary, configs=INLINE_CONFIGS, targets="rank0"):
 
 
 def breakdown(tag, spec, r0, targets):
+    """Fit targets besides the iteration time: rank 0's fwd / bwd / opt, with fwd / bwd replaced by phase_targets()
+    when targets == "phase"."""
     bd = {k: r0.get(k) for k in ("fwd", "bwd", "opt")}
     if targets == "phase":
         bd.update(phase_targets(tag, spec.pp))
@@ -148,7 +161,7 @@ def report(name, runs, pred_key):
 
 
 def main():
-    import argparse, re
+    import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--exclude", help="regex on tags to leave out of the fit")
     ap.add_argument("--out", default=os.path.join(ROOT, "sim", "theta.json"))

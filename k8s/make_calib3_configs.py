@@ -8,7 +8,7 @@ Per run: an optional "env" dict (NCCL_* variables) and "sysctl" list, which k8s/
   v3      sim/stepsim.py + sim/theta_v3.json (closed form, lam = hop_lat * S / 4; sim/theta.json is v3.1 since round 4)
   event   sim/scratch/r3_iter.py event model (b4.5: 4.5 MiB socket buffers per TCP connection, p2p channels per peer
           from the NCCL 2.20.5 rule, TCP slow start / idle restart), with the run's channel count / buffers / batch
-  star    v3 with the v2 star DP model (round 2 variant #28 theta), for the DP runs only
+  star    v3 with the v2 star DP model (round 2 variant #28 theta); differs from v3 only for DP > 2 (the dp batch)
   v3.1    sim/stepsim.py + sim/theta.json (current default, closed form distilled from the event model)
   v3.1_mech  v3.1 with the run's channels per peer (RunSpec.p2p_channels) or socket buffer (sock_buf_mb 16 for the
           sysctl run, as event_mech), prediction-only overrides; the default v3.1 path derives channels from S
@@ -19,8 +19,6 @@ import contextlib
 import json
 import os
 import sys
-
-import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
@@ -48,18 +46,6 @@ T1_RND0 = [3, 1, 7, 5, 2, 0, 4, 6]         # T1_rnd0 (PP4 x DP2): replica 0 cros
 BIG_BUF = ["net.ipv4.tcp_rmem=4096 131072 33554432", "net.ipv4.tcp_wmem=4096 65536 33554432"]
 
 
-def arg(args, name, default):
-    idx = [i for i, a in enumerate(args) if a == name]
-    return int(args[idx[-1] + 1]) if idx else default
-
-
-def spec_of(run):
-    a = COMMON + run.get("args", [])
-    return SS.RunSpec(run["delay_ms"], run["bandwidth_gbps"], run["rank_map"], pp=arg(a, "--pipeline-group-size", 4),
-                      dp=arg(a, "--data-group-size", 2), micro_batches=arg(a, "--batch-size", 64),
-                      ga_steps=arg(a, "--gradient-accumulate-step", 2), layers=arg(a, "--num-layers", 6))
-
-
 with contextlib.redirect_stderr(io.StringIO()):
     TH_EV = H.fit_two_stage(RI.make("b4.5"), [dict(r) for r in H.RUNS], [RI.TH[k] for k in SS.PARAM_NAMES[:10]])
 STAR = C3.make("star DP (#28)", dpring="star")
@@ -67,6 +53,8 @@ TH_STAR = json.load(open(os.path.join(ROOT, "sim", "scratch", "r2_variant_thetas
 
 
 def event_pred(spec, chan=None, buf=4.5):
+    """Iteration time from the round-3 event model: pipeline phases simulated per replica (sim/scratch/r3_net.py) with
+    chan p2p channels per peer (None = NCCL 2.20.5 rule) and buf MiB per connection; DP / optimizer as v3 (TH_EV)."""
     S = spec.pp
     c = chan or (2 if S <= 4 else 1)
     kw = dict(W=int(c * buf * MB), SB=int(c * buf * MB), RB=int(c * buf * MB), iw=c * 10 * 1448, ss=True, shared=True,
@@ -101,7 +89,7 @@ def dp_pair():
         if p[0] != 0:     # pod 0 hosts DT-FM rank 0 in every placement: removes the symmetric duplicates
             continue
         run = dict(base, rank_map=list(p), args=PP2)
-        sp = spec_of(run)
+        sp = SS.spec_from_summary(dict(run, args=COMMON + run.get("args", [])), {})
         cand.append((SS.predict(TH3, sp), STAR["pb"](TH_STAR, sp)["iter"], list(p)))
     best = None
     for i in range(0, len(cand), 7):             # subsample pairs for speed
@@ -139,7 +127,7 @@ def main():
         cfg = {"common_args": COMMON, "run_timeout_s": 1500, "runs": runs}
         json.dump(cfg, open(os.path.join(OUT, f"{batch}.json"), "w"), indent=1)
         for r in runs:
-            sp = spec_of(r)
+            sp = SS.spec_from_summary(dict(r, args=COMMON + r.get("args", [])), {})
             ch = int(r.get("env", {}).get("NCCL_NCHANNELS_PER_NET_PEER", 0)) or None
             buf = 16 if r.get("sysctl") else 4.5
             p = {"v3": SS.predict(TH3, sp), "event": event_pred(sp), "star": STAR["pb"](TH_STAR, sp)["iter"],

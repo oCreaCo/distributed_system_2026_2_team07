@@ -5,7 +5,7 @@
 [0941 calib2-analysis-and-optimization-status](worklog/2026-11-15_0941_calib2-analysis-and-optimization-status.md).
 
 코드:
-- `adrs/dtfm_placement/exact_milp.py`: 현재 solver (v2 기준, 레포에 포함). `python exact_milp.py N seed [seed...]`.
+- `adrs/dtfm_placement/exact_milp.py`: 현재 solver (v2 전용, 레포에 포함; 아래 주의). `python exact_milp.py N seed [seed...]`.
 - `adrs/dtfm_placement/output/agent_cc2/study/exact.py`: v1 기준 원본 solver. 두 번째 Claude Code 에이전트가 작성했고,
   결과는 직접 재검산했다. `output/`은 gitignore 대상이라 레포에는 없다.
 - `adrs/dtfm_placement/exact_gap.py`: N16–N128 비교.
@@ -22,9 +22,11 @@ LLM 진화(adaevolve, EvoX, CEGAS)와 에이전트 탐색이 모두 train 점수
 N8은 8! = 40,320개를 전수 탐색할 수 있어 이미 (a)로 확인됐다. N16 이상은 전수 탐색이 불가능해서, 목적함수의 구조를
 이용해 정확한 최적값을 계산했다.
 
-> **v3 주의 (2026-12-05).** 이 문서의 정식화는 시뮬레이터 v1·v2 기준이다. v3에서는 파이프라인 시간에 replica별 hop 지연 합이,
-> DP 시간에 NCCL ring chain이 들어가 시간이 (C, D) 두 값으로 정해지지 않는다. `exact_milp.py`는 v2 전용이다
-> ([simulator.md 6절](simulator.md#6-milp와-탐색에-주는-영향)).
+> **v2 전용 (2026-12-05).** 이 문서의 정식화와 결과는 시뮬레이터 v1·v2 기준이다. 현재 기본 시뮬레이터 v3.1(그리고 v3)에서는
+> 파이프라인 시간이 replica마다 인접 hop의 cycle과 hop 지연 합에, DP 시간이 NCCL ring chain에 의존해 (C, D) 두 값으로 정해지지
+> 않는다. `exact_milp.py`는 `sim/theta.json`의 앞 10개를 v2 식에 넣으므로, v2 결과를 재현하려면 v2 θ
+> (`git show dae7feb:sim/theta.json`)를 `sim/theta.json` 자리에 두고 실행한다. v3.1 θ 그대로 실행하면 혼합 목적함수를 풀고
+> 출력의 `model`과 `opt`가 다르다 ([simulator.md 6절](simulator.md#6-milp와-탐색에-주는-영향)).
 
 ## 1. 목적함수의 구조
 

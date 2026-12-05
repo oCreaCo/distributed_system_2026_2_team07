@@ -1,6 +1,6 @@
 # 재현 절차
 
-최종 갱신: 2026-12-05 (시뮬레이터 v3.1 보정 절차). 대상은 시뮬레이터 보정, 채점, adaevolve·EvoX·agent_cc의 탐색 과정, 분석 결과, A100 실측이다.
+최종 갱신: 2026-12-05 (시뮬레이터 v3.1 보정 절차, 1·2·4절 명령 재실행 확인). 대상은 시뮬레이터 보정, 채점, adaevolve·EvoX·agent_cc의 탐색 과정, 분석 결과, A100 실측이다.
 명령은 모두 저장소 루트에서 실행한다. 재현용 스크립트는 `adrs/dtfm_placement/repro/`에 있다.
 
 | 파일 | 용도 |
@@ -14,7 +14,9 @@
 - **결정적이라 그대로 재현된다:** 시뮬레이터 보정값, 기준선 캐시, 커밋된 프로그램의 점수, MILP 최적값.
 - **재현되지 않는다:** LLM 탐색 과정(adaevolve, EvoX, agent_cc). LLM 샘플링에 seed가 없어서 다시 돌리면 다른 프로그램이 나온다.
   재현할 수 있는 것은 같은 설정으로 돌리는 절차와, 비슷한 점수대에 도달하는지 여부다.
-- **조금씩 흔들린다:** agent_cc 점수. 실행 시간 상한을 쓰기 때문에 CPU 부하에 따라 ±0.003 정도 변한다.
+- **흔들린다:** agent_cc 점수. 실행 시간 상한을 쓰기 때문에 CPU 부하에 따라 변한다. v2에서는 ±0.003 정도였지만,
+  v3.1에서 3코어·부하가 큰 기계로 다시 재면 train 1.180–1.210, held-out 1.188–1.240이 나왔다 (2026-12-05, 기록값 1.191 / 1.188;
+  차이는 대부분 N32·N64 topology 한두 개). EvoX와 adaevolve는 기록값과 소수 셋째 자리까지 같다.
 
 ## 0. 환경
 
@@ -28,33 +30,43 @@ export OPENROUTER_COURSE_PROJECT_KEY=...     # LLM 실행에만 필요 (과목 �
 
 ## 1. 시뮬레이터 보정
 
-현재 v3.1 θ는 `sim/theta.json`(13개), v3 θ는 `sim/theta_v3.json`(11개)으로 커밋되어 있어 보통 다시 만들 필요가 없다.
-다시 만들 때는 다음과 같이 한다.
+θ 파일은 모두 커밋되어 있어 보통 다시 만들 필요가 없다 (목록은 [simulator.md 8절](simulator.md#8-버전-전환)).
+다시 만들 때는 다음과 같이 한다. 2026-12-05에 아래 명령을 모두 그대로 다시 돌려 커밋된 파일과 차이 0을 확인했다
+(`/tmp` 대신 다른 경로를 써도 같다. `fit.py` 한 번에 2–5 s, `compare_versions.py` 15 s, 3코어).
 
 ```bash
 P=skydiscover/.venv/bin/python
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
 t['hop_lat']=0.0; t['sock_buf_mb']=4.5; t['fill_k']=14.0; json.dump(t, open('/tmp/init_v31.json','w'))"
-$P sim/fit.py --init /tmp/init_v31.json --out /tmp/theta_v31.json   # sim/theta.json (v3.1)
+$P sim/fit.py --init /tmp/init_v31.json --out /tmp/theta_v31.json   # sim/theta.json (v3.1)과 차이 0
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
 t['hop_lat']=0.5; json.dump(t, open('/tmp/init_v3.json','w'))"
 $P sim/fit.py --init /tmp/init_v3.json --out /tmp/theta_v3.json     # sim/theta_v3.json과 차이 0 (2026-12-05 확인)
-$P sim/compare_versions.py                                          # v1 / v2 / v3 / v3.1 (+ phase 목표 행) LOTO + holdout -> sim/loto_versions.json
+$P sim/compare_versions.py                                          # v1 / v2 / v3 / v3.1 (+ phase 목표 행) LOTO + holdout -> sim/loto_versions.json (gitignore), 수치는 simulator.md 4절
 # phase 목표 (round 6, 기본값 아님): 같은 시작점에 --targets phase
 $P sim/fit.py --init /tmp/init_v31.json --targets phase --out /tmp/theta_v31_phase.json   # sim/theta_v31_phase.json
 $P sim/fit.py --init /tmp/init_v3.json --targets phase --out /tmp/theta_v3_phase.json     # sim/theta_v3_phase.json
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
 json.dump(t, open('/tmp/init_v2.json','w'))"
 $P sim/fit.py --init /tmp/init_v2.json --targets phase --out /tmp/theta_v2_phase.json     # sim/theta_v2_phase.json
+$P sim/fit.py --init /tmp/init_v2.json --out /tmp/theta_v2.json     # v2 θ = git show dae7feb:sim/theta.json
+# 배포 변형 (round 8, 예측 전용): round 7 processor sharing 적합에서 혼자 속도를 구하고 (출력 "free (w, k): ... w_solo 2.10", 약 6분)
+$P sim/scratch/r8_opt_rate.py
+# 그 값으로 sim/theta_v31_deploy.json(= sim/theta.json에서 opt_per_gparam만 2.1)과 캐시 output/sim_v31_deploy/를 만든다
+$P sim/scratch/r8_build_dep.py 2.10
+# A100 calib3 구성과 예측 (k8s/calib3/{mech,dp,predictions}.json, 커밋된 파일과 같아야 한다)
+$P k8s/make_calib3_configs.py
 ```
 
-- v2 θ는 `hop_lat` 없이(10개) 같은 방법으로 만든다 (`/tmp/init_v2.json`으로 `--targets rank0`이면 `output/sim_v2/theta.json`과 차이 0).
-  10개짜리 θ는 `stepsim`이 v2 식으로, 11개는 v3, 13개는 v3.1로 계산한다.
+- v2 θ는 `hop_lat` 없이(10개) 같은 방법으로 만든다. 커밋된 v2 θ는 `git show dae7feb:sim/theta.json`이고, 로컬 사본
+  `adrs/dtfm_placement/output/sim_v2/theta.json`(gitignore)과도 같다.
+  10개짜리 θ는 `stepsim`이 v2 식으로, 11개는 v3, 13개는 v3.1로 계산한다 (시작점 θ의 길이가 모델을 고른다).
 - `--targets`는 phase 잔차의 목표다. `rank0`(기본)은 rank 0이 찍은 fwd/bwd로 기존 θ를 모두 차이 0으로 재현한다 (2026-12-05 round 6 확인).
   `phase`는 `A100_results/<tag>/rank*_pod*.log`에서 절대 시각으로 다시 뽑은 phase 시간이다 ([simulator.md](simulator.md) 5절).
 - v3.1의 `sock_buf_mb`, `fill_k`는 적합하지 않는 고정값이다 (`stepsim.NET_IDX_V31`).
 - `fit.py`의 기본 `--out`은 `sim/theta.json`이라 덮어쓴다. 비교할 때는 다른 경로를 준다.
-- `--init` 없이 돌리면 `beta`가 9.1% 다른 값이 나온다 ([simulator.md](simulator.md#2-파라미터-v3-simthetajson)).
+- `--init` 없이 돌리면 고정된 11개(v3) 시작점에서 v3를 맞추고, `sim/theta_v3.json`과 `beta`가 9.1% 다르다 (0.103 vs 0.113,
+  2026-12-05 확인). 그래서 θ를 커밋한다 ([simulator.md 2절](simulator.md#2-파라미터)).
 - 보정 데이터는 `A100_results/summary.json`과 `fit.py`의 `INLINE_CONFIGS`에 적힌 배치 구성 파일이다. 둘 다 커밋되어 있다.
 
 ## 2. 기준선 캐시
@@ -63,11 +75,14 @@ $P sim/fit.py --init /tmp/init_v2.json --targets phase --out /tmp/theta_v2_phase
 이 파일들은 gitignore 대상이고 현재 시뮬레이터로 다시 만든다.
 
 ```bash
-$P adrs/dtfm_placement/reference.py      # 약 7분, 프로세스 24개
-$P adrs/dtfm_placement/baselines.py
+$P adrs/dtfm_placement/reference.py      # 프로세스 24개. 3코어에서 18분 (2026-12-05)
+$P adrs/dtfm_placement/baselines.py      # 3코어에서 8분
 ```
 
-v1 캐시는 `adrs/dtfm_placement/output/sim_v1/`에 커밋되어 있다.
+- 결정적이다. 2026-12-05에 v3.1 θ로 다시 만들어 기존 캐시와 sha256까지 같음을 확인했다.
+- 캐시는 `sim/theta.json`과 같은 버전이어야 한다 ([simulator.md 8절](simulator.md#8-버전-전환)).
+  다른 버전의 로컬 백업(gitignore): `output/sim_v2/`, `output/sim_v3/`, `output/sim_v31_deploy/`.
+- v1 캐시는 `adrs/dtfm_placement/output/sim_v1/`에 커밋되어 있다.
 
 ## 3. v1 환경 (진화 당시 재현)
 
@@ -98,7 +113,7 @@ adrs/dtfm_placement/repro/setup_v1_worktree.sh ../team07_v1
 $P ../team07_v1/adrs/dtfm_placement/evaluator.py adrs/dtfm_placement/output/main_adaevolve_100/best/best_program.py train
 ```
 
-## 4. 현재 시뮬레이터(v2)로 채점
+## 4. 현재 시뮬레이터(v3.1)로 채점
 
 ```bash
 for p in agent_cc/best_program.py main_evox_100/best/best_program.py main_adaevolve_100/best/best_program.py; do
@@ -106,7 +121,9 @@ for p in agent_cc/best_program.py main_evox_100/best/best_program.py main_adaevo
 done
 ```
 
-평가기 한 번에 1–2분이 걸린다. 기대값은 [policies.md](policies.md#2-점수)의 v2 열이다. 2026-11-25에 다시 재서 확인했다.
+평가기 한 번에 1–2분이 걸린다. 기대값은 [simulator.md 6절](simulator.md#6-milp와-탐색에-주는-영향)의 v3.1 열이다.
+v2 값([policies.md](policies.md#2-점수))은 v2 θ·캐시로 채점해야 나온다 (`sim/scratch/score_ver.py <prog> <split> v2`).
+2026-12-05 재실행(3코어): EvoX 1.192 / 1.176, adaevolve 1.230 / 1.304로 같았고, agent_cc는 1.210 / 1.240으로 시간 상한 때문에 달랐다 (0절).
 
 ## 5. adaevolve와 EvoX 다시 돌리기
 
@@ -114,7 +131,7 @@ done
 # 원래 실행과 같은 조건 (시뮬레이터 v1)
 ROOT=$(realpath ../team07_v1) adrs/dtfm_placement/repro/run_skydiscover.sh adaevolve 100
 ROOT=$(realpath ../team07_v1) adrs/dtfm_placement/repro/run_skydiscover.sh evox 100 adrs/dtfm_placement/repro/config_evox.yaml
-# 현재 시뮬레이터(v2)로 새로 탐색할 때는 ROOT를 빼고 실행한다
+# 현재 시뮬레이터(v3.1)로 새로 탐색할 때는 ROOT를 빼고 실행한다
 ```
 
 - 출력은 `<ROOT>/adrs/dtfm_placement/output/main_<search>_<iters>/`에 생긴다. 같은 이름의 폴더가 있으면 실행하지 않는다.
@@ -180,6 +197,10 @@ agent_cc는 SkyDiscover가 아니라 Claude Code 서브에이전트가 직접 �
 | 파라미터 오류 민감도 | `$P adrs/dtfm_placement/model_sensitivity.py` | `model_sensitivity_P.json` |
 | 큰 예산 SA로 headroom 추정 | `$P adrs/dtfm_placement/headroom.py --calls 100000` | `headroom.json` |
 
+- 이 표의 결과 파일(`*_v2.json`, `a100_score.json`의 "v2" 열 등)은 `sim/theta.json`이 v2이던 때 만든 것이다. 지금은
+  `sim/theta.json`이 v3.1이라 같은 명령이 v3.1 값을 낸다 (`a100_score.py`의 "sim v2" 열은 이제 v3.1이고, 전체 기하평균 1.146).
+  v2 값을 재현하려면 v2 θ와 v2 캐시로 바꿔서 돌린다 ([simulator.md 8절](simulator.md#8-버전-전환)).
+  `exact_milp.py`는 v2 전용이다 ([MILP 문서](milp-exact-optimum.md)).
 - `generalization.py`는 topology마다 원 DT-FM GA와 ga_sim도 돌리므로 수십 분 걸린다. 프로세스는 12개를 쓴다.
 - `exact_gap.py`의 입력(`--gen`)은 같은 시뮬레이터 버전으로 만든 결과여야 한다.
 - MILP는 확인 하나에 20 s 제한이 있다. 시간을 넘긴 확인은 실현 불가로 처리하므로, 그 topology의 값은 상한이다.
