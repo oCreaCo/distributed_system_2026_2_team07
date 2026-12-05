@@ -1,0 +1,16 @@
+v32_w3.5/orig                MAPE  3.6 (03  4.0, 15  3.1, PP8  7.6, PP4  3.2, PP2  3.8) pairs 422/438 rho 0.955 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 6.9 bias +6.9 | date split: MAPE 3.05 PP8 7.1 pairs 101/101 rho 0.972 regret 0.40/1.99
+v32_w3.75/orig               MAPE  3.5 (03  4.0, 15  2.8, PP8  6.4, PP4  3.2, PP2  3.8) pairs 423/438 rho 0.964 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 5.8 bias +5.7 | date split: MAPE 2.81 PP8 5.9 pairs 100/101 rho 0.956 regret 0.40/1.99
+v32_w4.25/orig               MAPE  3.6 (03  4.4, 15  2.6, PP8  4.5, PP4  3.5, PP2  3.8) pairs 418/438 rho 0.954 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 4.2 bias +3.4 | date split: MAPE 2.53 PP8 4.2 pairs 101/101 rho 0.972 regret 0.40/1.99
+v32_w4.5/orig                MAPE  3.6 (03  4.5, 15  2.4, PP8  3.8, PP4  3.6, PP2  3.9) pairs 416/438 rho 0.948 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 3.4 bias +2.3 | date split: MAPE 2.40 PP8 3.4 pairs 101/101 rho 0.972 regret 0.40/1.99
+v32_rb4/orig                 MAPE  4.0 (03  4.4, 15  3.3, PP8  7.5, PP4  3.6, PP2  3.4) pairs 415/438 rho 0.930 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 6.8 bias +6.8 | date split: MAPE 3.12 PP8 7.1 pairs 98/101 rho 0.952 regret 0.38/1.99
+v32_rb5/orig                 MAPE  3.4 (03  4.0, 15  2.4, PP8  4.0, PP4  3.2, PP2  4.1) pairs 423/438 rho 0.964 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 3.8 bias +2.3 | date split: MAPE 2.41 PP8 3.4 pairs 101/101 rho 0.973 regret 0.40/1.99
+v32_e0.97/orig               MAPE  3.6 (03  4.1, 15  2.9, PP8  5.1, PP4  3.4, PP2  3.8) pairs 423/438 rho 0.964 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 4.7 bias +4.1 | date split: MAPE 2.88 PP8 4.8 pairs 101/101 rho 0.972 regret 0.40/1.99
+v32_e0.94/orig               MAPE  3.6 (03  4.3, 15  2.5, PP8  5.8, PP4  3.3, PP2  3.9) pairs 422/438 rho 0.956 regret 0.22/1.99 {}
+   strict PP8-excluded: MAPE 5.3 bias +5.0 | date split: MAPE 2.46 PP8 5.3 pairs 100/101 rho 0.961 regret 0.40/1.99

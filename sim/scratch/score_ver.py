@@ -1,10 +1,10 @@
 """Scratch: score a program under simulator v2 or v3 with the evaluator's own code, keeping the rank maps.
 
-  python sim/scratch/score_ver.py <program.py> <train|heldout> <v2|v3|v31|v31_deploy> [workers] [out.json]
+  python sim/scratch/score_ver.py <program.py> <train|heldout> <v2|v3|v31|v31_deploy|v32> [workers] [out.json]
 
 v2 = output/sim_v2/{theta,reference,baselines}.json (backup of the committed v2 caches), v3 = output/sim_v3/ (backup of
 the v3 caches, round 4), v31 = sim/theta.json + the regenerated reference.json / baselines.json (current),
-v31_deploy = output/sim_v31_deploy/ (round 8 deployment variant: optimizer at the uncontended rate, r8_build_dep.py). Same as `evaluator.py <prog> <split>` except that the candidate runs in
+v31_deploy = output/sim_v31_deploy/ (round 8 deployment variant: optimizer at the uncontended rate, r8_build_dep.py), v32 = output/sim_v32/ (round 10 v3.2, r10_build_v32.py). Same as `evaluator.py <prog> <split>` except that the candidate runs in
 a Pool of `workers` processes (default: one per topology, as _run_candidate.py) - each topology still has its own 30 s
 alarm, so with workers = cores no topology is starved of CPU.
 """

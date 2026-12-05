@@ -2,7 +2,7 @@
 
   skydiscover/.venv/bin/python sim/fit.py [--init THETA.json] [--targets rank0|phase] [--out OUT.json] [--exclude REGEX]
 
---init gives the least-squares start point; its length selects the model (10 entries v2, 11 v3, 13 v3.1, see stepsim).
+--init gives the least-squares start point; its length selects the model (10 entries v2, 11 v3, 13 v3.1, 15 v3.2, see stepsim).
 Without --init the start is a fixed 11-entry (v3) theta. The fit is start-point dependent, so the committed theta files
 were fitted from the v1 theta + dp_bw_eff 0.9 (+ the model's extra entries): docs/reproduce.md section 1.
 --out defaults to sim/theta.json (overwritten). The output prints the fit on all runs, then ranking metrics for that

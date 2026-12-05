@@ -42,7 +42,7 @@ $P sim/fit.py --init /tmp/init_v31.json --out /tmp/theta_v31.json   # sim/theta.
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
 t['hop_lat']=0.5; json.dump(t, open('/tmp/init_v3.json','w'))"
 $P sim/fit.py --init /tmp/init_v3.json --out /tmp/theta_v3.json     # sim/theta_v3.json과 차이 0 (2026-12-05 확인)
-$P sim/compare_versions.py                                          # v1 / v2 / v3 / v3.1 (+ phase 목표 행) LOTO + holdout -> sim/loto_versions.json (gitignore), 수치는 simulator.md 4절
+$P sim/compare_versions.py                                          # v1 / v2 / v3 / v3.1 / v3.2 (+ phase 목표 행) LOTO + holdout -> sim/loto_versions.json (gitignore), 수치는 simulator.md 4절
 # phase 목표 (round 6, 기본값 아님): 같은 시작점에 --targets phase
 $P sim/fit.py --init /tmp/init_v31.json --targets phase --out /tmp/theta_v31_phase.json   # sim/theta_v31_phase.json
 $P sim/fit.py --init /tmp/init_v3.json --targets phase --out /tmp/theta_v3_phase.json     # sim/theta_v3_phase.json
@@ -50,6 +50,11 @@ $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.js
 json.dump(t, open('/tmp/init_v2.json','w'))"
 $P sim/fit.py --init /tmp/init_v2.json --targets phase --out /tmp/theta_v2_phase.json     # sim/theta_v2_phase.json
 $P sim/fit.py --init /tmp/init_v2.json --out /tmp/theta_v2.json     # v2 θ = git show dae7feb:sim/theta.json
+# v3.2 (round 10, 기본값 아님): v3.1 시작점 + inflight_mb 4, wire_eff 1448/1514
+$P -c "import json; t=json.load(open('/tmp/init_v31.json')); t['inflight_mb']=4.0; t['wire_eff']=1448/1514; \
+json.dump(t, open('/tmp/init_v32.json','w'))"
+$P sim/fit.py --init /tmp/init_v32.json --out /tmp/theta_v32.json   # sim/theta_v32.json과 차이 0
+$P sim/fit.py --init /tmp/init_v32.json --targets phase --out /tmp/theta_v32_phase.json   # sim/theta_v32_phase.json
 # 배포 변형 (round 8, 예측 전용): round 7 processor sharing 적합에서 혼자 속도를 구하고 (출력 "free (w, k): ... w_solo 2.10", 약 6분)
 $P sim/scratch/r8_opt_rate.py
 # 그 값으로 sim/theta_v31_deploy.json(= sim/theta.json에서 opt_per_gparam만 2.1)과 캐시 output/sim_v31_deploy/를 만든다

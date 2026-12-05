@@ -1,0 +1,5 @@
+v3.2 split/orig              MAPE  3.5 (03  4.0, 15  2.7, PP8  5.4, PP4  3.2, PP2  4.1) pairs 422/438 rho 0.955 regret 0.22/1.99 {}
+   theta_all [0.0041, 0.0111, 0.0124, 0.0211, 0.0, 0.0555, 13.4927, 0.0, 7.6664, 0.9144]
+   strict PP8-excluded: MAPE 4.9 bias +4.5 | date split: MAPE 2.63 PP8 5.0 pairs 100/101 rho 0.956 regret 0.40/1.99
+   residual cases: {'p8d1_T1_identity': np.float64(11.7), 'p8d1_T1_rev': np.float64(1.1), 'T2_dplocal': np.float64(-4.1), 'T2_identity': np.float64(0.1)} c2s323 PP8 mean +7.2 T2 MAPE 3.4
+   4 s

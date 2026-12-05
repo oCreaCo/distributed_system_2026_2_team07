@@ -1,0 +1,51 @@
+N8_s0    paper_ga   60.37s  random   43.13s  optimum   43.13s
+N16_s102 paper_ga   63.65s  random   63.49s
+N16_s101 paper_ga  102.17s  random   81.16s
+N8_s2    paper_ga   78.53s  random   52.45s  optimum   52.45s
+N8_s100  paper_ga   75.95s  random   57.67s  optimum   57.67s
+N8_s102  paper_ga   94.53s  random   84.09s  optimum   84.09s
+N16_s2   paper_ga   66.51s  random   58.63s
+N16_s0   paper_ga   59.85s  random   77.75s
+N8_s101  paper_ga   72.53s  random   65.91s  optimum   65.91s
+N8_s1    paper_ga   64.72s  random   63.97s  optimum   63.97s
+N16_s100 paper_ga   77.13s  random   65.51s
+N16_s1   paper_ga   69.39s  random   62.27s
+N32_s2   paper_ga   78.73s  random  111.83s
+N32_s1   paper_ga   70.31s  random   96.45s
+N32_s0   paper_ga  105.87s  random  134.68s
+N32_s102 paper_ga  123.67s  random  127.55s
+N32_s100 paper_ga  151.71s  random  157.37s
+N32_s101 paper_ga  119.82s  random  151.32s
+N64_s100 paper_ga   82.67s  random  148.70s
+N64_s102 paper_ga   72.49s  random  152.52s
+N64_s2   paper_ga  102.77s  random  121.92s
+N64_s1   paper_ga  114.13s  random  151.24s
+N64_s101 paper_ga   97.92s  random  132.04s
+N64_s0   paper_ga   82.48s  random  125.11s
+wrote /home/yeomjy/dist2026/team07_wt/simv3/adrs/dtfm_placement/output/sim_v32/reference.json (24 topologies)
+N8_s1    ga_sim   63.97s  greedy   63.97s
+N8_s100  ga_sim   58.05s  greedy   66.35s
+N8_s0    ga_sim   43.27s  greedy   43.34s
+N8_s2    ga_sim   52.45s  greedy   52.45s
+N16_s102 ga_sim   54.02s  greedy   69.35s
+N16_s100 ga_sim   67.92s  greedy   68.92s
+N8_s102  ga_sim   85.45s  greedy   85.13s
+N8_s101  ga_sim   65.92s  greedy   65.92s
+N16_s0   ga_sim   58.44s  greedy   57.46s
+N16_s1   ga_sim   58.20s  greedy   86.62s
+N16_s2   ga_sim   58.64s  greedy   68.84s
+N16_s101 ga_sim   73.35s  greedy   96.42s
+N32_s100 ga_sim   85.41s  greedy  112.73s
+N32_s102 ga_sim   62.77s  greedy   88.16s
+N32_s1   ga_sim   62.71s  greedy   75.70s
+N32_s0   ga_sim   78.69s  greedy   95.34s
+N32_s2   ga_sim   75.11s  greedy   98.87s
+N32_s101 ga_sim  114.22s  greedy  106.55s
+N64_s102 ga_sim   63.28s  greedy   93.94s
+N64_s100 ga_sim   74.73s  greedy   94.06s
+N64_s2   ga_sim   72.92s  greedy   93.74s
+N64_s101 ga_sim   63.74s  greedy  111.53s
+N64_s1   ga_sim   74.04s  greedy  126.97s
+N64_s0   ga_sim   72.71s  greedy   77.69s
+wrote /home/yeomjy/dist2026/team07_wt/simv3/adrs/dtfm_placement/output/sim_v32/baselines.json (24 topologies)
+v3.1 caches unchanged: True {'reference.json': 'e036fc57a5883fc2', 'baselines.json': '96bf32d6970aef5b', 'theta': 'ba170cb2a78d484c'}

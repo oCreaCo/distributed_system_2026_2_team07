@@ -48,3 +48,4 @@ references/*.pdf
 sim/scratch/r4_rep_*.json
 sim/scratch/r4_scores/
 sim/scratch/r8_parts.npz
+sim/scratch/r4_rep_*_h16.json

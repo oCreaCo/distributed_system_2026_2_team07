@@ -1,0 +1,15 @@
+v3.2 (stepsim)/orig          MAPE  3.6 (03  4.2, 15  2.7, PP8  5.4, PP4  3.4, PP2  3.8) pairs 422/438 rho 0.952 regret 0.22/1.99 {}
+   theta_all [0.0041, 0.0111, 0.0124, 0.0211, 0.0, 0.049, 13.4927, 0.0, 7.6887, 0.9174, 0.0, 4.5, 14.0, 4.0, 0.9564]
+   strict PP8-excluded: MAPE 4.9 bias +4.5 | date split: MAPE 2.67 PP8 5.0 pairs 100/101 rho 0.956 regret 0.40/1.99
+   residual cases: {'p8d1_T1_identity': 11.7, 'p8d1_T1_rev': 1.2, 'T2_dplocal': np.float64(-4.3), 'T2_identity': np.float64(-0.2)} c2s323 PP8 mean +7.3 T2 MAPE 3.3
+   5 s
+v3.2 (stepsim)/orig W4.0 e0.9 b0.1 MAPE  3.6 (03  4.2, 15  2.7, PP8  5.4, PP4  3.4, PP2  3.9) pairs 422/438 rho 0.955 regret 0.22/1.99 {}
+v3.2 (stepsim)/orig W8.0 e0.9 b0.1 MAPE  3.6 (03  4.2, 15  2.7, PP8  5.4, PP4  3.4, PP2  3.9) pairs 423/438 rho 0.961 regret 0.22/1.99 {}
+v3.2 (stepsim)/orig W12.0 e0.9 b0.1 MAPE  3.6 (03  4.2, 15  2.7, PP8  5.4, PP4  3.4, PP2  3.9) pairs 423/438 rho 0.961 regret 0.22/1.99 {}
+v3.2 (stepsim)/orig W8.0 e0.7 b0.1 MAPE  3.6 (03  4.2, 15  2.7, PP8  5.4, PP4  3.4, PP2  3.9) pairs 422/438 rho 0.952 regret 0.22/1.99 {}
+v3.2 (stepsim)/orig W8.0 e0.9 b0.5 MAPE  3.6 (03  4.2, 15  2.7, PP8  5.2, PP4  3.4, PP2  3.6) pairs 423/438 rho 0.961 regret 0.22/1.99 {}
+v3.2 (stepsim)/ph            MAPE  3.1 (03  3.5, 15  2.5, PP8  5.2, PP4  2.8, PP2  3.1) pairs 423/438 rho 0.961 regret 0.22/1.99 {}
+   theta_all [0.0045, 0.0104, 0.0142, 0.0202, 0.0, 0.0635, 13.5214, 0.0, 7.6527, 0.917, 0.0, 4.5, 14.0, 4.0, 0.9564]
+   strict PP8-excluded: MAPE 4.8 bias +4.4 | date split: MAPE 2.50 PP8 5.0 pairs 101/101 rho 0.972 regret 0.40/1.99
+   residual cases: {'p8d1_T1_identity': 11.2, 'p8d1_T1_rev': 0.9, 'T2_dplocal': np.float64(-4.1), 'T2_identity': np.float64(-0.1)} c2s323 PP8 mean +7.1 T2 MAPE 2.6
+   5 s

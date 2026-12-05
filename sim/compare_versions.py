@@ -10,11 +10,13 @@ Variants (VARIANTS: parameter counts per stage, whether dp_bw_eff is fitted, the
   v3      11 entries: v3 pipeline model (hop_lat) + NCCL-chain DP
   v3.1    13 entries (current sim/theta.json): cycle-mean pipeline model, sock_buf_mb 4.5 and fill_k 14 fixed;
           alpha and hop_lat unused (start value 0)
+  v3.2    15 entries (sim/theta_v32.json): v3.1 + inflight_mb 4 (TCP in-flight bytes per connection) and wire_eff
+          1448/1514 (netem rate counts header bytes), both fixed (round 10)
   "... phase": the same model fitted to fit.load("phase") breakdown targets (fit.phase_targets) instead of rank 0's
           logged fwd / bwd (round 6); their fit on all runs is sim/theta_v2_phase.json / theta_v3_phase.json /
-          theta_v31_phase.json.
+          theta_v31_phase.json / theta_v32_phase.json.
 Procedure per variant: stepsim.fit_two_stage on all runs from the common start (v1 theta + dp_bw_eff 0.9, or 1.0 where
-fixed, + hop_lat 0.5 for v3, + [hop_lat 0, sock_buf_mb 4.5, fill_k 14] for v3.1) gives "fit on all"; then for every
+fixed, + hop_lat 0.5 for v3, + [hop_lat 0, sock_buf_mb 4.5, fill_k 14] for v3.1, + [inflight_mb 4, wire_eff 1448/1514] for v3.2) gives "fit on all"; then for every
 topology a refit from that point on the other topologies' runs predicts the held-out topology. MAPE over all tc runs;
 ranking metrics compare placements within one (topology, PP x DP) group, skipping pairs closer than 1% in measured time.
 Holdout: each variant's fit on all runs predicts the 17 holdout runs; DT-FM / agent_cc ratio per topology as in
@@ -45,7 +47,7 @@ def v1_params(self, s):
 
 
 # name -> (parameter counts, dp_bw_eff fitted, start values after the 10 v2 entries (selects the model: [] v2,
-# [hop_lat] v3, [hop_lat, sock_buf_mb, fill_k] v3.1), breakdown targets of fit.load)
+# [hop_lat] v3, [hop_lat, sock_buf_mb, fill_k] v3.1, + [inflight_mb, wire_eff] v3.2), breakdown targets of fit.load)
 VARIANTS = {"v1": (v1_params, False, [], "rank0"),
             "P only": (V2_PARAMS, False, [], "rank0"),
             "v2": (V2_PARAMS, True, [], "rank0"),
@@ -53,7 +55,9 @@ VARIANTS = {"v1": (v1_params, False, [], "rank0"),
             "v3.1": (V2_PARAMS, True, [0.0, 4.5, 14.0], "rank0"),
             "v2 phase": (V2_PARAMS, True, [], "phase"),
             "v3 phase": (V2_PARAMS, True, [0.5], "phase"),
-            "v3.1 phase": (V2_PARAMS, True, [0.0, 4.5, 14.0], "phase")}
+            "v3.1 phase": (V2_PARAMS, True, [0.0, 4.5, 14.0], "phase"),
+            "v3.2": (V2_PARAMS, True, [0.0, 4.5, 14.0, 4.0, 1448 / 1514], "rank0"),
+            "v3.2 phase": (V2_PARAMS, True, [0.0, 4.5, 14.0, 4.0, 1448 / 1514], "phase")}
 
 
 def fit(runs, theta0, dp_eff_free):

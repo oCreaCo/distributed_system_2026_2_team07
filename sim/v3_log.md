@@ -1,6 +1,6 @@
-# Simulator v3 exploration registry (rounds 1-8, 2026-12-05)
+# Simulator v3 exploration registry (rounds 1-10, 2026-12-05)
 
-## Status (after round 8; model reference: docs/simulator.md, round summary: docs/worklog/2026-12-05_1025_simulator-v3-summary.md)
+## Status (after round 10; model reference: docs/simulator.md, round summary: docs/worklog/2026-12-05_1025_simulator-v3-summary.md, round 10: docs/worklog/2026-12-05_1100_simulator-v3-round10.md)
 
 - **Current default: v3.1** = `sim/stepsim.py` + `sim/theta.json` (13 entries, rank0 fit targets; pipeline has no fitted
   parameter: `sock_buf_mb` 4.5 and `fill_k` 14 fixed). 120-run LOTO MAPE 4.2% (PP8 6.7%), pairs 417/438, Spearman 0.947,
@@ -8,6 +8,12 @@
   Options kept but not default: `theta_v31_phase.json` (phase targets, LOTO 3.8%, ranking within noise; recommended target
   for the next refit), `theta_v31_deploy.json` (uncontended optimizer rate 2.10 s/Gparam, prediction only; rankings and
   scores unchanged within noise). v3 / v2 remain selectable by theta length (11 / 10).
+- **New version v3.2 (round 10, not the default)** = `sim/theta_v32.json` (15 entries): v3.1 + TCP in-flight limit per
+  connection `inflight_mb` 4 (Linux tcp_wmem max; sender capacity = that + NCCL FIFO 1 MiB) + netem wire bytes `wire_eff`
+  1448/1514, both fixed. LOTO 3.6% (PP8 5.4%), pairs 422 (band 422-423 vs v3.1 416-420), Spearman 0.952, regret max 1.99%;
+  PP8-excluded 4.9%; date split 2.67% 100/101; big-N vs the round-10 event model tau 0.891, 8/12. Scores under v3.2:
+  agent_cc 1.207 / 1.212, EvoX 1.207 / 1.209, adaevolve 1.244 / 1.308 (train / held-out;
+  v3.1 1.191 / 1.188, 1.192 / 1.176, 1.230 / 1.304), same order; caches `output/sim_v32/`, `score_ver.py ... v32`.
 - **Open problems, and the data that would close them**
   1. NCCL p2p channels per peer (2 for PP <= 4, 1 for PP8) is assumed, not observed on the pods; it carries v3.1's PP8
      accuracy. -> calib3 `c3_p8_T1rev_ch2` / `c3_p4_T1rnd0_ch1` (v3.1 predicts 26.9 / 44.6 s vs 39.2 / 29.5 s with the
@@ -19,8 +25,12 @@
   3. DP8 chain and NCCL ring order are unmeasured (8 GPUs only); chain vs star moves N64 decisions by up to 12% (tau 0.85).
      -> calib3 `c3_p2d4_c2s305_chainA/B` (DP4 chain vs star: 63.4 / 86.1 s vs star 90.9 / 66.6 s) and NCCL ring logs; DP8
      needs more GPUs.
-  4. Long-RTT hops (67-100 ms) run 16-21% slower than A * 2d / w (T2_dplocal -9.9%, homo_d100 -7.7%); opposite sign at short
-     RTT, so no RTT-dependent buffer fits. -> `ss -tinm` (cwnd, rcv_space, skmem) on long-RTT PP4 runs.
+  4. Long-RTT window limit: explained in round 10 as in-flight (send buffer, 4 MiB) != message capacity (v3.2; T2_dplocal
+     -9.9 -> -4.3%, homo_d100 -7.9 -> -5.1%). Assumed, not observed: tcp_wmem max 4 MiB and receive window >= 4.5 MiB per
+     connection on the pods, netem counting header bytes. -> `ss -tinm` (snd_wnd, wmem_queued, rcv_space), sysctl and
+     `uname -r` on the pods; iperf3 goodput / tc rate on one hop.
+  4b. PP2 vs v3 (round 10): the slow-start fill (14 d per phase) is not visible in measured PP2 phases; the 12-layer stage
+     compute is off. -> per-stage compute of a PP2 run (tidy traces).
   5. Optimizer CPU contention: calibration pods shared one host (opt_per_gparam 13.49 is the contended rate); the scored
      setting has no host notion. -> runs with known host placement (node CPU count, pod placement, per-rank optimizer windows).
   6. Extrapolation: calibration is N = 8 only, scoring goes to N = 64 (PP8 x DP8); no measurement can close this on 8 GPUs.
@@ -1053,3 +1063,156 @@ optimizer time is a floor (4.9 s PP4 / 2.9 s PP8) under which DP sync is free.
 | 70 | ranking effect of #69 | 218 big-N tau 1.000, 12/12; fresh N16-N128 tau >= 0.999, top-1 >= 3993/4000, regret max 4.6%; local-search optima 400/400 identical; N8 exact 95/100, regret mean 0.05% max 2.5%; same at 2.9-5.2 | negligible except N8 near-ties |
 | 71 | score effect of #69 (variant caches regenerated) | fixed placements +0.000-0.002; re-search changes within +-0.01 run noise; order unchanged | negligible |
 | 72 | make the variant the default | not justified by the effect size and the weaker evidence for the rate | rejected; documented as a scoring assumption |
+
+# Round 10 (2026-12-05 10:25-): long-RTT window limit and PP2 -> v3.2 (new version, theta length 15)
+
+Scripts (`sim/scratch/`): `r10_diag.py` (replica-0 forward period vs v3.1 per run, implied in-flight bytes),
+`r10_net.py` (= r3_net + optional delayed ACK / receive autotuning restart / RFC 2861 cwnd validation; defaults = r3_net),
+`r10_ev.py` (event model per run, replica-0 forward phase vs measured Tf = clean target, any W / SB / RB / flags),
+`r10_data.py` (= r4_data with the round-10 event config `h16`, -> `r4_rep_*_h16.json`), `r10_v32.py` (closed form),
+`r10_check.py` (closed form vs event per replica-phase), `r10_iter.py` (event iteration LOTO, r3_iter procedure),
+`r10_cand.py` (LOTO / strict / start band, r5_cand procedure), `r10_strictband.py`, `r10_groups.py`, `r10_rank.py`
+(ranking vs the event model), `r10_verify.py` (old theta files bit-identical), `r10_build_v32.py` + `r10_score_all.sh`
+(v3.2 caches in `output/sim_v32/`, scores -> `r10_scores/`). Holdout not used for any choice (printed once by
+compare_versions after the decision).
+
+## Diagnosis (`r10_diag.py`, phase theta compute, replica-0 forward period P = (Tf - fill) / (M - 1))
+
+- Window-bound phases (BDP per connection > 4.5 MiB): T2_dplocal / T2_identity / T2_rnd0 +15.8 / +15.7 / +18.8% above
+  v3.1's period, homo_d100 +20.9%, and also **PP2** p2d4_c2s305_best / bestrev +19.5 / +18.6% (39 ms / 1.02 Gbit hop).
+  Implied in-flight bytes per TCP connection 3.77-3.89 MiB in all seven (homo_d100 3.70). The fitted DP window
+  `tcp_window_mb` 7.55 MB = 7.2 MiB over 2 connections = 3.6 MiB each: the long DP transfers say the same.
+- Rate-bound phases (A / B binding, mostly PP4 on 0.33-0.5 Gbit hops): measured +4 ... +8% above v3.1 (mean about +6%),
+  with no RTT dependence. Separate effect (H6 below).
+- Short-RTT PP8 phases are capacity-bound (A > w forms) and want w >= 4.5 MiB: not the same quantity as the in-flight
+  limit.
+
+## Hypotheses (event model first; replica-0 forward phase of 113 tc runs, MAPE / bias %, "win" = the 7 window-bound runs)
+
+Linux defaults assumed (Documentation/networking/ip-sysctl.rst and net/ipv4/tcp.c, master): tcp_wmem max 4 MiB
+(min(4 MiB, memory share)), tcp_rmem default 128 KiB / max 6 MiB (older kernels; 32 MiB on current master),
+tcp_adv_win_scale 1 (obsolete since 6.6: receive window = rcvbuf x measured payload / truesize ratio),
+tcp_slow_start_after_idle 1, tcp_notsent_lowat unlimited, delayed ACK min 40 ms (TCP_DELACK_MIN), RTO min 200 ms,
+CUBIC; netem's rate uses qdisc_pkt_len(skb) (sch_netem.c, verified), which for GSO packets counts the headers of every
+segment (qdisc_pkt_len_init; recalled, not re-read): 1514 wire bytes per 1448-byte MSS segment (MTU 1500, timestamps).
+The pod kernel version is not in any log.
+
+| # | mechanism | event model change | all | PP4 | PP8 | win | verdict |
+|---|---|---|---|---|---|---|---|
+| ref | event b4.5 (W = SB = RB = 4.5 MiB / conn) | - | 6.2 / -1.9 | 5.2 / -3.6 | 4.5 / +2.2 | 9.7 / -9.7 | |
+| 73 | **H1: in-flight limit = send buffer (tcp_wmem max 4 MiB) separate from the capacities** (SB = sndbuf + NCCL send FIFO 8 x 128 KiB = 5 MiB, RB unchanged 4.5) | W 4, SB 5, RB 4.5 | 5.7 / -1.9 | 5.0 / -3.5 | 3.0 / -0.8 | 3.3 / -3.3 | **supported** |
+| 73b | H1 variants: W 4 / SB 4.5; W 3.5 / SB 4.5 (FIFO subtracted from b); W 4 / SB 5 / RB 5 | | 5.7; 6.3; 6.3 | 4.8; 5.2; 5.7 | 4.7; 5.7; 3.2 | -3.1; +7.5; -4.0 | W 3.5 over-corrects |
+| 74 | H2: receive-window autotuning (tcp_rcv_space_adjust), restarted every phase from 128 KiB rcvbuf (upper bound: Linux never shrinks sk_rcvbuf, so in iterations >= 1 it is at its cap) | drs, rb0 64 KiB / conn | 5.2 / +0.7 | 4.0 / -1.0 | 6.0 / +5.5 | 5.6 / -4.5 | rejected: only as a per-phase reset, which Linux does not do; PP8 +5.5; T2 still -5.5 ... -6.2 |
+| 74b | H2': receive window capped at 3 MiB (6 MiB rmem x adv_win_scale 1, pre-6.6 defaults) | RB 3 | 14.1 / +10.3 | 11.6 | 31.2 | +26.4 | rejected; the receive window per connection is >= ~4.5 MiB (kernel >= 6.6 ratio or larger rmem), so it is not the limit |
+| 75 | H3: delayed ACK of the last segment of every message (upper bound: whole 128 KiB chunk held 40 ms) | delack 0.04 | 8.8 / +3.5 | 7.8 / +1.6 | 10.1 / +10.1 | 6.6 / -2.9 | rejected (Linux holds at most one odd MSS, and the bound already over-predicts) |
+| 76 | H4: cwnd validation after app-limited periods (RFC 2861, tcp_cwnd_application_limited) | cwv | 6.2 / -1.9 | 5.2 | 4.5 | 9.6 / -9.6 | rejected: no effect (window-bound connections are rwnd / sndbuf-limited and cwnd never decays below the window in use; gaps < RTO) |
+| 77 | H5: ACK bytes on the shared netem queue (45 ACKs x 66 B per 128 KiB) | ack_bytes 3000 | 6.2 / -1.9 | 5.2 | 4.5 | -9.7 | rejected: no effect; the ACK-path queue delay itself is already modelled (shared class) |
+| 78 | **H6: netem rate counts wire bytes**: payload rate = 1448 / 1514 x tc rate | eff 0.9564 | 4.6 / +0.6 | 3.2 / -0.9 | 5.7 / +3.8 | 9.4 / -9.4 | **supported** (rate-bound phases), does not touch the window limit |
+| 79 | **H1 + H6 (config `h16`)** | W 4, SB 5, RB 4.5, eff 0.9564 | **3.9 / +0.5** | **2.8 / -0.8** | **3.6 / +0.6** | **3.0 / -3.0** | **adopted for the event model** |
+| 79b | h16 with RB 5 / 6 | | 4.3 / 5.3 | 3.4 / 4.3 | 3.1 / 6.1 | -3.7 / -5.1 | RB kept at v3.1's 4.5 (not re-chosen) |
+
+- Iteration-level event LOTO (`r10_iter.py h16`): 3.1% (PP8 5.4, PP4 2.8, PP2 4.0), pairs 419, rho 0.937, regret
+  0.14/1.99, PP8-excluded 5.4 (+4.9), date split 2.43 (PP8 4.7) 98/101; b4.5 (round 3): 3.7 (6.5, 3.4, 3.9), 420, 0.941,
+  6.4, 3.44 99/101.
+
+## Closed form v3.2 (`r10_v32.py`, `stepsim._pipe_v31` with inflight_mb / wire_eff)
+
+v3.1 cycle forms with: B -> wire_eff x B on tc hops; window limit A 2d / wf and shared-queue backlog q_s with the
+in-flight bytes wf = c(S) x inflight_mb; A > w send-side terms (A - sb) / B_0, (A - sb) / B_out with the sender
+capacity sb = c(S) x (inflight_mb + 1 MiB FIFO); every other term keeps w = c(S) x sock_buf_mb (= RB). The A <= w cycle
+forms with the receiver capacity only ("mix") match the event model better than with sb in the send-side terms ("split";
+measured runs PP4 1.44 vs 1.55%), so "mix" was taken (choice against the event model, as in round 4).
+
+Closed form vs event h16 per replica-phase, phase-time MAPE (bias): measured runs PP2 0.40 (-0.4), PP4 1.44 (-0.3),
+PP8 1.59 (+0.4); big-N 218 placements 1.33 (-0.3); fresh 1000-1009 N32/N64 1.60, N8/N16 1.82; fresh 2000-2009
+(out of derivation) N32/N64 1.48, N8/N16 1.77. v3.1 vs h16: 2.1 / 3.4 / 2.0 / 3.1 / 3.4 / 3.5 / 2.7 / 3.6.
+
+## Candidates on the measured runs (r5_cand procedure; band = optimizer start W 4 / 8 / 12, dp_bw_eff 0.7, beta 0.5)
+
+| # | candidate | LOTO MAPE (03 / 15 / PP8 / PP4 / PP2) | pairs (band) | rho (band) | regret | PP8-excluded (band) | date split MAPE, pairs (band) | verdict |
+|---|---|---|---|---|---|---|---|---|
+| ref | v3.1 rank0 | 4.2 (4.5 / 3.6 / 6.7 / 3.9 / 3.9) | 417 (416-420) | 0.947 (0.937-0.955) | 0.22/1.99 | 6.1 (5.7-6.2) | 3.64 (3.60-3.85), 99 (99-101) | |
+| 80 | **v3.2 = H1 + H6, rank0** | **3.6 (4.2 / 2.7 / 5.4 / 3.4 / 3.8)** | **422 (422-423)** | 0.952 (0.952-0.961) | 0.22/1.99 | **4.9 (4.7-5.0), bias +4.5** | **2.67 (2.66-2.82), 100 (100-101)** | **adopted (new version)** |
+| 80a | H1 only (wire_eff 1) | 3.8 (4.1 / 3.3 / 4.6 / 3.7 / 3.9) | 422 (421-422) | 0.961 (0.948-0.961) | 0.22/1.99 (0.10/1.38 one start) | 4.3 (+3.2) | 3.37, 100 | ranking gain is H1's |
+| 80b | H6 only (inflight = sock_buf) | 4.0 (4.7 / 3.1 / 8.1 / 3.6 / 3.9) | 417 | 0.939 | 0.23/1.99 | 7.4 (+7.4) | 3.03, 101 | MAPE gain is mostly H6's; PP8 worse alone |
+| 80c | v3.2 "split" | 3.5 (4.0 / 2.7 / 5.4 / 3.2 / 4.1) | 422 (422-423) | 0.955 (0.943-0.961) | 0.22/1.99 | 4.9 | 2.63, 100 | same within noise; mix kept (event check) |
+| 80d | v3.2 phase targets | 3.1 (3.5 / 2.5 / 5.2 / 2.8 / 3.1) | 423 | 0.961 | 0.22/1.99 | 4.8 (+4.4) | 2.50, 101 | v3.1 phase: 3.8, 420, 0.951, 6.0, 3.48 |
+| 81 | sensitivity inflight_mb 3.5 / 3.75 / 4.25 / 4.5 (sb = inflight + 1) | 3.6 / 3.5 / 3.6 / 3.6 (PP8 7.6 / 6.4 / 4.5 / 3.8) | 422 / 423 / 418 / 416 | 0.955 / 0.964 / 0.954 / 0.948 | 0.22/1.99 | 6.9 / 5.8 / 4.2 / 3.4 | 3.05 / 2.81 / 2.53 / 2.40 | ranking plateau 3.5-4.0 MiB; the derived 4.0 (= tcp_wmem max; payload cannot exceed it) is its upper edge |
+| 81b | sensitivity sock_buf (RB) 4 / 5; wire_eff 0.94 / 0.97 | 4.0 / 3.4; 3.6 / 3.6 | 415 / 423; 422 / 423 | 0.930 / 0.964; 0.956 / 0.964 | | 6.8 / 3.8; 5.3 / 4.7 | 3.12 / 2.41; 2.46 / 2.88 | RB 5 looks better but is not re-chosen (round 3 choice stands) |
+
+- Per group (LOTO pairs v3.1 -> v3.2): T2 39 -> 40/41, T3 14 -> 15/15, T5 37 -> 40/44, homo 13 -> 14/14,
+  c2s323/pp8 6 -> 5/6, all others equal. MAPE: T3 2.8 -> 0.9, s101 3.6 -> 1.4, s102 3.5 -> 1.9, c2s323/pp4 2.9 -> 0.8,
+  T2 4.7 -> 3.3, T4 1.1 -> 2.2 (worse), c2s323/pp8 8.6 -> 7.3.
+- Residual cases (LOTO): T2_dplocal -9.9 -> -4.3, T2_identity -4.1 -> -0.2, T2_rnd0 -5.0 -> -0.5, homo_d100 -7.9 -> -5.1,
+  p8d1_T1_identity +14.7 -> +11.7, p8d1_T1_rev +4.0 -> +1.2.
+- Ranking vs the event model (iteration, same compute and DP / opt; tau mean / top-1 / regret mean, max %):
+
+  | set | v3.1 vs event b4.5 | **v3.2 vs event h16** | v3.1 vs event h16 | v3.2 vs event b4.5 |
+  |---|---|---|---|---|
+  | 218 big-N placements | 0.893 / 9/12 / 0.08, 0.46 | **0.891 / 8/12 / 0.12, 0.83** | 0.837 / 5/12 / 0.67, 3.51 | 0.849 / 6/12 / 1.03, 3.22 |
+  | fresh 1000-1009 N32/N64 | 0.963 / 20/20 / 0 | 0.957 / 20/20 / 0 | 0.957 / 20/20 / 0 | 0.963 / 20/20 |
+  | fresh 1000-1009 N8/N16 | 0.977 / 20/20 / 0 | 0.954 / 19/20 / 0.00, 0.06 | 0.950 / 19/20 / 0.06 | 0.981 / 20/20 |
+  | fresh 2000-2009 N32/N64 (out of derivation) | 0.931 / 18/20 / 0.10, 1.37 | 0.936 / 18/20 / 0.10, 1.36 | 0.922 / 17/20 / 0.22, 2.26 | 0.943 / 19/20 |
+  | fresh 2000-2009 N8/N16 | 0.990 / 20/20 / 0 | 0.958 / 18/20 / 0.00, 0.02 | 0.957 / 17/20 / 0.06, 1.10 | 0.989 / 19/20 |
+
+  The two mechanisms change big-N rankings (v3.1 vs h16 regret max 3.5% on the 218 set). v3.2 tracks h16 at N32/N64 as
+  well as v3.1 tracked b4.5; at N8/N16 (PP4) both closed forms agree less with h16 (tau 0.95-0.96, regret <= 0.06% for
+  v3.2) than v3.1 with b4.5 (0.98-0.99): with W < SB the PP4 cycles of the event model differ slightly from the round-4
+  forms. Not pursued further (regrets are near-ties).
+- Old theta files bit-identical (`r10_verify.py`: 7 files, 530 specs, v3.1 files also with p2p_channels 1/2/3, all four
+  predict_breakdown values, 0 differ); stepsim v3.2 = r10_cand v3.2 exactly on the tc runs; v3.2 does not scale the
+  no-tc 10 Gbit link (no netem there). `sim/loto_versions.json`: old rows identical. Speed: same as v3.1 (0.588 vs
+  0.583 ms per N64 call on a loaded machine).
+- compare_versions (after the decision): v3.2 LOTO 3.6% / 422 / 0.952 / 0.22, 1.99; v3.2 phase 3.1% / 423 / 0.961.
+  Holdout (spent, printed only): v3.2 MAPE 2.1%, ratio |err| 1.6%, sign 10/10, geomean 1.141 (measured 1.139);
+  v3.1 3.6 / 1.8 / 10/10 / 1.146.
+
+## PP2 (target 2): why v3.1 is 0.3-2 points worse than v3 on PP2 x DP4
+
+- Per run LOTO error (v3 / v3.1 / v3.2): c2s305 best +4.9 / +6.9 / +6.7, bestrev +4.4 / +6.4 / +6.1, median +3.2 / +5.3
+  / +5.2, worst -3.9 / -1.0 / +0.3; c2s323 best +4.9 / +6.2 / +5.7, bestrev +4.0 / +5.2 / +4.6, median -1.5 / +0.6 / +1.5,
+  worst -1.7 / +0.6 / +1.7; T1 dplocal +0.1 / +0.8 / +1.2, identity +7.7 / +6.0 / +5.3.
+- The 2-stage cycle forms are the right special case: with one hop there is no middle stage; P = max(c_s, xw) (+ the
+  first / last-stage forms when A > w). The closed form equals the event model on every PP2 replica-phase within 0.4%
+  (round 4: 0.41%; h16: 0.40%), so the PP2 difference to v3 is not a closed-form error.
+- The difference is the slow-start fill (fill_k x d = 14 d per phase, 0.4-1.0 s on the 29-69 ms hops), which v3 does not
+  have ((M + S - 1) P). Diagnostic (not adopted): no fill for S = 2 only -> PP2 LOTO 3.9 -> 3.6 (v3.1) and 3.8 -> 3.0
+  (v3.2), per-run errors back to v3's level. In the event model the fill is real here because both PP2 stages have the
+  same compute (f_emb / b_emb on both ends), so the receiving stage has no slack to absorb the late first message.
+- The measured PP2 phases do not show it: compute-bound PP2 backward phases in tc runs are as fast as or faster than in
+  the no-tc PP2 run (rank-0 bwd c2s305_best 9.17 s vs notc 9.71 s; model +0.55 s), and the measured PP2 forward periods are
+  below the modelled 12-layer compute (c2s323_best 42.5 vs 68.6 ms). So the 12-layer stage compute (fitted mostly on
+  6-layer PP4 stages) and the first / last-stage compute split are off for PP2; with real per-stage compute the receiving
+  stage may have slack and hide the fill. Mechanism not identified -> no PP2-specific change. Data that settles it:
+  per-stage compute of a PP2 notc run (tidy traces: comp durations per stage) and recv-end of micro-batch 0 vs stage-1
+  compute start in a PP2 tc run.
+- The PP2 window-bound forward phases (c2s305 best / bestrev, +19% over v3.1's window limit) are H1 (in-flight 3.8 MiB
+  per connection); v3.2 moves those phases but the iteration error of these runs is dominated by the over-predicted
+  12-layer compute and DP / optimizer phase.
+
+## Decision (#82)
+
+v3.2 is adopted as a new model version, selected by a 15-entry theta (`sim/theta_v32.json`, rank0 targets;
+`sim/theta_v32_phase.json`). Reasons: two mechanisms derived from Linux / netem defaults with no fitted parameter
+(inflight_mb = tcp_wmem max, wire_eff = MSS / wire bytes), each confirmed in the event model first; against v3.1, LOTO
+MAPE (4.2 -> 3.6 at every start), pairs (416-420 -> 422-423, bands do not overlap), PP8-excluded (5.7-6.2 -> 4.7-5.0) and
+date split (3.60-3.85 -> 2.66-2.82) improve beyond the noise bands; rho and regret are equal within noise; big-N
+agreement with its event model equals v3.1's with the round-3 event model (N32/N64). `sim/theta.json` (v3.1) stays the
+default for now: switching the default changes every cached score, so the effect on the scores is measured with
+separate caches first (`output/sim_v32/`, below).
+
+## Registry (#73-#82)
+
+| # | idea | result | verdict |
+|---|---|---|---|
+| 73 | H1 in-flight limit = tcp_wmem max (4 MiB / conn), capacity = sndbuf + NCCL FIFO | event Tf win-bound -9.7 -> -3.3%, PP8 4.5 -> 3.0 | adopted (v3.2) |
+| 74 | H2 receive autotuning per phase / rwnd 3 MiB | needs a per-phase reset Linux does not do; rwnd 3 MiB +26% | rejected |
+| 75 | H3 delayed ACK at message ends | upper bound over-predicts everything | rejected |
+| 76 | H4 RFC 2861 cwnd validation | no effect | rejected |
+| 77 | H5 ACK bytes / ACK path through shared netem queue | no effect beyond the existing shared-queue term | rejected |
+| 78 | H6 netem counts header bytes (1448 / 1514) | rate-bound bias -3.6 -> -0.9 (PP4), event Tf 6.2 -> 4.6% | adopted (v3.2) |
+| 79 | event model config h16 = 73 + 78 | Tf 6.2 -> 3.9%, iteration LOTO 3.7 -> 3.1% | new offline reference |
+| 80 | v3.2 closed form | LOTO 3.6, pairs 422-423, PP8-excl 4.9, date 2.67; big-N vs h16 0.891 | adopted as version |
+| 81 | inflight / RB / eff sensitivity | inflight plateau 3.5-4.0 for pairs; RB 5 better but not re-chosen | recorded |
+| 82b | scores under v3.2 (`output/sim_v32/` caches, `r10_scores/`) | agent_cc 1.207 / 1.212 (vs ga_sim 0.985 / 0.940), EvoX 1.207 / 1.209 (0.985 / 0.938), adaevolve 1.244 / 1.308 (1.016 / 1.014); v3.1 caches hash-checked unchanged | order unchanged |
+| 82 | PP2 vs v3 | slow-start fill 14 d in compute-bound PP2 phases; measured PP2 phases do not show it; compute model for 12-layer stages off | diagnosed, not changed |

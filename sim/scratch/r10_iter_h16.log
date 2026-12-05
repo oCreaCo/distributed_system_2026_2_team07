@@ -1,0 +1,5 @@
+cached in 11 s
+event:h16                    MAPE  3.1 (03  3.6, 15  2.4, PP8  5.4, PP4  2.8, PP2  4.0) pairs 419/438 rho 0.937 regret 0.14/1.99 {}
+   beta 0.030 opt 13.74 W 7.69 dp_eff 0.914
+   strict PP8-excluded: MAPE 5.4 bias +4.9
+   strict date split: MAPE 2.43 PP8 4.7 pairs 98/101 rho 0.937 regret 0.26/1.99

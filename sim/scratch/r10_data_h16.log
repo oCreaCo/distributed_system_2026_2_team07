@@ -1,0 +1,22 @@
+251 replica jobs in 10 s
+Traceback (most recent call last):
+  File "/home/yeomjy/dist2026/team07_wt/simv3/sim/scratch/r10_data.py", line 98, in <module>
+    s0, s1 = int(sys.argv[2]), int(sys.argv[3])
+                 ~~~~~~~~^^^
+IndexError: list index out of range
+Traceback (most recent call last):
+  File "/home/yeomjy/dist2026/team07_wt/simv3/sim/scratch/r10_data.py", line 98, in <module>
+    s0, s1 = int(sys.argv[2]), int(sys.argv[3])
+                 ~~~~~~~~^^^
+IndexError: list index out of range
+1320 replica jobs in 80 s
+Traceback (most recent call last):
+  File "/home/yeomjy/dist2026/team07_wt/simv3/sim/scratch/r10_data.py", line 98, in <module>
+    s0, s1 = int(sys.argv[2]), int(sys.argv[3])
+                 ~~~~~~~~^^^
+IndexError: list index out of range
+Traceback (most recent call last):
+  File "/home/yeomjy/dist2026/team07_wt/simv3/sim/scratch/r10_data.py", line 98, in <module>
+    s0, s1 = int(sys.argv[2]), int(sys.argv[3])
+                 ~~~~~~~~^^^
+IndexError: list index out of range

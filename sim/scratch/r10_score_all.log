@@ -1,0 +1,13 @@
+== agent_cc train v32 11:17:27
+ "combined_score": 1.2070353479738738,
+== agent_cc heldout v32 11:18:17
+ "combined_score": 1.2121042981158254,
+== evox train v32 11:19:11
+ "combined_score": 1.206922220254094,
+== evox heldout v32 11:19:43
+ "combined_score": 1.2093515390490548,
+== adaevolve train v32 11:20:21
+ "combined_score": 1.243901490710874,
+== adaevolve heldout v32 11:20:28
+ "combined_score": 1.3076075712046669,
+== done 11:20:34
