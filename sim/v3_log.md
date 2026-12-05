@@ -905,3 +905,125 @@ Decisive trace fields: `k8s/calib3/README.md` (round 7 section).
 | 66 | kappa from proxy-side asynchrony (NCCL 2.20.5 op serialization, 8 x 128 KiB slots, socket buffers) | derivation: dP/dc in {0, 1} per binding cycle; event model over 156 buffer configs never gives per-pair ~0.5 at the right level; jitter does not either | rejected as the kappa mechanism |
 | 67 | kappa = compute weight in tc runs (all PP) | PP4 forward wants lambda 1.0-1.25, PP8 0.5-0.75 | rejected as a general effect; kappa is PP8-specific |
 | 68 | PP8 optimizer step = host contention of the 8 offloaded optimizers | one node (10.42.0.x), PS model LORO rms 0.28 s vs 0.74 s without contention | supported; documented, not modelled |
+
+# Round 8 (2026-12-05 08:25-): deployment variant (uncontended optimizer rate), effect on rankings and scores
+
+Question: round 7 (#68) found that the fitted `opt_per_gparam` 13.49 s/Gparam is the rate of 8 offloaded optimizers
+contending on one host. The scored settings (geo-distributed pods) imply one pod per host. How much do conclusions change if
+the optimizer term uses the uncontended rate? Default model and `sim/theta.json` unchanged (prediction-only variant).
+Scripts (`sim/scratch/`): `r8_opt_rate.py` (rate + uncertainty), `r8_dep.py` (decomposition helper, self-check),
+`r8_rank.py` (218 big-N + fresh N16-N128 + local search), `r8_n8exact.py`, `r8_char.py`, `r8_search_an.py`,
+`r8_fixed.py`, `r8_build_dep.py` (variant caches), `r8_score_all.sh` (-> `r8_scores/`). Holdout not used.
+
+## Variant definition (#69)
+
+- Deployment variant = v3.1 theta with `opt_per_gparam` replaced by the solo (one optimizer per host) rate w_solo of the
+  round-7 processor-sharing fit: rank r needs w P_r s alone; with n optimizers active each runs at min(1, k/n), so
+  w_solo = w / min(1, k). Everything else (beta = 0.047 overlap rule, pipeline, DP chain) is unchanged.
+  File `sim/theta_v31_deploy.json` (+ copy `adrs/dtfm_placement/output/sim_v31_deploy/theta.json`); no code change in
+  `stepsim.py`; `score_ver.py` gained version `v31_deploy` (reads that folder).
+- `r8_opt_rate.py` (PP8 x DP1, 11 runs, 55 iterations, rank-0 optimizer step):
+
+  | k (fixed) | 0.5 / 1 | 1.5 | 2 | 2.5 | 3 | 4 |
+  |---|---|---|---|---|---|---|
+  | w_solo s/Gparam | 2.10 | 2.98 | 3.81 | 4.50 | 5.16 | 6.14 |
+  | fit rms s | 0.258 | 0.281 | 0.293 | 0.328 | 0.357 | 0.441 |
+  | leave-one-run-out rms s | 0.278 | 0.302 | 0.314 | 0.349 | 0.380 | 0.470 |
+
+  Free (w, k): w 1.95, k 0.93 -> w_solo **2.10**. Run bootstrap (200): w_solo 5/50/95% = 1.98 / 2.12 / 2.27, k 0.73-1.08
+  (k > 1 in 17%). For k <= 1 only w / k is identified (the host acts as one optimizer shared by all active pods).
+  Statistical band 2.0-2.3; structural band (k up to 2, LORO +0.04 s) up to 3.8. Adopted central value 2.10; checked
+  at 3.81 as the high end. Contention factor of the default: 13.49 / 2.10 = 6.4 (13.49 / 3.81 = 3.5). The round-7
+  "alone 2.9" (c2s323_worst) had one other optimizer active, so it is itself mildly contended.
+- Caveat: w_solo is identified from PP8 (0.15-0.21 Gparam per rank); the scored N8/N16 stages hold 0.37 Gparam
+  (linear scaling assumed). The rank-0 "optimizer step" also contains cuda sync and the final barrier.
+
+## Why the effect is small: DP sync hides the optimizer, not the reverse
+
+T_opt = max(opt0, T_dp) + beta min(opt0, T_dp). The rate only matters through opt0 = rate x Gparam(max stage):
+v3.1 4.93 s (PP4, 6 layers) / 2.90 s (PP8, 3 layers); variant 0.77 / 0.45 s. In the geo-distributed topologies T_dp is
+usually far larger (fresh sets, median 12-34 s, min 1.5-2.6 s), so T_opt = T_dp + beta opt0 and the variant only
+subtracts the constant beta (13.49 - 2.10) Gparam = 0.196 s (PP4) / 0.115 s (PP8) per iteration. Only placements with
+T_dp < opt0 ("DP hidden" under v3.1: all DP replicas of each stage within fast intra-region links) change otherwise; they
+gain 0.15-2.4 s more under the variant.
+
+| set | DP hidden under v3.1 | at rate 3.81 |
+|---|---|---|
+| 218 big-N placements (N32/N64 scored topologies) | 0 / 218 (T_dp / opt0 >= 1.78) | 0 |
+| fresh N16 (seeds 1000-4999, 24 placements each) | 0.89% | 0 |
+| fresh N32 / N64 / N128 | 0.92 / 0.47 / 0.19% | 0 |
+| fresh N8 | 6.1% | 0 |
+| DP-local (stage-major region-sorted) placements only, N16 / N32 / N64 / N128 | 3.6 / 3.7 / 1.9 / 0.8% | |
+
+## Rankings (#70; v3.1 vs variant, `r8_rank.py report`, `r8_n8exact.py`, `r8_search_an.py`)
+
+| set | tau mean / min | top-1 same | regret of v3.1's pick under the variant mean / max |
+|---|---|---|---|
+| 218 big-N placements | 1.000 / 1.000 | 12/12 | 0 / 0 |
+| fresh N16, 4000 topologies x 24 | 0.999 / 0.701 | 3993/4000 | 0.00 / 2.87% |
+| fresh N32, N64 | 1.000 / 1.000 | 4000/4000 each | 0 / 0 |
+| fresh N128 | 1.000 / 0.707 | 3999/4000 | 0.00 / 4.58% |
+| fresh N8 (not asked; scored set has N8) | 0.996 / 0.575 | 3954/4000 | 0.02 / 5.37% |
+| N8 exhaustive optimum, seeds 1000-1099 | | 95/100 | 0.054 / 2.52% |
+| swap local search (2000 calls) N16/32/64/128, seeds 1000-1099 | | identical placement 400/400 | 0 |
+
+Same numbers at rates 2.9, 3.81, 5.16 (identical to 2 decimals). The local searches under both objectives (same RNG and
+start) took the same path in all 400 topologies: every accept decision agreed.
+
+## Character of the changes (`r8_char.py`, `r8_n8exact.json`)
+
+- Every flipped placement pair in the fresh sets (N16 252 pairs, N128 36, N32/N64 none) is a DP-local vs a
+  pipeline-local placement, and the DP-local member always has hidden DP under v3.1. The variant moves DP-local placements
+  up: under v3.1 their DP sync is free up to opt0 (a DP group at 4 s and one at 1.5 s cost the same 4.93 s), under the
+  variant it costs T_dp.
+- N8 optimum changes (5/100): three are within the DP-local family (T_dp 3.5-5.4 -> 3.2-4.5 s, T_pipe +0.2-0.6 s,
+  regret 0.35-1.24%); two switch family (seed 1045 / 1077: v3.1 picks a region-local pipeline with cross-region DP,
+  T_pipe 17.3 s + T_dp 26-31 s; the variant picks region-local DP, T_dp 3.5-3.7 s + T_pipe 40-44 s; the two were within
+  0.5% under v3.1; regret 0.8 / 2.5%).
+- So the hypothesis "DP spread across far regions becomes more costly" holds only relatively: far-DP placements cost the same in
+  both models (T_dp already exposed); what changes is that fast, region-local DP stops being charged the 4.9 / 2.9 s
+  contended optimizer floor. The effect is confined to topologies where a DP-local and a pipeline-local layout are
+  near-tied, which happens mostly at N8 (PP4, 6 layers per stage, only 2 replicas).
+
+## Program scores (#71; `r8_score_all.sh` -> `r8_scores/`, `r8_fixed.py`)
+
+Variant caches: `r8_build_dep.py 2.10` re-ran reference.py / baselines.py with `load_theta` and `CACHE` redirected to
+`adrs/dtfm_placement/output/sim_v31_deploy/` (log `r8_build_dep.log`; the v3.1 caches and `sim/theta.json` hash-checked
+unchanged). All 24 paper_ga, random-best, ga_sim and greedy placements and all 6 N8 optima are the same placements as
+under v3.1 (only their times change). Policy agent's program: read-only copy of
+`team07_wt/policy/adrs/dtfm_placement/opt_v2/best_program.py` (sha256 e08d6ba2..., copied 08:25) as
+`sim/scratch/r8_policy_opt_v2.py`; that program was tuned against v2 (its log: train 1.270 / held-out 1.314 under v2).
+
+| program | v3.1 train / held-out (vs ga_sim) | variant train / held-out (vs ga_sim) | v3.1 placements re-timed under the variant |
+|---|---|---|---|
+| agent_cc | 1.191 / 1.188 (0.975 / 0.939); rerun held-out 1.196 | 1.195 / 1.200 (0.977 / 0.948); rerun held-out 1.188 | 1.193 / 1.188 |
+| EvoX | 1.192 / 1.176 (0.976 / 0.929) | 1.194 / 1.176 (0.976 / 0.929) | 1.194 / 1.176 |
+| adaevolve | 1.230 / 1.304 (1.007 / 1.031) | 1.230 / 1.304 (1.005 / 1.031) | 1.232 / 1.304 |
+| policy opt_v2 | 1.188 / 1.200 (0.973 / 0.949); rerun held-out 1.186 | 1.187 / 1.190 (0.970 / 0.940); rerun held-out 1.187 | |
+
+- Model effect on fixed placements: +0.000 to +0.002 (both times shrink by the same ~0.1-0.2 s; N8 +0.009 at train
+  because N8_s0's best placements have hidden DP).
+- Re-search differences are run-to-run noise of the time-limited programs: held-out N32_s102 alternates between 61.2 and
+  66.6-67.8 s for agent_cc / policy in repeated runs under the same model (held-out score +-0.008).
+- Order unchanged: adaevolve first and the only program above ga_sim; agent_cc, EvoX and the policy agent's opt_v2 are
+  within noise of each other under both models. opt_v2's v2 gain (+0.001 / +0.006 over agent_cc) does not carry over to
+  v3.1 (it was optimized for v2's (C, D) structure).
+
+## Decision (#72)
+
+Keep v3.1 (contended rate) as the default; ship the variant as a prediction-only option. Reasons: the rate change moves
+rankings only where a DP-local and a pipeline-local layout are near-tied (N8 5/100 optima, max regret 2.5%; N16-N128
+<= 0.2% of fresh topologies, 0/400 search optima, 0/12 on the big-N set), program scores move <= 0.002 on fixed
+placements and the program order is the same; the contended rate is what the calibration data measured, while the
+uncontended rate rests on an 11-run PS fit with a structural range of 2.1-3.8 s/Gparam and unverified linear scaling to
+0.37 Gparam stages. Scoring assumption to state: one host's CPU is shared by the 8 pods as in the testbed; the
+optimizer time is a floor (4.9 s PP4 / 2.9 s PP8) under which DP sync is free.
+
+## Registry (#69-#72)
+
+| # | idea | result | verdict |
+|---|---|---|---|
+| 69 | deployment variant: opt_per_gparam = uncontended rate from the round-7 PS fit | w_solo 2.10 s/Gparam (bootstrap 90% 1.98-2.27; k-profile up to 3.81 at k = 2, LORO +0.04 s); `sim/theta_v31_deploy.json` | built (prediction-only option) |
+| 70 | ranking effect of #69 | 218 big-N tau 1.000, 12/12; fresh N16-N128 tau >= 0.999, top-1 >= 3993/4000, regret max 4.6%; local-search optima 400/400 identical; N8 exact 95/100, regret mean 0.05% max 2.5%; same at 2.9-5.2 | negligible except N8 near-ties |
+| 71 | score effect of #69 (variant caches regenerated) | fixed placements +0.000-0.002; re-search changes within +-0.01 run noise; order unchanged | negligible |
+| 72 | make the variant the default | not justified by the effect size and the weaker evidence for the rate | rejected; documented as a scoring assumption |

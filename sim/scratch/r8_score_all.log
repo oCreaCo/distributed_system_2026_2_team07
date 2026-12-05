@@ -1,0 +1,21 @@
+== policy_opt_v2 train v31 09:08:51
+ "combined_score": 1.1878386619837338,
+== policy_opt_v2 heldout v31 09:10:09
+ "combined_score": 1.2004773919748346,
+== agent_cc train v31_deploy 09:11:29
+ "combined_score": 1.1947376576454598,
+== agent_cc heldout v31_deploy 09:12:19
+ "combined_score": 1.200296933487981,
+== evox train v31_deploy 09:13:15
+ "combined_score": 1.1937706344934074,
+== evox heldout v31_deploy 09:13:42
+ "combined_score": 1.175938816801472,
+== adaevolve train v31_deploy 09:14:05
+ "combined_score": 1.2295433695068148,
+== adaevolve heldout v31_deploy 09:14:08
+ "combined_score": 1.3043836877783581,
+== policy_opt_v2 train v31_deploy 09:14:13
+ "combined_score": 1.1867432922731982,
+== policy_opt_v2 heldout v31_deploy 09:15:35
+ "combined_score": 1.1902188490942842,
+== done 09:16:53

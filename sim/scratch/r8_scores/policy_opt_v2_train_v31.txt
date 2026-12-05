@@ -1,0 +1,27 @@
+Per topology (predicted seconds per iteration, lower is better):
+N8_s0:   41.79s  (DT-FM GA   59.24s, random   41.79s, optimum   41.79s)  calls=43  time=14.6s
+N8_s1:   62.69s  (DT-FM GA   63.47s, random   62.69s, optimum   62.69s)  calls=44  time=13.2s
+N8_s2:   51.37s  (DT-FM GA   76.74s, random   51.37s, optimum   51.37s)  calls=66  time=14.6s
+N16_s0:   56.24s  (DT-FM GA   59.63s, random   77.23s)  calls=131  time=13.9s
+N16_s1:   59.01s  (DT-FM GA   69.06s, random   61.91s)  calls=229  time=16.2s
+N16_s2:   56.68s  (DT-FM GA   65.29s, random   57.49s)  calls=222  time=14.1s
+N32_s0:   82.26s  (DT-FM GA   97.65s, random  131.40s)  calls=657  time=21.3s
+N32_s1:   62.45s  (DT-FM GA   71.71s, random   98.44s)  calls=539  time=18.5s
+N32_s2:   72.81s  (DT-FM GA   75.01s, random  113.04s)  calls=792  time=13.3s
+N64_s0:   78.36s  (DT-FM GA   80.03s, random  128.58s)  calls=1216  time=22.6s
+N64_s1:   83.10s  (DT-FM GA  104.95s, random  153.06s)  calls=1494  time=23.6s
+N64_s2:   68.96s  (DT-FM GA   98.05s, random  123.44s)  calls=1596  time=22.6s
+{
+ "combined_score": 1.1878386619837338,
+ "failures": 0,
+ "vs_random": 1.3309305876217328,
+ "mean_regret_vs_optimum_N8": 0.0,
+ "mean_time_s": 15.815559431792021,
+ "vs_ga_sim": 0.9727606134669162,
+ "vs_greedy": 1.1694653811968176,
+ "speedup_vs_dtfm_N8": 1.2893803847946232,
+ "speedup_vs_dtfm_N16": 1.1264620520869548,
+ "speedup_vs_dtfm_N32": 1.1197948060249359,
+ "speedup_vs_dtfm_N64": 1.2240347653303671
+}
+errors: {}

@@ -47,3 +47,4 @@ references/*.pdf
 # large regenerable scratch outputs (event-model replica dumps, rescoring runs)
 sim/scratch/r4_rep_*.json
 sim/scratch/r4_scores/
+sim/scratch/r8_parts.npz

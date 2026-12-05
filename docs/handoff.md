@@ -1,6 +1,6 @@
 # Handoff
 
-최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 7). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
+최종 갱신: 2026-12-05 (시뮬레이터 부분: v3.1, round 8). 정책·탐색 부분은 2026-11-25 상태다. 이 작업을 이어받는 사람이 처음 읽을 문서다.
 
 ## 1. 한눈에 보는 현재 상태
 
@@ -39,7 +39,9 @@
 4. 그 밖에 남은 것: DP8 chain 가정(미측정, N64 결정을 최대 12% 움직일 수 있음), 긴 RTT hop의 과소 추정(T2),
    PP8 주기에서 계산이 절반만 드러나는 이유 (round 6: hop이 같은 phase 쌍에서 직접 잰 민감도 0.50; round 7: NCCL proxy 쪽 버퍼로는
    0/1만 나와 기각, PP8에만 있음, 메커니즘 미확인). PP8 optimizer 시간 변동은 한 노드의 CPU 경합으로 확인했고 모델에는 넣지 않았다
-   (채점 배치에는 호스트 개념이 없다; pod마다 호스트가 따로라면 optimizer 항이 약 4.6배 과대).
+   (채점 배치에는 호스트 개념이 없다; pod마다 호스트가 따로라면 optimizer 항이 약 6배 과대). round 8에서 그 영향을 쟀다:
+   경합 없는 속도의 배포 변형(`sim/theta_v31_deploy.json`)으로 바꿔도 순위·점수·프로그램 순서가 잡음 안이라 기본값을 유지한다
+   ([simulator.md](simulator.md) 6절 끝). 호스트 배치를 아는 A100 run(노드 CPU 수, pod 배치, rank별 optimizer 창)이 생기면 다시 본다.
 
 ## 4. 시뮬레이터 상태 (v3.1)
 
@@ -70,6 +72,11 @@
   - DP8의 chain 구조와 ring 순서 (실측 없음). N64 점수에 가장 큰 영향을 주는 미확인 가정이다.
   - 한 호스트 testbed의 CPU optimizer 경합은 넣지 않았다. PP8×DP1에서 rank 0 optimizer 시간이 0.6–2.8 s로 변하고,
     c2s323 PP8의 방향 효과가 여기서 온다 (round 5).
+  - **채점 가정 (round 8).** `opt_per_gparam` 13.49는 8개 pod가 한 호스트 CPU를 나눠 쓴 경합 속도다. 그래서 optimizer가 하한
+    (PP4 4.9 s, PP8 2.9 s)이 되고 그보다 짧은 DP 동기화는 공짜다. pod마다 호스트가 따로면 혼자 속도 2.10 s/Gparam
+    (bootstrap 1.98–2.27, k 가정에 따라 3.8까지)이 맞다. 이 배포 변형에서 N32·N64 배치 218개 τ 1.000, 생성 N16–N128
+    top-1 ≥ 3993/4000, N8 전수 최적 95/100 같음(손해 최대 2.5%), 점수 변화 ≤ 0.002(같은 배치), 순서 동일.
+    배포 예측은 `sim/theta_v31_deploy.json`, 채점은 `score_ver.py ... v31_deploy`(캐시 `output/sim_v31_deploy/`).
 - **A100 계획** (`k8s/calib3/README.md`, configs `mech.json`·`dp.json`, `k8s/calib3/test_py.patch` 필요). 초 단위 iteration 예측:
 
   | run | 이전 실측 | v3 | 이벤트 | 이벤트 (run 설정 반영) | v3.1 | v3.1 (run 설정 반영) | 판정 |
@@ -84,7 +91,7 @@
   - 기존 tidy trace에서 볼 것 (판정 순서와 필드는 `k8s/calib3/README.md` "What to read in the traces (round 7)"): `recv.dur`는
     이전 recv 끝부터 재므로 실제 대기는 R(i+1) = recv(i+1) 끝 − send(i) 끝이다. 먼저 PP8 중간 stage `comp.dur`의 backward − forward가
     17.7 ms인지(그러면 대기가 줄어드는 것) 약 9 ms인지(계산 효과)를 본다. rank별 `7. optimizer-step` 창의 겹침과 길이도 본다.
-- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#68, Round 7), 단계별 요약은 worklog 12-05 04:40–08:30.
+- **탐색 기록.** 모든 후보와 기각 이유는 `sim/v3_log.md` (#1–#72, Round 8), 단계별 요약은 worklog 12-05 04:40–09:30.
 
 ## 5. 주의사항
 
