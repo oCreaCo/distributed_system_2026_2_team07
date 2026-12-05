@@ -1,22 +1,28 @@
 """GPU placement for DT-FM: assign N GPUs to (pipeline stage, data-parallel replica).
 
-opt_v2 (2026-12-05): agent_cc's program (output/agent_cc/best_program.py) adapted to the corrected simulator, plus
-an exact-style threshold search. Bottleneck-threshold construction on a class-level grid, then budgeted refinement.
+opt_v2 round 2 (2026-12-05): agent_cc's program (output/agent_cc/best_program.py) adapted to the corrected
+simulator, with an exact pure-Python feasibility solver for the bottleneck thresholds and a link model fitted to
+cost_fn. Bottleneck-threshold construction on a class-level grid, then budgeted refinement.
 
 1. GPUs with identical link profiles are grouped into classes (regions); any two GPUs of a class are
    interchangeable, so a placement is a dp x pp grid of class labels (row = replica, column = stage, row 0 = hub).
 2. The iteration time is dominated by two bottlenecks: C, the slowest pipeline link used by any row (paid on every
-   micro-batch), and D, the slowest gradient link from a GPU of a column to that column's hub. The gradient size per
-   column is not given: the first and the last stage may hold extra parameters (embedding / output layer).
-   A threshold search (simulated annealing on violation counts) under three hypotheses (no extra, extra on the first
-   stage, extra on the last) gives Pareto candidates (C, D), which are scored with cost_fn.
-3. T ~ a*C + b*D + c is fitted to the cost_fn values; the extra gradient fractions of the first and last stage
-   (ef, el on a 7 x 7 grid) are chosen by fit residual. Banded constructions and surrogate SA add candidates.
-4. Exact-style staircase: for each pipeline threshold C the smallest D is searched with a pure-Python DFS over
-   columns (a column = hub class + count vector of the interchangeable non-hub rows; rows move between consecutive
-   columns only along allowed pipeline pairs; a Hall check prunes the classes left over), with randomized restarts,
-   and with a large-neighbourhood repair (free a few rows, re-fill them exactly) as fallback. The rest of the window
-   tries a smaller D at the best grid's C.
+   micro-batch), and D, the slowest gradient link from a GPU of a column to that column's hub. A threshold search
+   (simulated annealing on violation counts) under three gradient-size hypotheses gives Pareto candidates (C, D),
+   which are scored with cost_fn.
+3. T ~ a*C + b*D + c is fitted to the cost_fn values. The link model is fitted at the same time (coordinate
+   descent on the fit residual): activation size and TCP window (the task statement gives "8 MB", "~10 MB"),
+   gradient bandwidth efficiency, extra gradient of the first / last stage (embedding / output layer). The
+   gradient of a middle stage is 24 / pp layers of GPT-3 XL (hidden 2048). Banded constructions and a surrogate SA
+   add candidates.
+4. Exact staircase: for each pipeline threshold C the smallest D is found by bisection with make_solver (exact
+   feasibility: DFS over hub rows with an LP relaxation solved by column generation, Farkas certificates as nogoods,
+   exact multiset sum of walk usage vectors at the leaves), restricted to pairs the surrogate rates at most 0.5%
+   worse than the best so far. Three passes with growing time per check (0.25 / 1 / 4 s; the first pass with C
+   ascending, the others descending, i.e. near the incumbent first); an undecided loosest D is followed by a gallop
+   up from the tightest D; a large-neighbourhood repair is the last-pass fallback. The link model is refitted with
+   the new cost_fn values and the staircase redone if the fit changed. Then the best grid's C is re-solved under
+   nearby gradient-size hypotheses (near-tie links); cost_fn decides.
 5. The remaining budget goes to cost_fn hill climbing (class swaps, hub-row swaps, row segment reversal).
 """
 import math
@@ -25,6 +31,425 @@ import time
 
 
 # EVOLVE-BLOCK-START
+B = 8           # bits per class in packed usage vectors
+
+
+def make_solver(k, cnt, pp, dp, Pm, Am, max_certs=64):
+    """Exact feasibility of thresholds (C, D) on the class grid, given as bitmasks: Pm[a] = classes b with
+    pipe(a, b) <= C, Am[s][h] = classes allowed as members of column s when its hub is h. Returns search(tl):
+    a grid (row 0 = hub), None (proved infeasible) or "TO".
+
+    Given the hub row, the other rows are independent walks (column s class in Am[s][hub_s], consecutive pairs
+    in Pm) coupled only by the class counts. The search is a DFS over hub-row prefixes; each prefix is pruned by
+    the LP relaxation (R walks + one hub-suffix walk whose usage vectors sum to the counts left; future columns
+    allow any member a reachable hub allows), solved by column generation with a max-weight-walk DP as pricing.
+    Infeasible LPs leave Farkas certificates that are re-checked at later nodes first (cheap nogoods). A full hub
+    row is solved exactly: usage vectors of the allowed walks (packed 8 bits per class), R of them summing to the
+    counts left, DFS with LP pruning and memoized dead residuals."""
+    R = dp - 1
+    m = k + 2
+    GUARD = sum(1 << (B * a + B - 1) for a in range(k))
+    FIELD = (1 << B) - 1
+    unit = [1 << (B * a) for a in range(k)]
+    FULLM = (1 << k) - 1
+    pmask_list = [[b for b in range(k) if Pm[a] >> b & 1] for a in range(k)]
+    succ_of_mask = [0] * (1 << k)
+    for mm in range(1, 1 << k):
+        low = mm & -mm
+        succ_of_mask[mm] = succ_of_mask[mm ^ low] | Pm[low.bit_length() - 1]
+
+    def fits(v, capp):
+        return ((capp | GUARD) - v) & GUARD == GUARD
+
+    def best_walk(w, masks, start):
+        """max sum of w[class] over walks with column s class in masks[s]; start = previous class or None.
+        Returns (value, usage list) or (None, None)."""
+        if not masks:
+            return 0.0, [0] * k
+        NEG = -1e18
+        val = [NEG] * k
+        back = []
+        if start is None:
+            for a in range(k):
+                if masks[0] >> a & 1:
+                    val[a] = w[a]
+            back.append(None)
+        else:
+            bp = [-1] * k
+            for b in pmask_list[start]:
+                if masks[0] >> b & 1:
+                    val[b] = w[b]
+                    bp[b] = start
+            back.append(bp)
+        for s in range(1, len(masks)):
+            ms = masks[s]
+            nv = [NEG] * k
+            bp = [-1] * k
+            for a in range(k):
+                va = val[a]
+                if va == NEG:
+                    continue
+                for b in pmask_list[a]:
+                    if ms >> b & 1:
+                        x = va + w[b]
+                        if x > nv[b]:
+                            nv[b] = x
+                            bp[b] = a
+            val = nv
+            back.append(bp)
+        a = max(range(k), key=lambda i: val[i])
+        if val[a] == NEG:
+            return None, None
+        best = val[a]
+        use = [0] * k
+        for s in range(len(masks) - 1, -1, -1):
+            use[a] += 1
+            if s > 0:
+                a = back[s][a]
+        return best, use
+
+    def lp_feasible(masks, hub_last, nfut, rem, Rn=R):
+        """Phase-1 simplex by column generation. Returns (True, None), (False, y) with y a Farkas certificate,
+        or (None, None) if inconclusive (iteration cap)."""
+        b = list(rem) + [Rn, 1]
+        # basis: list of columns (None = artificial i), Binv m x m, xB
+        Binv = [[1.0 if i == j else 0.0 for j in range(m)] for i in range(m)]
+        bcols = [None] * m
+        xB = [float(v) for v in b]
+        cB = [1.0] * m
+        fut_masks = [FULLM] * nfut
+        for it in range(300):
+            y = [sum(cB[i] * Binv[i][j] for i in range(m)) for j in range(m)]
+            obj = sum(cB[i] * xB[i] for i in range(m))
+            if obj < 1e-7:
+                return True, [(xB[i], bcols[i]) for i in range(m) if bcols[i] is not None and xB[i] > 1e-9]
+            v1, u1 = best_walk(y, masks, None)
+            if v1 is None:
+                return False, None
+            r1 = v1 + y[k]
+            if nfut:
+                v2, u2 = best_walk(y, fut_masks, hub_last)
+                if v2 is None:
+                    return False, None
+                r2 = v2 + y[k + 1]
+            else:
+                r2, u2 = y[k + 1], [0] * k
+            if r1 >= r2:
+                rc, col = r1, u1 + [1, 0]
+            else:
+                rc, col = r2, u2 + [0, 1]
+            if rc <= 1e-9:
+                return False, y
+            d = [sum(Binv[i][j] * col[j] for j in range(m) if col[j]) for i in range(m)]
+            piv = -1
+            best = None
+            for i in range(m):
+                if d[i] > 1e-11:
+                    q = xB[i] / d[i]
+                    if best is None or q < best - 1e-12:
+                        best, piv = q, i
+            if piv < 0:
+                return None, None
+            dp_ = d[piv]
+            rowp = [v / dp_ for v in Binv[piv]]
+            xp = xB[piv] / dp_
+            for i in range(m):
+                if i != piv and d[i] != 0.0:
+                    f = d[i]
+                    Bi = Binv[i]
+                    for j in range(m):
+                        Bi[j] -= f * rowp[j]
+                    xB[i] -= f * xp
+                    if xB[i] < 0:
+                        xB[i] = 0.0
+            Binv[piv] = rowp
+            xB[piv] = xp
+            cB[piv] = 0.0
+            bcols[piv] = col
+        return None, None
+
+    predl = [[a for a in range(k) if Pm[a] >> b & 1] for b in range(k)]
+    NEGV = -1e18
+
+    def walk_val(w, masks):
+        """value-only version of best_walk(w, masks, None)"""
+        m0 = masks[0]
+        val = [w[a] if m0 >> a & 1 else NEGV for a in range(k)]
+        for s in range(1, len(masks)):
+            ms = masks[s]
+            nv = [NEGV] * k
+            for b in range(k):
+                if ms >> b & 1:
+                    best = NEGV
+                    for a in predl[b]:
+                        if val[a] > best:
+                            best = val[a]
+                    if best > NEGV:
+                        nv[b] = best + w[b]
+            val = nv
+        return max(val)
+
+    def cert_kills(cert, masks, hub_last, nfut, rem, Rn=R):
+        y, suf = cert
+        rhs = sum(y[a] * rem[a] for a in range(k)) + y[k] * Rn + y[k + 1]
+        if rhs <= 1e-7:
+            return False
+        if nfut:
+            key = (hub_last, nfut)
+            v2 = suf.get(key)
+            if v2 is None:
+                v2, _ = best_walk(y, [FULLM] * nfut, hub_last)
+                v2 = NEGV if v2 is None else v2
+                suf[key] = v2
+            if v2 + y[k + 1] > 1e-9:
+                return False
+        elif y[k + 1] > 1e-9:      # the hub "column" is then the zero vector with z = 1
+            return False
+        v1 = walk_val(y, masks)
+        if v1 > NEGV / 2 and v1 + y[k] > 1e-9:
+            return False
+        return True
+
+    leaf_cache = {}
+    cntp_all = sum(cnt[a] << (B * a) for a in range(k))
+
+    def leaf_data(masks):
+        """walk usage vectors (capped by the class counts) for a mask sequence, with witnesses; cached with a
+        set of residuals proved infeasible (valid for any leaf with the same masks)."""
+        key = tuple(masks)
+        d = leaf_cache.get(key)
+        if d is not None:
+            return d
+        cur = {}
+        for a in range(k):
+            if masks[0] >> a & 1:
+                cur.setdefault(a, {})[unit[a]] = (a,)
+        for s in range(1, pp):
+            ms = masks[s]
+            nxt = {}
+            for a, us in cur.items():
+                for b in pmask_list[a]:
+                    if ms >> b & 1:
+                        ub = unit[b]
+                        tgt = None
+                        for u, path in us.items():
+                            v = u + ub
+                            if fits(v, cntp_all):
+                                if tgt is None:
+                                    tgt = nxt.setdefault(b, {})
+                                if v not in tgt:
+                                    tgt[v] = path + (b,)
+            cur = nxt
+        wit = {}
+        for us in cur.values():
+            for u, path in us.items():
+                wit.setdefault(u, path)
+        U = list(wit)
+        by = [[u for u in U if (u >> (B * a)) & FIELD] for a in range(k)]
+        mx = [max([(u >> (B * a)) & FIELD for u in U] or [0]) for a in range(k)]
+        mn = [min([(u >> (B * a)) & FIELD for u in U] or [0]) for a in range(k)]
+        d = (wit, by, mx, mn, set())
+        leaf_cache[key] = d
+        return d
+
+    def exact_leaf(H, rem, deadline, node_cap, support=None, hub_free=False):
+        """R walks under the full hub row summing to rem; returns rows (lists of classes), None (infeasible)
+        or 'TO' (node cap / time). hub_free: the masks do not depend on the hub (H = any class per column);
+        the hub row is then one more walk chosen here, and the result includes it first."""
+        masks = [Am[s][H[s]] for s in range(pp)]
+        wit, by, mx, mn, fail = leaf_data(masks)
+        remp = sum(rem[a] << (B * a) for a in range(k))
+        sol = []
+        nodes = [0]
+        pref = {}
+        if support:
+            for x, col in support:
+                if col[k] == 1:
+                    pref[sum(col[a] << (B * a) for a in range(k))] = x
+        order = [sorted(lst, key=lambda u: -pref.get(u, 0.0)) for lst in by] if pref else by
+        lcerts = []
+
+        def lp_prune(res, left):
+            r = [(res >> (B * a)) & FIELD for a in range(k)]
+            for y in lcerts:
+                if cert_kills(y, masks, None, 0, r, left):
+                    return True
+            ok, y = lp_feasible(masks, None, 0, r, left)
+            if ok is False and y is not None:
+                lcerts.insert(0, (y, {}))
+                if len(lcerts) > 32:
+                    lcerts.pop()
+            if ok:
+                sup = {}
+                for x, col in y:
+                    if col[k] == 1:
+                        u = sum(col[a] << (B * a) for a in range(k))
+                        if u in wit:
+                            sup[u] = sup.get(u, 0.0) + x
+                return sup
+            return ok is False
+
+        def rec(res, left):
+            if left == 0:
+                return res == 0
+            if res in fail:
+                return False
+            nodes[0] += 1
+            if nodes[0] > node_cap or (nodes[0] & 63 == 0 and time.time() > deadline):
+                raise TimeoutError
+            sup = None
+            if 2 <= left < R:
+                pr = lp_prune(res, left)
+                if pr is True:
+                    fail.add(res)
+                    return False
+                if pr:
+                    sup = pr
+            bst = None
+            nb = 0
+            for a in range(k):
+                ra = (res >> (B * a)) & FIELD
+                if ra > left * mx[a] or ra < left * mn[a]:
+                    fail.add(res)
+                    return False
+                if ra and (bst is None or len(by[a]) < nb):
+                    bst, nb = a, len(by[a])
+            if bst is None:
+                fail.add(res)
+                return False
+            rg = res | GUARD
+            cands = order[bst]
+            if sup:
+                first = sorted((u for u in sup if (u >> (B * bst)) & FIELD), key=lambda u: -sup[u])
+                fs = set(first)
+                cands = first + [u for u in cands if u not in fs]
+            for u in cands:
+                r2 = rg - u
+                if r2 & GUARD == GUARD:
+                    sol.append(u)
+                    if rec(r2 ^ GUARD, left - 1):
+                        return True
+                    sol.pop()
+            fail.add(res)
+            return False
+        try:
+            if hub_free:
+                hw = leaf_data([FULLM] * pp)[0]
+                hv = list(hw)
+                if pref:
+                    hv.sort(key=lambda u: -pref.get(u, 0.0))
+                for u in hv:
+                    if fits(u, remp) and rec(remp - u, R):
+                        return [list(hw[u])] + [list(wit[x]) for x in sol]
+                return None
+            if rec(remp, R):
+                return [list(wit[u]) for u in sol]
+        except TimeoutError:
+            return "TO"
+        return None
+
+    def search(tl, rnd=None, stats=None, hub_order=None, leaf_cap=20000):
+        """returns grid (dp x pp classes), None (proved infeasible) or 'TO'."""
+        t0 = time.time()
+        deadline = t0 + tl
+        certs = []
+        st = {"nodes": 0, "lp": 0, "cert": 0, "leaf": 0, "inc": 0, "leaf_fail": 0}
+        H = []
+        rem = list(cnt)
+        incomplete = [False]
+
+        def node(t):
+            st["nodes"] += 1
+            if time.time() > deadline:
+                raise TimeoutError
+            masks = [Am[s][H[s]] for s in range(t + 1)]
+            reach = 1 << H[t]
+            for s in range(t + 1, pp):
+                reach = succ_of_mask[reach]
+                mk = 0
+                for h in range(k):
+                    if reach >> h & 1 and rem[h] > 0:
+                        mk |= Am[s][h]
+                masks.append(mk)
+            nfut = pp - 1 - t
+            for y in certs:
+                if cert_kills(y, masks, H[t], nfut, rem):
+                    st["cert"] += 1
+                    return None
+            st["lp"] += 1
+            ok, y = lp_feasible(masks, H[t], nfut, rem)
+            if ok is False:
+                if y is not None:
+                    certs.insert(0, (y, {}))
+                    if len(certs) > max_certs:
+                        certs.pop()
+                return None
+            if ok is None:
+                st["inc"] += 1
+            if t == pp - 1:
+                st["leaf"] += 1
+                rows = exact_leaf(H, rem, min(deadline, time.time() + max(0.1, tl / 20)), leaf_cap, y if ok else None)
+                if rows is None or rows == "TO":
+                    st["leaf_fail"] += 1
+                    if rows == "TO":
+                        incomplete[0] = True
+                    return None
+                return [list(H)] + rows
+            ch = [b for b in pmask_list[H[t]] if rem[b] > 0]
+            if rnd is not None:
+                rnd.shuffle(ch)
+            else:
+                ch.sort(key=lambda b: (b != H[t], -rem[b]))
+            for b in ch:
+                H.append(b)
+                rem[b] -= 1
+                r = node(t + 1)
+                rem[b] += 1
+                H.pop()
+                if r is not None:
+                    return r
+            return None
+
+        res = None
+        if all(len(set(Am[s_])) == 1 for s_ in range(pp)):
+            # the gradient threshold does not depend on the hub: hub row = one more free walk
+            ok, y = lp_feasible([Am[s_][0] for s_ in range(pp)], None, 0, [cnt[a] for a in range(k)], R + 1)
+            if ok is False:
+                res = None
+            else:
+                r = exact_leaf([0] * pp, list(cnt), deadline, 10 ** 9, None, True)
+                res = "TO" if r == "TO" else r
+            if stats is not None:
+                st["time"] = round(time.time() - t0, 3)
+                st["hubfree"] = 1
+                stats.update(st)
+            return res
+        try:
+            hubs0 = list(hub_order) if hub_order is not None else sorted(range(k), key=lambda h: -cnt[h])
+            if rnd is not None and hub_order is None:
+                rnd.shuffle(hubs0)
+            for h in hubs0:
+                H[:] = [h]
+                rem[h] -= 1
+                rows = node(0)
+                if rows is not None:
+                    rem[h] += 1
+                    res = rows
+                    break
+                rem[h] += 1
+                H[:] = []
+            else:
+                res = "TO" if incomplete[0] else None
+        except TimeoutError:
+            res = "TO"
+        if stats is not None:
+            st["time"] = round(time.time() - t0, 3)
+            stats.update(st)
+        return res
+
+    return search
+
+
 def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
     n = pp * dp
     t_start = time.time()
@@ -94,8 +519,12 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
     STEPS = 20000
     SA_STEPS = 60000
     MAX_RUNS = 40
-    DFS_TIME = 6.0
-    GRAD = 300e6
+    DFS_TIME = 10.0
+    SA_END = 0.5          # surrogate SA until this fraction of time_cap; then the exact staircase
+    ENS_TIME = 2.0
+    SLACK = 1.005         # staircase also tries (C, D) pairs the surrogate rates up to 0.5% worse (fit errors)
+    # fp16 gradients of one middle stage: 24 / pp layers of GPT-3 XL (hidden 2048, ~12 h^2 parameters per layer)
+    GRAD = 2 * 12 * 2048 ** 2 * 24 / pp
     INF = float("inf")
     pipe = [[INF] * k for _ in range(k)]
     dlat = [[INF] * k for _ in range(k)]
@@ -113,6 +542,37 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
             # replica -> hub: latency and seconds per byte
             dlat[a][b] = link_time(i, j, 0.0)
             dinv[a][b] = link_time(i, j, 1.0) - dlat[a][b]
+
+    def link_tables(act, win, eff):
+        """class-level pipeline table for activation size act, and gradient latency / seconds-per-byte tables,
+        for a TCP window win and a bandwidth efficiency eff of the gradient transfer"""
+        pt = [[INF] * k for _ in range(k)]
+        lt_ = [[INF] * k for _ in range(k)]
+        it_ = [[INF] * k for _ in range(k)]
+        for a in range(k):
+            for b in range(k):
+                i = classes[a][0]
+                if a == b:
+                    if cnt[a] < 2:
+                        continue
+                    j = classes[a][1]
+                else:
+                    j = classes[b][0]
+                t2 = []
+                for u, v in ((i, j), (j, i)):
+                    lat = delay_ms[u][v] / 1e3
+                    bw = bandwidth_gbps[u][v] * 1e9 / 8
+                    if lat > 0:
+                        bw = min(bw, win / (2 * lat))
+                    t2.append(lat + act / max(bw, 1.0))
+                pt[a][b] = max(t2)
+                lat = delay_ms[i][j] / 1e3
+                bw = bandwidth_gbps[i][j] * 1e9 / 8 * eff
+                if lat > 0:
+                    bw = min(bw, win / (2 * lat))
+                lt_[a][b] = lat
+                it_[a][b] = 1.0 / max(bw, 1.0)
+        return pt, lt_, it_
 
     def grid_to_rm(grid):
         pools = [list(cl) for cl in classes]
@@ -323,26 +783,87 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
                         M[r][q] -= f * M[col][q]
         return [M[r][3] / M[r][r] for r in range(3)]
 
-    fit = None
-    for ef in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6):
-      for el in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6):
-        tabs = tables_for(ef, el)
-        X, y = [], []
+    # joint fit of the link model: activation size and TCP window ("8 MB", "~10 MB" in the task statement
+    # are approximate), gradient bandwidth efficiency, and the extra gradient of the first / last stage.
+    # The cost is affine in (C, D) when both are the bottlenecks, so the right model fits almost exactly.
+    def fit_link_model():
+        """best (residual, (a, b, c), (act, win, eff), ef, el) over the cost_fn values in `scored`, or None"""
+        samples = []
         for c0, g in scored:
             if c0 < INF:
-                C_, D_ = parts(g, tabs)
-                X.append([C_, D_, 1.0]); y.append(c0)
-        if len(X) < 4:
-            continue
-        w = lstsq3(X, y)
-        if w is None or w[0] <= 0 or w[1] <= 0:
-            continue
-        res = sum((w[0] * X[i][0] + w[1] * X[i][1] + w[2] - y[i]) ** 2 for i in range(len(X)))
-        if fit is None or res < fit[0] - 1e-9:
-            fit = (res, w, tabs)
+                pp_pairs = {(r[s_], r[s_ + 1]) for r in g for s_ in range(pp - 1)}
+                gp = {(0 if s_ == 0 else 2 if s_ == pp - 1 else 1, g[d][s_], g[0][s_]) for d in range(1, dp) for s_ in range(pp)}
+                samples.append((c0, list(pp_pairs), list(gp)))
+        y = [c0 for c0, _, _ in samples]
+        fit = None
+
+        def try_fit(act, win, eff, ef, el, Cs_=None, tl=None):
+            nonlocal fit
+            if Cs_ is None:
+                pt = link_tables(act, win, 1.0)[0]
+                Cs_ = [max([pt[a_][b_] for a_, b_ in pq] or [0.0]) for _, pq, _ in samples]
+            if tl is None:
+                tl = link_tables(act, win, eff)
+            _, lt_, it_ = tl
+            wv = (1.0 + ef, 1.0, 1.0 + el)
+            X = []
+            for i_, (_, _, gq) in enumerate(samples):
+                D_ = max([lt_[r_][h_] + GRAD * wv[e_] * it_[r_][h_] for e_, r_, h_ in gq] or [0.0])
+                X.append([Cs_[i_], D_, 1.0])
+            w = lstsq3(X, y)
+            if w is None or w[0] <= 0 or w[1] <= 0:
+                return
+            res = sum((w[0] * X[i][0] + w[1] * X[i][1] + w[2] - y[i]) ** 2 for i in range(len(X)))
+            if fit is None or res < fit[0] - 1e-9:
+                fit = (res, w, (act, win, eff), ef, el)
+
+        EFS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6)
+        ELS = (0.0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4)
+
+        def fit_stage(act, win, eff):
+            pt = link_tables(act, win, 1.0)[0]
+            Cs_ = [max([pt[a_][b_] for a_, b_ in pq] or [0.0]) for _, pq, _ in samples]
+            tl = link_tables(act, win, eff)
+            for ef in EFS:
+                for el in ELS:
+                    try_fit(act, win, eff, ef, el, Cs_, tl)
+
+        if len(samples) >= 4:
+            # coordinate descent: (ef, el) for the nominal link model, then the link model, then (ef, el) again
+            fit_stage(ACT, 10e6, 1.0)
+            if fit is not None:
+                ef0, el0 = fit[3], fit[4]
+                for act in (8e6, 8 * 1024 ** 2):
+                    for win in (9.75e6, 10e6, 10.25e6, 10.5e6):
+                        for eff in (1.0, 0.95, 0.9):
+                            try_fit(act, win, eff, ef0, el0)
+                fit_stage(*fit[2])
+        return fit
+
+    def add_samples(target):
+        # more cost_fn values for the model fit: random swaps in good grids move the bottleneck links
+        tries = 0
+        while sum(1 for c0, _ in scored if c0 < INF) < target and calls < budget // 4 and tries < 4 * target:
+            tries += 1
+            top = sorted(scored, key=lambda x: x[0])[:8]
+            g = [r[:] for r in rng.choice(top)[1]]
+            for _ in range(rng.randint(1, 3)):
+                d1 = rng.randrange(dp); s1 = rng.randrange(pp); d2 = rng.randrange(dp); s2 = rng.randrange(pp)
+                g[d1][s1], g[d2][s2] = g[d2][s2], g[d1][s1]
+            scored.append((cost(grid_to_rm(g)), g))
+
+    add_samples(60)
+    fit = fit_link_model()
     if fit is None:
-        fit = (0, [256.0, 2.0, 0.0], tables_for(0.5, 0.0))
-    _, (wa, wb, wc), tabs = fit
+        fit = (0, [256.0, 2.0, 0.0], (ACT, 10e6, 1.0), 0.5, 0.0)
+    _, (wa, wb, wc), (fit_act, fit_win, fit_eff), fit_ef, fit_el = fit
+    pipe, dlat, dinv = link_tables(fit_act, fit_win, fit_eff)
+    pipe_vals = sorted({pipe[x][y] for x in range(k) for y in range(k) if pipe[x][y] < INF})
+    c_g0 = max(rowmax(r) for r in grid0)
+    ci0 = pipe_vals.index(c_g0) if c_g0 in pipe_vals else len(pipe_vals) - 1
+    tabs = tables_for(fit_ef, fit_el)
+    fit = (fit[0], fit[1], tabs, fit_ef, fit_el)
+    _, (wa, wb, wc), tabs, fit_ef, fit_el = fit
 
     def sa_surrogate(g0, steps, tfrac=0.01, eps=1e-3):
         g = [r[:] for r in g0]
@@ -439,7 +960,7 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
         if len(starts) >= 8:
             break
     runs = 0
-    while time.time() - t_start < time_cap * 0.75 and runs < MAX_RUNS:
+    while time.time() - t_start < time_cap * SA_END and runs < MAX_RUNS:
         g0 = starts[runs % len(starts)]
         _, g = sa_surrogate(g0, SA_STEPS, (0.01, 0.03, 0.002)[(runs // len(starts)) % 3], (1e-3, 0.1, 0.03)[runs % 3])
         scored.append((cost(grid_to_rm(g)), g))
@@ -447,220 +968,16 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
         runs += 1
     scored.sort(key=lambda x: x[0])
 
-    # ---- exact-style feasibility search: is there a grid with every pipeline link <= C and every
-    # gradient link <= D? Non-hub rows are interchangeable, so a column is (hub class, count vector);
-    # columns are filled left to right by DFS. The next column's counts come from moving each row
-    # along an allowed pipeline pair (so a row matching exists), and a Hall check on the classes left
-    # over against the cells still reachable prunes the rest. Randomized restarts, time-limited. ----
-    R = dp - 1
+    # ---- exact feasibility of thresholds (C, D): see make_solver ----
     NFULL = 1 << k
     popm = [[r for r in range(k) if m >> r & 1] for m in range(NFULL)]
 
-    def feas_dfs(C, D, tl, rnd):
-        t0 = time.time()
+    def feasible_exact(C, D, budget_s, tabs_=None):
+        """grid meeting (C, D), None if proved infeasible, "TO" if undecided within budget_s"""
+        tb = tabs if tabs_ is None else tabs_
         Pm = [sum(1 << b for b in range(k) if pipe[a][b] <= C) for a in range(k)]
-        Nm = [0] * (1 << k)
-        for m in range(1, 1 << k):
-            low = m & -m
-            Nm[m] = Nm[m ^ low] | Pm[low.bit_length() - 1]
-        Am = [[sum(1 << r for r in range(k) if tabs[s_][r][h] <= D) for h in range(k)] for s_ in range(pp)]
-        fail = set()
-        nodes = [0]
-        sol = [None] * pp
-
-        def ok_future(s_, h, y, rem):
-            # Hall check for the classes still to place against the cells that can take them: a row now
-            # in class a can be in column s_+t only in classes within t allowed pipeline steps of a
-            fut = pp - 1 - s_
-            if fut == 0:
-                return not any(rem)
-            remmask = 0
-            for r in range(k):
-                if rem[r]:
-                    remmask |= 1 << r
-            reach = {a: 1 << a for a in range(k) if y[a]}
-            hubs = 1 << h
-            f = [0] * NFULL
-            W = 0
-            for t in range(1, fut + 1):
-                hubs = Nm[hubs] & remmask
-                if not hubs:
-                    return False
-                al = 0
-                for h2 in popm[hubs]:
-                    al |= Am[s_ + t][h2]
-                for a in reach:
-                    reach[a] = Nm[reach[a]]
-                    f[reach[a] & al & remmask] += y[a]
-                    W += y[a]
-                f[hubs] += 1
-                W += 1
-            for i in range(k):      # f[m] = weight of the cells whose class set lies inside m
-                bit = 1 << i
-                for m in range(NFULL):
-                    if m & bit:
-                        f[m] += f[m ^ bit]
-            need = [0] * NFULL
-            for m in range(1, NFULL):
-                low = m & -m
-                need[m] = need[m ^ low] + rem[low.bit_length() - 1]
-            m = remmask
-            while m:
-                if need[m] > W - f[(NFULL - 1) ^ m]:
-                    return False
-                m = (m - 1) & remmask
-            return True
-
-        def gen_cols(s_, h, rem, prev):
-            allowed = [r for r in popm[Am[s_][h]] if rem[r] > 0]
-            if rnd is not None:
-                allowed.sort(key=lambda r: (-(prev[r] if prev else 0) * rnd.random(), -rem[r] * rnd.random()))
-            elif prev is not None:
-                allowed.sort(key=lambda r: (tabs[s_][r][h], -prev[r], -rem[r]))
-            else:
-                allowed.sort(key=lambda r: (tabs[s_][r][h], -rem[r]))
-            na = len(allowed)
-            suf = [0] * (na + 1)
-            for i in range(na - 1, -1, -1):
-                suf[i] = suf[i + 1] + rem[allowed[i]]
-            y = [0] * k
-
-            def rec(i, left):
-                if left == 0:
-                    yield y[:]
-                    return
-                if i == na or suf[i] < left:
-                    return
-                r = allowed[i]
-                for v in range(min(left, rem[r]), max(0, left - suf[i + 1]) - 1, -1):
-                    y[r] = v
-                    yield from rec(i + 1, left - v)
-                y[r] = 0
-            yield from rec(0, R)
-
-        def gen_moves(s_, h, rem, prev):
-            # count vectors reachable from the previous column by moving each row along an allowed
-            # pipeline pair: a perfect row matching exists by construction. Rows prefer their class.
-            amask = Am[s_][h]
-            src = [a for a in range(k) if prev[a]]
-            if rnd is not None:
-                rnd.shuffle(src)
-            succ = []
-            for a in src:
-                lst = [b for b in popm[Pm[a] & amask] if rem[b] > 0]
-                if not lst:
-                    return
-                if rnd is not None:
-                    rnd.shuffle(lst)
-                    if a in lst and rnd.random() < 0.8:
-                        lst.remove(a)
-                        lst.insert(0, a)
-                else:
-                    lst.sort(key=lambda b: (tabs[s_][b][h], b != a, -rem[b]))
-                succ.append(lst)
-            y = [0] * k
-            seen = set()
-
-            def rec(i):
-                if i == len(src):
-                    t = tuple(y)
-                    if t not in seen:
-                        seen.add(t)
-                        yield list(t)
-                    return
-                lst = succ[i]
-
-                def dist(j, left):
-                    if left == 0:
-                        yield from rec(i + 1)
-                        return
-                    if j == len(lst):
-                        return
-                    b = lst[j]
-                    cap = rem[b] - y[b]
-                    lo = left if j == len(lst) - 1 else 0
-                    for v in range(min(left, cap), lo - 1, -1):
-                        y[b] += v
-                        yield from dist(j + 1, left - v)
-                        y[b] -= v
-                yield from dist(0, prev[src[i]])
-            yield from rec(0)
-
-        def dfs(s_, hprev, yprev, rem):
-            if s_ == pp:
-                return True
-            key = (s_, hprev, tuple(yprev) if yprev else None, tuple(rem))
-            if key in fail:
-                return False
-            hubs = [h for h in range(k) if rem[h] > 0 and (hprev is None or Pm[hprev] >> h & 1)]
-            if rnd is not None:
-                rnd.shuffle(hubs)
-                if hprev in hubs and rnd.random() < 0.7:
-                    hubs.remove(hprev)
-                    hubs.insert(0, hprev)
-            else:
-                hubs.sort(key=lambda h: (h != hprev, -rem[h]))
-            for h in hubs:
-                rem[h] -= 1
-                for y in (gen_cols(s_, h, rem, None) if yprev is None else gen_moves(s_, h, rem, yprev)):
-                    nodes[0] += 1
-                    if nodes[0] & 127 == 0 and time.time() - t0 > tl:
-                        raise TimeoutError
-                    ym = 0
-                    for r in range(k):
-                        if y[r]:
-                            rem[r] -= y[r]
-                            ym |= 1 << r
-                    ok = ok_future(s_, h, y, rem) and dfs(s_ + 1, h, y, rem)
-                    for r in range(k):
-                        rem[r] += y[r]
-                    if ok:
-                        sol[s_] = (h, y)
-                        rem[h] += 1
-                        return True
-                rem[h] += 1
-            fail.add(key)
-            return False
-
-        try:
-            if not dfs(0, None, None, list(cnt)):
-                return None
-        except TimeoutError:
-            return None
-        # rows from the column counts: match each row's previous class to the next column's slots
-        g = [[0] * pp for _ in range(dp)]
-        for s_ in range(pp):
-            g[0][s_] = sol[s_][0]
-        col = [r for r in range(k) for _ in range(sol[0][1][r])]
-        for i in range(R):
-            g[i + 1][0] = col[i]
-        for s_ in range(1, pp):
-            slots = [r for r in range(k) for _ in range(sol[s_][1][r])]
-            match = [-1] * R
-
-            def aug(i, seen):
-                a = g[i + 1][s_ - 1]
-                for j in range(R):
-                    if not seen[j] and Pm[a] >> slots[j] & 1:
-                        seen[j] = True
-                        if match[j] < 0 or aug(match[j], seen):
-                            match[j] = i
-                            return True
-                return False
-            for i in range(R):
-                aug(i, [False] * R)
-            for j in range(R):
-                g[match[j] + 1][s_] = slots[j]
-        return g
-
-    def feasible_exact(C, D, budget_s):
-        stop = time.time() + budget_s
-        g = feas_dfs(C, D, min(0.15, budget_s), None)
-        tries = 0
-        while g is None and time.time() < stop:
-            tries += 1
-            g = feas_dfs(C, D, min(0.1 * (1 + tries // 4), stop - time.time()), rng)
-        return g
+        Am = [[sum(1 << r for r in range(k) if tb[s_][r][h] <= D) for h in range(k)] for s_ in range(pp)]
+        return make_solver(k, cnt, pp, dp, Pm, Am)(max(budget_s, 0.01))
 
     # ---- repair search: from a grid that meets C (and a looser D), free a few rows (always rows with
     # violations, sometimes the hub row) and re-fill them exactly with the same classes by a column-count
@@ -838,53 +1155,91 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
 
     t_dfs = time.time()
     # staircase over (C, D): for each pipeline threshold C (ascending), the smallest gradient threshold
-    # D that is feasible, restricted to pairs the fitted surrogate rates better than the best so far
+    # D that is feasible, restricted to pairs the fitted surrogate rates better than the best so far.
+    # The link model is refitted with all cost_fn values seen so far (the staircase grids are informative
+    # samples); if the fit changes, the staircase is redone under the new model.
     if dp > 1:
-        dvals = sorted({t[x][y] for t in tabs for x in range(k) for y in range(k) if t[x][y] < INF})
-        cur = min(wa * parts(g, tabs)[0] + wb * parts(g, tabs)[1] for _, g in scored)
         stair_end = min(time.time() + DFS_TIME, t_start + hard_cap - 1.0)
-        # the SA above may have missed the smallest feasible pipeline threshold: bisect below it
-        lo, hi = 0, min(ci0, len(pipe_vals) - 1)
-        while lo < hi and time.time() < stair_end:
-            mid_ = (lo + hi) // 2
-            if feasible_exact(pipe_vals[mid_], INF, 0.3) is not None:
-                hi = mid_
-            else:
-                lo = mid_ + 1
-        for C in pipe_vals[hi:]:
+        model = None
+        for round_ in range(3):
+            add_samples(100)
+            fit2 = fit_link_model()
+            if fit2 is not None:
+                if (fit2[2], fit2[3], fit2[4]) == model:
+                    break
+                model = (fit2[2], fit2[3], fit2[4])
+                _, (wa, wb, wc), (fit_act, fit_win, fit_eff), fit_ef, fit_el = fit2
+                pipe, dlat, dinv = link_tables(fit_act, fit_win, fit_eff)
+                pipe_vals = sorted({pipe[x][y] for x in range(k) for y in range(k) if pipe[x][y] < INF})
+                tabs = tables_for(fit_ef, fit_el)
+            elif round_ > 0:
+                break
+            dvals = sorted({t[x][y] for t in tabs for x in range(k) for y in range(k) if t[x][y] < INF})
+            cur = min(wa * parts(g, tabs)[0] + wb * parts(g, tabs)[1] for _, g in scored)
+            # Passes with growing time per check (cheap proofs and finds first, so a few hard checks cannot use up
+            # the window). For each pipeline threshold C (ascending) and the gradient thresholds D the surrogate
+            # rates better than the best so far: is the loosest feasible? then bisection for the smallest.
+            # Proved-infeasible and found (C, D) pairs are kept across passes.
+            inf_d = {}      # C -> largest D proved infeasible
+            feas_d = {}     # C -> smallest D with a grid
+            for p_i, per0 in enumerate((0.25, 1.0, 4.0)):
+                for C in (pipe_vals if p_i == 0 else pipe_vals[::-1]):    # later passes: larger C (near the best grids) first
+                    if time.time() > stair_end:
+                        break
+                    per = min(per0, stair_end - time.time())
+                    cand = [D for D in dvals if wa * C + wb * D < cur * SLACK and D > inf_d.get(C, -1.0)
+                            and D < feas_d.get(C, INF)]
+                    if not cand:
+                        if wa * C + wb * dvals[0] >= cur * SLACK and p_i == 0:
+                            break
+                        continue
+                    g = feasible_exact(C, cand[-1], per)
+                    if g is None:
+                        inf_d[C] = cand[-1]
+                        continue
+                    lo, hi = 0, len(cand) - 1
+                    if g == "TO":
+                        # undecided loosest D (many walks: hard leaves). Tighter D is often decided faster:
+                        # gallop up from the tightest candidate until a grid is found
+                        i_, step, g = 0, 1, None
+                        while i_ < len(cand) - 1 and time.time() < stair_end:
+                            r_ = feasible_exact(C, cand[i_], min(per, stair_end - time.time()))
+                            if isinstance(r_, list):
+                                g, hi = r_, i_
+                                break
+                            if r_ is None:
+                                inf_d[C] = max(inf_d.get(C, -1.0), cand[i_])
+                                lo = i_ + 1
+                            i_ += step
+                            step *= 2
+                        if g is None and p_i == 2:
+                            base = [h for _, h in scored if parts(h, tabs)[0] <= C]
+                            g = lns_repair(min(base, key=fsur_cd), C, cand[-1], per / 2) if base else None
+                            lo, hi = 0, len(cand) - 1
+                        if g is None:
+                            continue
+                    # cand[hi] feasible; find the smallest feasible
+                    while lo < hi and time.time() < stair_end:
+                        mid_ = (lo + hi) // 2
+                        g2 = feasible_exact(C, cand[mid_], min(per, stair_end - time.time()))
+                        if g2 == "TO" and p_i == 2:
+                            g2 = lns_repair(g, C, cand[mid_], max(0.0, min(per / 2, stair_end - time.time())))
+                        if isinstance(g2, list):
+                            hi, g = mid_, g2
+                        else:
+                            if g2 is None:
+                                inf_d[C] = max(inf_d.get(C, -1.0), cand[mid_])
+                            lo = mid_ + 1
+                    feas_d[C] = cand[hi]
+                    c1 = cost(grid_to_rm(g))
+                    rg = [r[::-1] for r in g]
+                    c2 = cost(grid_to_rm(rg))
+                    scored.append((c1, g))
+                    scored.append((c2, rg))
+                    C_, D_ = parts(g, tabs)
+                    cur = min(cur, wa * C_ + wb * D_)
             if time.time() > stair_end:
                 break
-            cand = [D for D in dvals if wa * C + wb * D < cur - 1e-9]
-            if not cand:
-                if wa * C + wb * dvals[0] >= cur:
-                    break
-                continue
-            per = max(0.3, (stair_end - time.time()) / 6)
-            g = feasible_exact(C, cand[-1], per / 2)
-            if g is None:
-                # repair the best grid seen so far that already meets this C
-                base = [h for _, h in scored if parts(h, tabs)[0] <= C]
-                if base:
-                    g = lns_repair(min(base, key=fsur_cd), C, cand[-1], per / 2)
-            if g is None:
-                continue
-            lo, hi = 0, len(cand) - 1     # cand[hi] feasible; find the smallest feasible
-            while lo < hi and time.time() < stair_end:
-                mid_ = (lo + hi) // 2
-                g2 = feasible_exact(C, cand[mid_], per / 2)
-                if g2 is None:
-                    g2 = lns_repair(g, C, cand[mid_], per / 2)
-                if g2 is not None:
-                    hi, g = mid_, g2
-                else:
-                    lo = mid_ + 1
-            c1 = cost(grid_to_rm(g))
-            rg = [r[::-1] for r in g]
-            c2 = cost(grid_to_rm(rg))
-            scored.append((c1, g))
-            scored.append((c2, rg))
-            C_, D_ = parts(g, tabs)
-            cur = min(cur, wa * C_ + wb * D_)
         scored.sort(key=lambda x: x[0])
         # focus the rest of the window on the most common miss: the best grid's C with a smaller D
         g = scored[0][1]
@@ -895,7 +1250,7 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
                 break
             left = stair_end - time.time()
             g2 = feasible_exact(C_, lower[-1], left / 2)
-            if g2 is None:
+            if g2 == "TO":
                 g2 = lns_repair(g, C_, lower[-1], stair_end - time.time())
             if g2 is None:
                 break
@@ -904,6 +1259,34 @@ def schedule(delay_ms, bandwidth_gbps, pp, dp, cost_fn, budget):
             rg = [r[::-1] for r in g]
             scored.append((cost(grid_to_rm(rg)), rg))
         scored.sort(key=lambda x: x[0])
+        # near-ties: the fitted gradient model can order almost equal gradient links wrongly (e.g. a small
+        # output layer on the last stage). Re-solve the best grid's C for the smallest D under nearby
+        # hypotheses (ef, el); cost_fn decides.
+        ens_end = min(time.time() + ENS_TIME, t_start + hard_cap - 1.0)
+        alts = [(fit_ef, fit_el + 0.02), (fit_ef, fit_el + 0.05), (fit_ef + 0.05, fit_el), (fit_ef - 0.05, fit_el),
+                (fit_ef, 0.0), (fit_ef, fit_el / 2), (fit_ef + 0.05, fit_el + 0.02), (fit_ef - 0.05, fit_el + 0.02)]
+        for ef_a, el_a in alts:
+            if ef_a < 0 or el_a < 0 or (ef_a, el_a) == (fit_ef, fit_el) or time.time() > ens_end:
+                continue
+            tabs_a = tables_for(ef_a, el_a)
+            g = scored[0][1]
+            C_ = parts(g, tabs_a)[0]
+            dv = sorted({t[x][y] for t in tabs_a for x in range(k) for y in range(k) if t[x][y] < INF})
+            D_ = parts(g, tabs_a)[1]
+            lower = [D for D in dv if D < D_ - 1e-12]
+            lo, hi, found = 0, len(lower), None      # smallest feasible D below D_ (bisection, exact)
+            while lo < hi and time.time() < ens_end:
+                mid_ = (lo + hi) // 2
+                r = feasible_exact(C_, lower[mid_], max(0.05, (ens_end - time.time()) / 3), tabs_a)
+                if isinstance(r, list):
+                    hi, found = mid_, r
+                else:
+                    lo = mid_ + 1
+            if found is not None:
+                scored.append((cost(grid_to_rm(found)), found))
+                rg = [r[::-1] for r in found]
+                scored.append((cost(grid_to_rm(rg)), rg))
+                scored.sort(key=lambda x: x[0])
     refine_end = min(time_cap + (time.time() - t_dfs), hard_cap)
 
     # ---- refinement with cost_fn: class-level swaps, hub-row and column-order moves ----

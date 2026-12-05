@@ -25,9 +25,32 @@ import topologies as T  # noqa: E402
 RUNS = os.path.join(os.path.dirname(HERE), "output", "opt_v2", "tune_runs.json")
 
 
+class _CpuClock:
+    """time-module shim: time() = process CPU time (lower run-to-run noise under shared load)."""
+    def __init__(self, real):
+        self._real = real
+
+    def time(self):
+        return self._real.process_time()
+
+    def __getattr__(self, a):
+        return getattr(self._real, a)
+
+
 def one(args):
-    path, n, seed = args
+    path, n, seed, cpu = args
     os.environ["OMP_NUM_THREADS"] = "1"
+    if cpu and not getattr(_CpuClock, "installed", False):
+        _CpuClock.installed = True
+        import importlib.machinery
+        import time as _t
+        orig_exec = importlib.machinery.SourceFileLoader.exec_module
+
+        def exec_patched(self, mod):
+            orig_exec(self, mod)
+            if mod.__name__ == "prog":
+                mod.time = _CpuClock(_t)
+        importlib.machinery.SourceFileLoader.exec_module = exec_patched
     return f"N{n}_s{seed}", G.run_program(path, T.make_topology(n, seed), REF.load_theta(), 30)
 
 
@@ -38,6 +61,7 @@ def main():
     ap.add_argument("--seeds", default="7000-7019")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--detail", action="store_true")
+    ap.add_argument("--cpu", action="store_true", help="program's time.time() = process CPU time (cached separately)")
     ap.add_argument("--rerun", action="store_true", help="ignore cached runs (wall-clock sensitive programs)")
     a = ap.parse_args()
     lo, hi = map(int, a.seeds.split("-"))
@@ -47,11 +71,11 @@ def main():
     runs = json.load(open(RUNS)) if os.path.exists(RUNS) else {}
     table = {}
     for p in a.programs:
-        h = hashlib.sha1(open(p, "rb").read()).hexdigest()[:12]
+        h = hashlib.sha1(open(p, "rb").read()).hexdigest()[:12] + ("_cpu" if a.cpu else "")
         got = {} if a.rerun else runs.get(h, {})
         todo = [nm for nm in names if nm not in got]
         with ProcessPoolExecutor(a.workers) as ex:
-            for nm, r in ex.map(one, [(os.path.abspath(p), int(nm[1:].split("_")[0]), int(nm.split("_s")[1])) for nm in todo]):
+            for nm, r in ex.map(one, [(os.path.abspath(p), int(nm[1:].split("_")[0]), int(nm.split("_s")[1]), a.cpu) for nm in todo]):
                 got[nm] = r
         runs = json.load(open(RUNS)) if os.path.exists(RUNS) else {}
         runs.setdefault(h, {}).update(got)
