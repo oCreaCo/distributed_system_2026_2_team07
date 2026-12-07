@@ -62,9 +62,11 @@ def run_one(program_path, topo):
 def main(program_path, split, out_path):
     scored, checks = T.topology_set(split)
     topos = scored + checks
-    # topologies are independent: one process each (the simulator is pure CPU, so they scale linearly)
-    with Pool(len(topos)) as pool:
-        results = dict(pool.starmap(run_one, [(program_path, t) for t in topos]))
+    # topologies are independent: one process each (the simulator is pure CPU, so they scale linearly);
+    # at most 14 at a time (the size of the base set), largest first, so the per-topology time limit stays meaningful
+    topos = sorted(topos, key=lambda t: -t["n"])
+    with Pool(min(len(topos), 14)) as pool:
+        results = dict(pool.starmap(run_one, [(program_path, t) for t in topos], chunksize=1))
     json.dump(results, open(out_path, "w"))
 
 

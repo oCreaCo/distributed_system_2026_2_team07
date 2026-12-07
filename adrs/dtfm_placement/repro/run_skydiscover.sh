@@ -9,6 +9,7 @@
 #   OPENROUTER_COURSE_PROJECT_KEY  required (course key, $50 cap). Never printed.
 #   OUT_NAME=<name>                output folder name under output/ (default main_<search>_<iterations>)
 #   INIT=<program.py>              initial program (default: the task's initial_program.py)
+#   CHECKPOINT=<dir>               resume from this checkpoint directory and run <iterations> more
 #   ROOT=<dir>                     task checkout to run against (default: this checkout). Use the worktree from
 #                                  setup_v1_worktree.sh to rerun under simulator v1, as the original runs did.
 # Prints wall time and the OpenRouter spend of the run (usage before/after from GET /api/v1/key).
@@ -23,6 +24,8 @@ CFG=$(realpath "${3:-$TASK/config.yaml}")
 OUT=$TASK/output/${OUT_NAME:-main_${SEARCH}_${ITERS}}
 INIT=$(realpath "${INIT:-$TASK/initial_program.py}")
 [ -e "$OUT" ] && { echo "refusing to overwrite $OUT" >&2; exit 1; }
+# resolved here, before the cd below; a missing checkpoint must stop the run instead of starting a fresh one
+[ -z "${CHECKPOINT:-}" ] || CHECKPOINT=$(realpath -e "$CHECKPOINT")
 : "${OPENROUTER_COURSE_PROJECT_KEY:?export OPENROUTER_COURSE_PROJECT_KEY first}"
 # EvoX's meta-search LLM may read OPENAI_API_KEY; keep every call on the course OpenRouter key
 export OPENAI_API_KEY="$OPENROUTER_COURSE_PROJECT_KEY"
@@ -38,7 +41,7 @@ mkdir -p "$TASK/output"
 cd "$HERE_ROOT/skydiscover"
 RC=0
 .venv/bin/skydiscover optimize "$INIT" "$TASK/evaluator.py" -c "$CFG" -s "$SEARCH" -i "$ITERS" \
-  -o "$OUT" > "$OUT.log" 2>&1 || RC=$?
+  -o "$OUT" ${CHECKPOINT:+--checkpoint "$CHECKPOINT"} > "$OUT.log" 2>&1 || RC=$?
 sleep 20  # let OpenRouter's usage counter catch up
 U1=$(usage)
 echo "=== done rc=$RC wall_s=$(( $(date +%s) - T0 )) usage_after=$U1 spent=$(python3 -c "print(round($U1 - $U0, 4))")"
