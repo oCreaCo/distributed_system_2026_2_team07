@@ -38,7 +38,7 @@ export OPENROUTER_COURSE_PROJECT_KEY=...     # LLM 실행에만 필요 (과목 �
 P=skydiscover/.venv/bin/python
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
 t['hop_lat']=0.0; t['sock_buf_mb']=4.5; t['fill_k']=14.0; json.dump(t, open('/tmp/init_v31.json','w'))"
-$P sim/fit.py --init /tmp/init_v31.json --out /tmp/theta_v31.json   # sim/theta.json (v3.1)과 차이 0
+$P sim/fit.py --init /tmp/init_v31.json --out /tmp/theta_v31.json   # sim/theta_v31.json (v3.1)과 차이 0
 $P -c "import json; t=json.load(open('adrs/dtfm_placement/output/sim_v1/theta.json')); t['dp_bw_eff']=0.9; \
 t['hop_lat']=0.5; json.dump(t, open('/tmp/init_v3.json','w'))"
 $P sim/fit.py --init /tmp/init_v3.json --out /tmp/theta_v3.json     # sim/theta_v3.json과 차이 0 (2026-12-05 확인)
@@ -88,6 +88,11 @@ $P adrs/dtfm_placement/baselines.py      # 3코어에서 8분
 - 캐시는 `sim/theta.json`과 같은 버전이어야 한다 ([simulator.md 8절](simulator.md#8-버전-전환)).
   다른 버전의 로컬 백업(gitignore): `output/sim_v2/`, `output/sim_v3/`, `output/sim_v31_deploy/`.
 - v1 캐시는 `adrs/dtfm_placement/output/sim_v1/`에 커밋되어 있다.
+- **시뮬레이터 선택 (2026-12-08).** 기본은 `sim/theta.json`(v3.2)과 위 두 캐시다. 환경 변수 `DTFM_SIM=<이름>`을 주면
+  `sim/theta_<이름>.json`으로 채점하고 캐시는 `adrs/dtfm_placement/cache/<이름>/`에 따로 둔다 (gitignore). 예:
+  `DTFM_SIM=v31 $P adrs/dtfm_placement/reference.py`로 v3.1 캐시를 만들고, 같은 변수를 준 채 평가기나
+  `repro/run_skydiscover.sh`를 실행한다. 평가기·기준선·`generalization.py` 등 `reference.load_theta()`를 쓰는 스크립트에
+  적용된다. `a100_score.py`와 `sim/` 아래 분석 스크립트는 자체 버전 인자를 쓴다.
 
 ## 3. v1 환경 (진화 당시 재현)
 
@@ -118,7 +123,9 @@ adrs/dtfm_placement/repro/setup_v1_worktree.sh ../team07_v1
 $P ../team07_v1/adrs/dtfm_placement/evaluator.py adrs/dtfm_placement/output/main_adaevolve_100/best/best_program.py train
 ```
 
-## 4. 현재 시뮬레이터(v3.1)로 채점
+## 4. 시뮬레이터 v3.1로 채점 (`DTFM_SIM=v31`)
+
+아래 기대값은 v3.1 기준이다. 기본 시뮬레이터가 v3.2로 바뀌었으므로 `export DTFM_SIM=v31`을 먼저 한다.
 
 ```bash
 for p in agent_cc/best_program.py main_evox_100/best/best_program.py main_adaevolve_100/best/best_program.py; do

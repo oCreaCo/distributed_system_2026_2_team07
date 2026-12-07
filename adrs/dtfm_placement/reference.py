@@ -25,12 +25,17 @@ import stepsim as SS  # noqa: E402
 import topologies as T  # noqa: E402
 
 BUDGET = 2000                       # simulator calls allowed per topology
-CACHE = os.path.join(HERE, "reference.json")
+# DTFM_SIM=<name> scores with sim/theta_<name>.json and keeps its own caches in cache/<name>/ (e.g. DTFM_SIM=v31 for
+# the previous default). Unset: sim/theta.json, with reference.json / baselines.json next to this file.
+SIM = os.environ.get("DTFM_SIM", "")
+THETA = os.path.join(ROOT, "sim", f"theta_{SIM}.json" if SIM else "theta.json")
+CACHE_DIR = os.path.join(HERE, "cache", SIM) if SIM else HERE
+CACHE = os.path.join(CACHE_DIR, "reference.json")
 MICRO_BATCHES, GA_STEPS = 64, 2
 
 
 def load_theta():
-    return list(json.load(open(os.path.join(ROOT, "sim", "theta.json"))).values())
+    return list(json.load(open(THETA)).values())
 
 
 def predict(theta, topo, rank_map):
@@ -76,6 +81,7 @@ def build():
     topos = [t for split in ("train", "heldout") for t in T.topology_set(split)[0]]
     with Pool(len(topos)) as pool:
         ref = dict(pool.map(reference_for, topos))
+    os.makedirs(CACHE_DIR, exist_ok=True)
     json.dump(ref, open(CACHE, "w"), indent=1)
     print(f"wrote {CACHE} ({len(ref)} topologies)")
 

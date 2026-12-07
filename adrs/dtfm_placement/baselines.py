@@ -20,7 +20,7 @@ import reference as REF  # noqa: E402  (sets up sys.path for stepsim / topologie
 import topologies as T
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CACHE = os.path.join(HERE, "baselines.json")
+CACHE = os.path.join(REF.CACHE_DIR, "baselines.json")
 GA_POPULATION = 100
 
 
@@ -108,6 +108,7 @@ def build():
     topos = [t for split in ("train", "heldout") for t in T.topology_set(split)[0]]
     with Pool(len(topos)) as pool:
         out = dict(pool.map(baselines_for, topos))
+    os.makedirs(REF.CACHE_DIR, exist_ok=True)
     json.dump(out, open(CACHE, "w"), indent=1)
     print(f"wrote {CACHE} ({len(out)} topologies)")
 
