@@ -1,0 +1,530 @@
+{
+ "_source": "All simulator numbers are simulator v3.2 (team07_wt/simv3, sim/theta.json == theta_v32.json; optv32 worktree has the same theta and caches). train/heldout: adrs/dtfm_placement/evaluator.py on each program (scratchpad v3deck/eval_*.json); random/greedy/ga_sim = combined_score / vs_X of the v32 AdaEvolve run; seed = initial_program.py evaluated directly. Curve: best-so-far from output/v32_{adaevolve,evox}_100 checkpoints (iteration stats jsonl for AdaEvolve; EvoX checkpoints 65/90 missing, filled from equal neighbours); ckpt20/ckpt30 re-evaluated. Validation: sim/loto_versions.json (v2, v3.2: MAPE, pairs, top-1, 17-run holdout) + per-topology LOTO on the 7 topologies of the 11-03 study (scratchpad v3deck/loto_pertopo_v32.py, same procedure as compare_versions.py); cost-model range from docs/simulator.md. Gap: scratchpad v3deck/gap_methods.py (generalization.py procedure, seeds 5000-5004, N16/32/64/128, budget 2000, 120 s limit, 2 workers on a loaded machine); best-known = min over dtfm, ga_sim, evox v32, adaevolve v32, opt_v31_fit and the simulated-annealing extra search gap_sa.py (100k simulator calls x 4 restarts per network; it beat opt_v31_fit by more than 0.01% on 6/20 networks, by at most 1.8%). A100: a100_score.py --label adaevolve run in simv3 (its 'v2' column is the current theta = v3.2); rerun check: scratchpad v3deck/a100_rerun.py. Slow hops: A100 configs a100_N8_agentcc_ht.json + summary.json, predictions with theta_v3/v31/v32 (slow_hops.py); v2 ratio from loto_versions.json. Cost: output/v32_*_100.run.txt. Cost-model ranking (validation.cm_*): scratchpad v3deck/costmodel_vs_sim.py, DT-FM paper cost model (k8s/run_scheduler.py, sizes as baselines.py) on the same 120 runs, groups and 1% pair rule as the simulator; ties count as wrong when the measured order differs.",
+ "main": "AdaEvolve",
+ "simulator": "v3.2 (sim/theta.json = theta_v32.json, rank0 fit)",
+ "validation": {
+  "cost_err_lo": 13.7,
+  "cost_err_hi": 40.0,
+  "sim_err_lo": 0.9,
+  "sim_err_hi": 5.6,
+  "pairs_pct": 96,
+  "pairs": "422 / 438",
+  "top1_mean": 0.22,
+  "top1_max": 1.99,
+  "loto_mape": 3.6,
+  "holdout17_mape": 2.1,
+  "cm_pairs": "247 / 438",
+  "cm_pairs_pct": 56,
+  "cm_tied_pairs": 84,
+  "cm_top1_mean": 12.2,
+  "cm_top1_max": 41
+ },
+ "validation_v2_vs_v3": {
+  "v2": {
+   "sim_err_lo": 6.0,
+   "sim_err_hi": 12.6,
+   "per_topology_loto_pct": {
+    "T1": 8.02,
+    "T2": 6.01,
+    "T3": 9.19,
+    "T4": 12.58,
+    "T5": 7.09,
+    "T6": 8.64,
+    "homo": 8.28
+   },
+   "loto_mape_all": 10.8,
+   "pairs": "391/438",
+   "pairs_pct": 89.3,
+   "top1_mean": 1.19,
+   "top1_max": 6.66,
+   "holdout17_mape": 11.6,
+   "holdout_ratio_abs_err": 7.1,
+   "holdout_sign": "8/10",
+   "holdout_geomean_pred": 1.175,
+   "holdout_geomean_meas": 1.139
+  },
+  "v3.2": {
+   "sim_err_lo": 0.9,
+   "sim_err_hi": 5.6,
+   "per_topology_loto_pct": {
+    "T1": 5.56,
+    "T2": 3.34,
+    "T3": 0.89,
+    "T4": 2.17,
+    "T5": 5.36,
+    "T6": 3.95,
+    "homo": 5.06
+   },
+   "loto_mape_all": 3.6,
+   "pairs": "422/438",
+   "pairs_pct": 96.3,
+   "top1_mean": 0.22,
+   "top1_max": 1.99,
+   "holdout17_mape": 2.1,
+   "holdout_ratio_abs_err": 1.6,
+   "holdout_sign": "10/10",
+   "holdout_geomean_pred": 1.141,
+   "holdout_geomean_meas": 1.139
+  }
+ },
+ "train": {
+  "random": 0.916,
+  "seed": 0.9786,
+  "greedy": 1.0322,
+  "ga_sim": 1.2249,
+  "adaevolve": 1.2453,
+  "evox": 1.2376
+ },
+ "heldout": {
+  "adaevolve": 1.3063,
+  "adaevolve_vs_ga_sim": 1.0127,
+  "evox": 1.2725,
+  "evox_vs_ga_sim": 0.9865,
+  "ga_sim": 1.2899
+ },
+ "main_vs_ga_train_pct": "1.7",
+ "main_vs_ga_heldout_pct": "1.3",
+ "curve": {
+  "iters": [
+   5,
+   10,
+   15,
+   20,
+   25,
+   30,
+   40,
+   50,
+   60,
+   70,
+   80,
+   90,
+   100
+  ],
+  "adaevolve": [
+   1.2179,
+   1.2179,
+   1.2179,
+   1.23,
+   1.2446,
+   1.2446,
+   1.2453,
+   1.2453,
+   1.2453,
+   1.2453,
+   1.2453,
+   1.2453,
+   1.2453
+  ],
+  "evox": [
+   1.1219,
+   1.2063,
+   1.2103,
+   1.2103,
+   1.2132,
+   1.2292,
+   1.2292,
+   1.2314,
+   1.2376,
+   1.2376,
+   1.2376,
+   1.2376,
+   1.2376
+  ],
+  "within_0.5pct_of_final_at_iter": {
+   "adaevolve": 24,
+   "evox": 51
+  },
+  "best_found_at_iter": {
+   "adaevolve": 37,
+   "evox": 51
+  },
+  "verified_by_reevaluation": {
+   "adaevolve_ckpt20": 1.23,
+   "evox_ckpt30": 1.2292
+  },
+  "ymin": 1.1,
+  "ymax": 1.26
+ },
+ "gap": {
+  "reference": "best-known",
+  "sizes": [
+   16,
+   32,
+   64,
+   128
+  ],
+  "dtfm": [
+   8.6,
+   36.8,
+   38.6,
+   25.9
+  ],
+  "ga_sim": [
+   1.5,
+   2.9,
+   6.9,
+   6.2
+  ],
+  "evox": [
+   6.0,
+   6.5,
+   9.4,
+   4.7
+  ],
+  "adaevolve": [
+   1.3,
+   1.7,
+   4.7,
+   4.3
+  ],
+  "opt_v31_fit": [
+   0.0,
+   0.0,
+   0.5,
+   0.6
+  ],
+  "ymax": 11,
+  "extra_search_improved": "7/20",
+  "extra_search_improvement_pct": [
+   0.08,
+   0.64,
+   1.79,
+   0.0,
+   0.91,
+   1.75,
+   0.08
+  ],
+  "times": {
+   "dtfm": {
+    "max_time_N128_s": 1350.4,
+    "max_time_all_s": 1350.4,
+    "runs_over_30s": 15
+   },
+   "ga_sim": {
+    "max_time_N128_s": 647.57,
+    "max_time_all_s": 647.57,
+    "runs_over_30s": 15
+   },
+   "evox": {
+    "max_time_N128_s": 5.92,
+    "max_time_all_s": 5.92,
+    "runs_over_30s": 0
+   },
+   "adaevolve": {
+    "max_time_N128_s": 8.35,
+    "max_time_all_s": 8.35,
+    "runs_over_30s": 0
+   },
+   "opt_v31_fit": {
+    "max_time_N128_s": 21.0,
+    "max_time_all_s": 21.0,
+    "runs_over_30s": 0
+   }
+  },
+  "per_topology_pct_slower": {
+   "N16_s5000": {
+    "best_known_s": 85.057,
+    "from": "ga_sim",
+    "dtfm": 1.11,
+    "ga_sim": 0.0,
+    "evox": 0.07,
+    "adaevolve": 0.07,
+    "opt_v31_fit": 0.0
+   },
+   "N16_s5001": {
+    "best_known_s": 70.993,
+    "from": "opt_v31_fit",
+    "dtfm": 0.6,
+    "ga_sim": 0.11,
+    "evox": 0.11,
+    "adaevolve": 0.11,
+    "opt_v31_fit": 0.0
+   },
+   "N16_s5002": {
+    "best_known_s": 47.148,
+    "from": "opt_v31_fit",
+    "dtfm": 11.77,
+    "ga_sim": 2.13,
+    "evox": 1.64,
+    "adaevolve": 0.05,
+    "opt_v31_fit": 0.0
+   },
+   "N16_s5003": {
+    "best_known_s": 56.814,
+    "from": "opt_v31_fit",
+    "dtfm": 28.51,
+    "ga_sim": 5.03,
+    "evox": 28.16,
+    "adaevolve": 6.13,
+    "opt_v31_fit": 0.0
+   },
+   "N16_s5004": {
+    "best_known_s": 81.069,
+    "from": "ga_sim",
+    "dtfm": 1.03,
+    "ga_sim": 0.0,
+    "evox": 0.08,
+    "adaevolve": 0.08,
+    "opt_v31_fit": 0.0
+   },
+   "N32_s5000": {
+    "best_known_s": 62.471,
+    "from": "sa",
+    "dtfm": 89.92,
+    "ga_sim": 2.99,
+    "evox": 17.84,
+    "adaevolve": 2.47,
+    "opt_v31_fit": 0.08
+   },
+   "N32_s5001": {
+    "best_known_s": 45.513,
+    "from": "opt_v31_fit",
+    "dtfm": 13.77,
+    "ga_sim": 0.83,
+    "evox": 0.6,
+    "adaevolve": 1.34,
+    "opt_v31_fit": 0.0
+   },
+   "N32_s5002": {
+    "best_known_s": 76.111,
+    "from": "opt_v31_fit",
+    "dtfm": 34.52,
+    "ga_sim": 1.63,
+    "evox": 2.16,
+    "adaevolve": 1.34,
+    "opt_v31_fit": 0.0
+   },
+   "N32_s5003": {
+    "best_known_s": 112.774,
+    "from": "adaevolve",
+    "dtfm": 5.77,
+    "ga_sim": 0.34,
+    "evox": 0.0,
+    "adaevolve": 0.0,
+    "opt_v31_fit": 0.0
+   },
+   "N32_s5004": {
+    "best_known_s": 47.938,
+    "from": "opt_v31_fit",
+    "dtfm": 40.07,
+    "ga_sim": 8.89,
+    "evox": 11.74,
+    "adaevolve": 3.37,
+    "opt_v31_fit": 0.0
+   },
+   "N64_s5000": {
+    "best_known_s": 45.711,
+    "from": "opt_v31_fit",
+    "dtfm": 6.06,
+    "ga_sim": 4.91,
+    "evox": 4.0,
+    "adaevolve": 0.06,
+    "opt_v31_fit": 0.0
+   },
+   "N64_s5001": {
+    "best_known_s": 65.063,
+    "from": "sa",
+    "dtfm": 93.7,
+    "ga_sim": 17.4,
+    "evox": 5.48,
+    "adaevolve": 4.06,
+    "opt_v31_fit": 0.64
+   },
+   "N64_s5002": {
+    "best_known_s": 52.511,
+    "from": "opt_v31_fit",
+    "dtfm": 40.99,
+    "ga_sim": 4.15,
+    "evox": 7.37,
+    "adaevolve": 4.77,
+    "opt_v31_fit": 0.0
+   },
+   "N64_s5003": {
+    "best_known_s": 22.519,
+    "from": "ga_sim",
+    "dtfm": 0.83,
+    "ga_sim": 0.0,
+    "evox": 0.01,
+    "adaevolve": 0.0,
+    "opt_v31_fit": 0.0
+   },
+   "N64_s5004": {
+    "best_known_s": 63.367,
+    "from": "sa",
+    "dtfm": 51.18,
+    "ga_sim": 8.09,
+    "evox": 30.38,
+    "adaevolve": 14.78,
+    "opt_v31_fit": 1.82
+   },
+   "N128_s5000": {
+    "best_known_s": 89.973,
+    "from": "sa",
+    "dtfm": 18.42,
+    "ga_sim": 3.01,
+    "evox": 0.84,
+    "adaevolve": 0.86,
+    "opt_v31_fit": 0.0
+   },
+   "N128_s5001": {
+    "best_known_s": 96.408,
+    "from": "sa",
+    "dtfm": 22.98,
+    "ga_sim": 2.03,
+    "evox": 1.24,
+    "adaevolve": 2.52,
+    "opt_v31_fit": 0.91
+   },
+   "N128_s5002": {
+    "best_known_s": 72.405,
+    "from": "sa",
+    "dtfm": 33.81,
+    "ga_sim": 6.75,
+    "evox": 9.23,
+    "adaevolve": 3.55,
+    "opt_v31_fit": 1.78
+   },
+   "N128_s5003": {
+    "best_known_s": 63.562,
+    "from": "sa",
+    "dtfm": 22.93,
+    "ga_sim": 7.76,
+    "evox": 7.46,
+    "adaevolve": 8.39,
+    "opt_v31_fit": 0.08
+   },
+   "N128_s5004": {
+    "best_known_s": 61.97,
+    "from": "opt_v31_fit",
+    "dtfm": 31.51,
+    "ga_sim": 11.46,
+    "evox": 4.57,
+    "adaevolve": 5.99,
+    "opt_v31_fit": 0.0
+   }
+  },
+  "how": "best-known = min over dtfm, ga_sim, evox v32, adaevolve v32, opt_v31_fit (2000-call budget, 120 s limit) and simulated annealing on the v3.2 simulator (100000 calls x 4 restarts per topology)"
+ },
+ "a100": {
+  "dtfm": [
+   77.8,
+   73.0,
+   95.5
+  ],
+  "main": [
+   59.5,
+   67.2,
+   86.3
+  ],
+  "topologies": [
+   "N8_s100",
+   "N8_s101",
+   "N8_s102"
+  ],
+  "geo": "1.16",
+  "sim": "1.15",
+  "sim_v2": "1.17",
+  "sim_v32": {
+   "ratio_per_topology": [
+    1.242,
+    1.101,
+    1.11
+   ],
+   "geomean": 1.149,
+   "pred_s_dtfm": [
+    75.95,
+    72.53,
+    94.53
+   ],
+   "pred_s_main": [
+    61.17,
+    65.91,
+    85.13
+   ]
+  },
+  "rerun_same_placements": {
+   "N8_s100": {
+    "identical": false,
+    "equivalent_by_symmetry": false,
+    "pred_s_measured_placement": 61.17,
+    "pred_s_rerun_placement": 57.67
+   },
+   "N8_s101": {
+    "identical": false,
+    "equivalent_by_symmetry": false,
+    "pred_s_measured_placement": 65.91,
+    "pred_s_rerun_placement": 65.91
+   },
+   "N8_s102": {
+    "identical": false,
+    "equivalent_by_symmetry": false,
+    "pred_s_measured_placement": 85.13,
+    "pred_s_rerun_placement": 84.09
+   },
+   "rerun_pred_geomean_vs_dtfm": 1.177,
+   "applies": "no (only N8_s101 has the same predicted time; s100 and s102 differ)"
+  }
+ },
+ "slow_hops": {
+  "topology": "N8_s1",
+  "measured_s": {
+   "dtfm": 65.03,
+   "agent_cc": 79.12
+  },
+  "ratio_measured": 0.822,
+  "ratio_v2": 1.023,
+  "ratio_v3": 0.923,
+  "ratio_v31": 0.831,
+  "ratio_v32": 0.835,
+  "pred_s_v32": {
+   "dtfm": 64.72,
+   "agent_cc": 77.47
+  },
+  "pipeline_hop_delays_ms": {
+   "dtfm": [
+    [
+     2.81,
+     2.81,
+     38.66
+    ],
+    [
+     1.76,
+     1.76,
+     1.76
+    ]
+   ],
+   "agent_cc": [
+    [
+     29.93,
+     1.76,
+     1.76
+    ],
+    [
+     38.66,
+     38.66,
+     29.93
+    ]
+   ]
+  },
+  "slow_pipeline_hops_over_20ms": {
+   "dtfm": [
+    38.66
+   ],
+   "agent_cc": [
+    29.93,
+    38.66,
+    38.66,
+    29.93
+   ]
+  }
+ },
+ "cost": {
+  "adaevolve_iterations": 100,
+  "adaevolve_wall_s": 4129,
+  "evox_wall_s": 4299,
+  "both_runs_spent_usd": 6.09,
+  "logged_adaevolve_spent_usd": 5.85,
+  "logged_evox_spent_usd": 6.09,
+  "note": "runs were concurrent with the same usage_before (21.67); per-run 'spent' overlaps, both runs together cost 27.76-21.67 = 6.09 USD"
+ }
+}
