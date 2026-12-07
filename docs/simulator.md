@@ -1,6 +1,6 @@
 # 시뮬레이터 현재 상태 (v3.1)
 
-최종 갱신: 2026-12-05 (round 10: v3.2 추가, 기본값은 v3.1 유지). 시뮬레이터의 기준 문서다.
+최종 갱신: 2026-12-05 (round 10: v3.2 추가; 12-05 저녁 기본값을 v3.2로 전환). 시뮬레이터의 기준 문서다.
 순서: 용어(0) → 예측 대상과 현재 모델 v3.1, 새 버전 v3.2, 이전 모델 v3·v2(1) → 파라미터(2) → 보정 데이터(3) → 검증(4) → 알려진 오차(5)
 → 채점·탐색에 주는 영향(6) → 버전(7) → 버전 전환(8).
 코드는 `sim/stepsim.py`(모델; docstring에 같은 식), `sim/fit.py`(보정), `sim/compare_versions.py`(버전 비교), 기본 θ는 `sim/theta.json`.
@@ -105,7 +105,7 @@ T_iter  = G·(max_replica T_fwd + max_replica T_bwd) + overlap(opt_per_gparam ·
 - 예측 전용으로 channel 수를 직접 줄 수 있다: `RunSpec(..., p2p_channels=1 또는 2)` (round 5). 기본값 None은 위 c(S) 규칙이고,
   v2·v3는 이 값을 쓰지 않는다. A100 계획에서 `NCCL_NCHANNELS_PER_NET_PEER`를 바꾼 run을 예측할 때 쓴다 (5절).
 
-### v3.2 (round 10, θ 15개, `sim/theta_v32.json`; 기본값 아님)
+### v3.2 (round 10, θ 15개, `sim/theta_v32.json`; 12-05 저녁부터 기본값)
 
 v3.1의 cycle 식에 testbed의 Linux·netem 기본 동작 두 가지를 넣었다. 둘 다 고정 상수이고 적합하지 않는다.
 
@@ -431,7 +431,7 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 
 - **v3.2로 재채점** (round 10, 별도 캐시 `adrs/dtfm_placement/output/sim_v32/`, `sim/scratch/r10_scores/`; 기본 캐시는 그대로):
   agent_cc 1.207 / 1.212 (vs_ga_sim 0.985 / 0.940), EvoX 1.207 / 1.209 (0.985 / 0.938), adaevolve 1.244 / 1.308 (1.016 / 1.014).
-  순서는 v3.1과 같다. 기본값을 v3.2로 바꾸려면 `sim/theta_v32.json`과 이 캐시를 기본 자리로 옮긴다 (8절).
+  순서는 v3.1과 같다. 12-05 저녁 이 θ와 캐시를 기본 자리로 옮겼다 (8절).
 
 ### 채점 가정: optimizer 경합과 배포 변형 (round 8, [worklog](worklog/2026-12-05_0930_simulator-v3-round8.md))
 
@@ -508,15 +508,16 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
 
 ## 8. 버전 전환
 
-- `stepsim.predict(theta, spec)`은 θ 길이로 모델을 고른다: 10개 v2, 11개 v3, 13개 v3.1, 15개 v3.2. 코드 하나가 네 모델을 모두 계산하고,
+- `stepsim.predict(theta, spec)`은 θ 길이로 모델을 고른다: 10개 v2, 11개 v3, 13개 v3.1, 15개 v3.2. 기본값은 v3.2다 (12-05 저녁 전환, 이전 기본 v3.1). 코드 하나가 네 모델을 모두 계산하고,
   v1은 다른 코드가 필요하다 (7절 표).
 
   | θ 파일 | 모델 | 보정 목표 | 용도 |
   |---|---|---|---|
-  | `sim/theta.json` | v3.1 | rank0 | **기본값.** 채점 도구가 읽는다 |
+  | `sim/theta.json` | v3.2 | rank0 | **기본값** (= `sim/theta_v32.json`). 채점 도구가 읽는다 |
+  | `sim/theta_v31.json` | v3.1 | rank0 | 12-05 저녁까지의 기본값 |
   | `sim/theta_v31_phase.json` | v3.1 | phase | 다음 재보정 때 권장하는 목표 (4절 끝), 기본값 아님 |
   | `sim/theta_v31_deploy.json` | v3.1 | rank0 | 배포 변형: `opt_per_gparam`만 2.10 (6절 끝), 예측 전용 |
-  | `sim/theta_v32.json`, `sim/theta_v32_phase.json` | v3.2 | rank0 / phase | round 10 새 버전 (1절, 4절 끝), 기본값 아님 |
+  | `sim/theta_v32.json`, `sim/theta_v32_phase.json` | v3.2 | rank0 / phase | round 10 (1절, 4절 끝); rank0 θ가 기본값과 같다 |
   | `sim/theta_v3.json`, `sim/theta_v3_phase.json` | v3 | rank0 / phase | 비교용 |
   | `sim/theta_v2_phase.json`, v2 θ (`git show dae7feb:sim/theta.json`) | v2 | phase / rank0 | 비교용, MILP |
   | `adrs/dtfm_placement/output/sim_v1/theta.json` | v1 | rank0 | v1 코드와 함께 (reproduce.md 3절) |
@@ -524,10 +525,10 @@ v3.1은 채택을 정한 뒤 `compare_versions.py`가 출력한 값이다 (선�
   - 모든 θ의 재현 명령은 [reproduce.md](reproduce.md#1-시뮬레이터-보정) 1절에 있다 (2026-12-05 정리 때 전부 차이 0으로 재현).
   - `sim/*.json`은 gitignore라 θ 파일을 커밋하려면 `git add -f`가 필요하다. `sim/loto_versions.json`은 커밋하지 않는다.
   - 로컬 백업(gitignore): v2 `adrs/dtfm_placement/output/sim_v2/`(θ = dae7feb와 같음, 캐시), v3 `output/sim_v3/`(캐시),
-    배포 변형 `output/sim_v31_deploy/`(θ, 캐시), v3.2 `output/sim_v32/`(θ, 캐시; `sim/scratch/r10_build_v32.py`).
+    배포 변형 `output/sim_v31_deploy/`(θ, 캐시), v3.2 `output/sim_v32/`(θ, 캐시; `sim/scratch/r10_build_v32.py`; 기본 캐시와 같음), v3.1 `output/sim_v31/`(θ, 캐시; 전환 전 기본 캐시).
 - **채점 버전을 바꾸려면** 채점 도구(`evaluator.py`, `reference.py`, `baselines.py`, `a100_score.py`, `exact_milp.py`)가 모두
   `sim/theta.json`을 읽으므로 그 파일을 바꾸고 `reference.json`·`baselines.json` 캐시도 같은 버전으로 다시 만든다
   ([reproduce.md](reproduce.md#2-기준선-캐시) 2절). 캐시와 θ를 섞으면 점수가 틀린다. 파일을 바꾸지 않고 다른 버전으로 채점하려면
-  `sim/scratch/score_ver.py <prog> <train|heldout> <v2|v3|v31|v31_deploy|v32>`(위 백업 캐시를 쓴다)를 쓴다.
+  `sim/scratch/score_ver.py <prog> <train|heldout> <v2|v3|v31|v31_deploy|v32>`(v32는 기본 캐시, 나머지는 위 백업 캐시를 쓴다)를 쓴다.
 - `RunSpec(..., p2p_channels=1 또는 2)`는 v3.1에서만 쓰는 예측 전용 설정이다 (1절).
 - `sim/compare_versions.py`는 v1·P only·v2·v3·v3.1·v3.2와 v2·v3·v3.1·v3.2의 phase 목표 행을 같은 절차로 다시 보정해 비교한다 (4절).

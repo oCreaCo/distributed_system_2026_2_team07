@@ -51,8 +51,8 @@
   T_phase = (M − 1)·P + Σ계산 + 14·Σhop 지연. round 3 이벤트 모델(NCCL 커널 직렬화, p2p channel, TCP window·slow start,
   공유 netem 큐)의 닫힌 식 근사이고 파이프라인 적합 파라미터는 없다 (소켓 버퍼 4.5 MiB, fill 14 고정). DP는 NCCL ring chain
   (reduce + broadcast), optimizer는 DP 전송과 겹친다. N64 1회 약 0.15 ms.
-- **버전 전환.** `stepsim.predict(theta, spec)`은 θ 길이로 고른다: 10개 v2, 11개 v3, 13개 v3.1.
-  파일은 `sim/theta.json`(v3.1), `sim/theta_v3.json`, v2 θ `git show dae7feb:sim/theta.json`(로컬 사본
+- **버전 전환.** `stepsim.predict(theta, spec)`은 θ 길이로 고른다: 10개 v2, 11개 v3, 13개 v3.1, 15개 v3.2.
+  파일은 `sim/theta.json`(v3.2, 12-05 저녁부터 기본), `sim/theta_v31.json`(이전 기본, 캐시 `output/sim_v31/`), `sim/theta_v3.json`, v2 θ `git show dae7feb:sim/theta.json`(로컬 사본
   `adrs/dtfm_placement/output/sim_v2/theta.json`). phase 목표로 보정한 같은 모델은 `sim/theta_v31_phase.json`,
   `sim/theta_v3_phase.json`, `sim/theta_v2_phase.json`(기본값 아님). 전체 표는 [simulator.md 8절](simulator.md#8-버전-전환).
   보정 목표는 `fit.py --targets rank0`(기본, 기존 θ를 차이 0으로 재현) / `phase`.
