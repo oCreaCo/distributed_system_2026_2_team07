@@ -1,0 +1,39 @@
+{
+  "id": "5a3e87de-073c-4546-b51e-e515f77af528",
+  "generation": 12,
+  "iteration": 98,
+  "timestamp": 1796455644.2887404,
+  "parent_id": "7eaae043-43e6-4a4d-b74d-4120e950000f",
+  "metrics": {
+    "combined_score": 1.2034411950620516,
+    "failures": 0,
+    "vs_random": 1.3484126659400402,
+    "mean_regret_vs_optimum_N8": 0.0,
+    "mean_time_s": 4.561414397140782,
+    "vs_ga_sim": 0.9855380470819792,
+    "vs_greedy": 1.184826577020835,
+    "speedup_vs_dtfm_N8": 1.2893803847946232,
+    "speedup_vs_dtfm_N16": 1.1222472346420436,
+    "speedup_vs_dtfm_N32": 1.1698333842146802,
+    "speedup_vs_dtfm_N64": 1.2390986425060604,
+    "artifacts": {
+      "feedback": "Per topology (predicted seconds per iteration, lower is better):\nN8_s0:   41.79s  (DT-FM GA   59.24s, random   41.79s, optimum   41.79s)  calls=2000  time=2.7s\nN8_s1:   62.69s  (DT-FM GA   63.47s, random   62.69s, optimum   62.69s)  calls=2000  time=2.8s\nN8_s2:   51.37s  (DT-FM GA   76.74s, random   51.37s, optimum   51.37s)  calls=2000  time=2.6s\nN16_s0:   56.24s  (DT-FM GA   59.63s, random   77.23s)  calls=2000  time=3.3s\nN16_s1:   58.91s  (DT-FM GA   69.06s, random   61.91s)  calls=2000  time=3.2s\nN16_s2:   57.43s  (DT-FM GA   65.29s, random   57.49s)  calls=2000  time=3.3s\nN32_s0:   74.11s  (DT-FM GA   97.65s, random  131.40s)  calls=2000  time=5.1s\nN32_s1:   62.48s  (DT-FM GA   71.71s, random   98.44s)  calls=2000  time=4.8s\nN32_s2:   70.86s  (DT-FM GA   75.01s, random  113.04s)  calls=2000  time=5.0s\nN64_s0:   78.29s  (DT-FM GA   80.03s, random  128.58s)  calls=2000  time=9.1s\nN64_s1:   80.65s  (DT-FM GA  104.95s, random  153.06s)  calls=2000  time=9.2s\nN64_s2:   68.56s  (DT-FM GA   98.05s, random  123.44s)  calls=2000  time=9.3s"
+    },
+    "test_combined_score": 1.2034411950620516,
+    "test_failures": 0,
+    "test_vs_random": 1.3484126659400402,
+    "test_mean_regret_vs_optimum_N8": 0.0,
+    "test_mean_time_s": 3.748996707716807,
+    "test_vs_ga_sim": 0.9855380470819792,
+    "test_vs_greedy": 1.184826577020835,
+    "test_speedup_vs_dtfm_N8": 1.2893803847946232,
+    "test_speedup_vs_dtfm_N16": 1.1222472346420436,
+    "test_speedup_vs_dtfm_N32": 1.1698333842146802,
+    "test_speedup_vs_dtfm_N64": 1.2390986425060604,
+    "test_artifacts": {
+      "feedback": "Per topology (predicted seconds per iteration, lower is better):\nN8_s0:   41.79s  (DT-FM GA   59.24s, random   41.79s, optimum   41.79s)  calls=2000  time=2.4s\nN8_s1:   62.69s  (DT-FM GA   63.47s, random   62.69s, optimum   62.69s)  calls=2000  time=2.1s\nN8_s2:   51.37s  (DT-FM GA   76.74s, random   51.37s, optimum   51.37s)  calls=2000  time=1.6s\nN16_s0:   56.24s  (DT-FM GA   59.63s, random   77.23s)  calls=2000  time=2.3s\nN16_s1:   58.91s  (DT-FM GA   69.06s, random   61.91s)  calls=2000  time=2.7s\nN16_s2:   57.43s  (DT-FM GA   65.29s, random   57.49s)  calls=2000  time=2.7s\nN32_s0:   74.11s  (DT-FM GA   97.65s, random  131.40s)  calls=2000  time=2.5s\nN32_s1:   62.48s  (DT-FM GA   71.71s, random   98.44s)  calls=2000  time=4.0s\nN32_s2:   70.86s  (DT-FM GA   75.01s, random  113.04s)  calls=2000  time=4.1s\nN64_s0:   78.29s  (DT-FM GA   80.03s, random  128.58s)  calls=2000  time=7.8s\nN64_s1:   80.65s  (DT-FM GA  104.95s, random  153.06s)  calls=2000  time=8.4s\nN64_s2:   68.56s  (DT-FM GA   98.05s, random  123.44s)  calls=2000  time=9.0s"
+    }
+  },
+  "language": "python",
+  "saved_at": 1796455733.415504
+}
