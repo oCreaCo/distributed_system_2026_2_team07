@@ -55,6 +55,9 @@ A100 검증:
 | 순위 보존 (PP4×DP2, 21 run) | Spearman 0.85 / 0.93 / 0.34, top-1 2/3 | [0530](worklog/2026-11-15_0530_a100-ranking-check.md) |
 | calib2 (PP8, PP4×DP2, PP2×DP4, 26 run) | 순서 6개 중 5개 유지. PP8은 12–47% 과소 추정. 방향 효과 최대 7.6%. 실측 대역폭은 tc 설정의 50–88% | [0858](worklog/2026-11-15_0858_a100-calib2-data.md) |
 | agent_cc 실측 채점 (N8 10개, 17 run) | DT-FM 대비 1.139배 (train 1.18 / held-out 1.16 / 새 topology 1.09). N8_s1은 0.82 | [1633](worklog/2026-11-15_1633_a100-measured-score-agent-cc.md) |
+| v3.2 최적 배치 실측 (12-10, N8 14개, 20 run) | PP4×DP2 10개에서 DT-FM 대비 1.176배 (예측 1.177; train 1.27 / held-out 1.19 / 새 topology 1.10). N8_s1 0.82 → 1.00. PP2×DP4 4개 1.162배 (예측 1.170) | [0310](worklog/2026-12-10_0310_a100-v32-measured.md) |
+| 방법별 실측 (12-10, N8 14개, 124 run) | DT-FM 대비 PP4×DP2 / PP2×DP4: DT-FM GA + simulator 1.172 / 1.131 (simulator v2면 1.172 / 1.020), AdaEvolve·agent_cc·opt 계열 1.175–1.177 / 1.162–1.174. v3.2로 탐색한 방법끼리는 측정 편차(±1%) 안이다. 124 run 예측 오차 v3.2 2.1%, v2 13.7% | [0310 추가](worklog/2026-12-10_0310_a100-v32-measured.md#추가-12-10-오후-방법별-실측-batch-314) |
+| N = 4, 6 실측 (12-10, network 7개, 11 run) | DT-FM 대비 AdaEvolve: N6 PP3×DP2 1.021 (예측 1.034), N4 PP2×DP2 1.107 (예측 1.165). 7개 중 3개는 DT-FM 배치가 이미 최적. 반복 시간 예측 오차 평균 6.1%, 최대 21% (N = 8은 2.1% / 6.2%) | [2210](worklog/2026-12-10_2210_a100-small-n-measured.md) |
 
 ## 해석상 주의점
 

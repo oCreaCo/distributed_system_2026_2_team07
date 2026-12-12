@@ -6,6 +6,7 @@ The simulator is only reachable through the budgeted cost_fn handed to schedule(
 """
 import importlib.util
 import json
+import os
 import signal
 import sys
 import time
@@ -16,7 +17,7 @@ import evaluator as E
 import reference as REF
 import topologies as T
 
-TOPOLOGY_TIME_LIMIT_S = 30
+TOPOLOGY_TIME_LIMIT_S = int(os.environ.get("DTFM_TIME_LIMIT_S", 30))   # official: 30
 
 
 class BudgetExceeded(Exception):

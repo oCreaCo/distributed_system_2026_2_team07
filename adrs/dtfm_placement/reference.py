@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import stepsim as SS  # noqa: E402
 import topologies as T  # noqa: E402
 
-BUDGET = 2000                       # simulator calls allowed per topology
+BUDGET = int(os.environ.get("DTFM_BUDGET", 2000))   # simulator calls allowed per topology (official: 2000)
 # DTFM_SIM=<name> scores with sim/theta_<name>.json and keeps its own caches in cache/<name>/ (e.g. DTFM_SIM=v31 for
 # the previous default). Unset: sim/theta.json, with reference.json / baselines.json next to this file.
 SIM = os.environ.get("DTFM_SIM", "")
