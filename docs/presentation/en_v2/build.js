@@ -143,19 +143,27 @@ pres.addSection({ title: SEC[0] });
 // 3. Parallel training
 {
   const s = content(SEC[0], "BACKGROUND", "Large models are trained across many GPUs", "Model: GPT-3 XL (24 layers), as in DT-FM · 128 micro-batches per iteration");
-  const gx = 1.6, gy = 2.55, bw = 1.05, bh = 0.62, dx = 1.55, dy = 1.45;
-  for (let st = 0; st < 4; st++) tb(s, `Stage ${st}`, { x: gx + st * dx - 0.1, y: 2.05, w: bw + 0.2, h: 0.3, fontSize: 15, bold: true, color: COL.muted, align: "center" });
+  const gx = 2.1, gy = 2.8, bw = 0.95, bh = 0.62, dx = 1.5, dy = 1.4;
+  const right = gx + 3 * dx + bw;
+  // one pipeline (a replica) = a tinted band; one data-parallel group (a stage) = a dashed outline around its column
   for (let r = 0; r < 2; r++) {
-    tb(s, `Replica ${r}`, { x: X0 - 0.05, y: gy + r * dy + bh + 0.08, w: 1.6, h: 0.3, fontSize: 15, bold: true, color: COL.muted });
-    for (let st = 0; st < 4; st++) {
-      box(s, gx + st * dx, gy + r * dy, bw, bh, "GPU", { fill: COL.white, lineColor: COL.navy, color: COL.navy });
-      if (st < 3) arrow(s, gx + st * dx + bw + 0.04, gy + r * dy + bh / 2, gx + (st + 1) * dx - 0.04, gy + r * dy + bh / 2, COL.blue, 2.5);
-    }
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: gy + r * dy - 0.17, w: right + 0.33 - X0, h: bh + 0.34, rectRadius: 0.1, fill: { color: COL.tintBlue }, line: { color: COL.blue, width: 1.5 } });
+    tb(s, `Replica ${r}`, { x: X0 + 0.1, y: gy + r * dy, w: 0.85, h: bh, fontSize: 14, bold: true, color: COL.blue, valign: "middle" });
   }
-  for (let st = 0; st < 4; st++) line(s, gx + st * dx + bw / 2, gy + bh + 0.04, gx + st * dx + bw / 2, gy + dy - 0.04, COL.orange, 3, "dash");
+  for (let st = 0; st < 4; st++) {
+    tb(s, `Stage ${st}`, { x: gx + st * dx - 0.1, y: gy - 0.78, w: bw + 0.2, h: 0.3, fontSize: 14, bold: true, color: COL.orange, align: "center" });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: gx + st * dx - 0.1, y: gy - 0.42, w: bw + 0.2, h: dy + bh + 0.84, rectRadius: 0.1, fill: { color: COL.white, transparency: 100 }, line: { color: COL.orange, width: 2, dashType: "dash" } });
+    line(s, gx + st * dx + bw / 2, gy + bh + 0.04, gx + st * dx + bw / 2, gy + dy - 0.04, COL.orange, 3, "dash");
+  }
+  for (let r = 0; r < 2; r++) for (let st = 0; st < 4; st++) {
+    box(s, gx + st * dx, gy + r * dy, bw, bh, "GPU", { fill: COL.white, lineColor: COL.navy, color: COL.navy });
+    if (st < 3) arrow(s, gx + st * dx + bw + 0.04, gy + r * dy + bh / 2, gx + (st + 1) * dx - 0.04, gy + r * dy + bh / 2, COL.blue, 2.5);
+  }
   // legend
-  line(s, X0, 5.75, X0 + 0.6, 5.75, COL.blue, 2.5); tb(s, "activations, every micro-batch (8 MB)", { x: X0 + 0.75, y: 5.6, w: 5.6, h: 0.32, fontSize: 16 });
-  line(s, X0, 6.2, X0 + 0.6, 6.2, COL.orange, 3, "dash"); tb(s, "gradient sync, every iteration (hundreds of MB)", { x: X0 + 0.75, y: 6.05, w: 6.0, h: 0.32, fontSize: 16 });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: 5.68, w: 0.6, h: 0.26, rectRadius: 0.05, fill: { color: COL.tintBlue }, line: { color: COL.blue, width: 1.5 } });
+  tb(s, [b("PP group", COL.blue), t(" = one replica: activations, every micro-batch (8 MB)")], { x: X0 + 0.75, y: 5.65, w: 6.2, h: 0.32, fontSize: 15 });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: 6.13, w: 0.6, h: 0.26, rectRadius: 0.05, fill: { color: COL.white }, line: { color: COL.orange, width: 2, dashType: "dash" } });
+  tb(s, [b("DP group", COL.orange), t(" = one stage: gradient sync, every iteration (100s of MB)")], { x: X0 + 0.75, y: 6.1, w: 6.2, h: 0.32, fontSize: 15 });
   card(s, 8.1, 2.0, XR - 8.1, 1.95, { label: "PIPELINE PARALLELISM (PP)", head: "Split layers into stages", body: "Each micro-batch flows stage 0 → 1 → … in a pipeline" });
   card(s, 8.1, 4.15, XR - 8.1, 1.95, { label: "DATA PARALLELISM (DP)", head: "Replicate the pipeline", body: "GPUs of one stage sync gradients through replica 0" });
 }
@@ -321,10 +329,10 @@ pres.addSection({ title: SEC[4] });
 {
   const r = D.train;
   const s = content(SEC[4], "STEP 3 · SEARCH", `The evolved program is ${r.adaevolve.toFixed(2)}× faster than DT-FM`, "× faster than DT-FM’s placement, 12 networks used in the search (simulator); same 2,000-call budget for every searcher");
-  const labels = ["DT-FM (original)", "Random search", "Starting program", "Greedy", "DT-FM GA + our simulator", "EvoX", "AdaEvolve"];
-  const vals = [1.0, r.random, r.seed, r.greedy, r.ga_sim, r.evox, r.adaevolve];
+  const labels = ["DT-FM (original)", "Random search", "Starting program", "DT-FM GA + our simulator", "EvoX", "AdaEvolve"];
+  const vals = [1.0, r.random, r.seed, r.ga_sim, r.evox, r.adaevolve];
   s.addChart(pres.charts.BAR, [{ name: "score", labels, values: vals }], Object.assign({}, chartFrame, {
-    x: X0, y: 2.0, w: 7.4, h: 4.45, barDir: "bar", chartColors: [HEX.navy, HEX.gray, HEX.gray, HEX.gray, HEX.blue, HEX.gray, HEX.orange],
+    x: X0, y: 2.0, w: 7.4, h: 4.45, barDir: "bar", chartColors: [HEX.navy, HEX.gray, HEX.gray, HEX.blue, HEX.gray, HEX.orange],
     valAxisMinVal: 0.9, valAxisMaxVal: 1.3, valAxisMajorUnit: 0.1, valAxisLabelFormatCode: "0.0", showValue: true, dataLabelFormatCode: "0.000", dataLabelPosition: "outEnd", showLegend: false, barGapWidthPct: 45, catAxisOrientation: "maxMin",
   }));
   card(s, 8.7, 2.0, XR - 8.7, 2.05, { label: "VS ORIGINAL DT-FM", head: `${r.adaevolve.toFixed(2)}× · ${D.heldout.adaevolve.toFixed(2)}× unseen`, body: "AdaEvolve’s placements, simulated", accent: true });
