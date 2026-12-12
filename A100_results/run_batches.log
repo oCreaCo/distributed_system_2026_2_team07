@@ -960,3 +960,783 @@ rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
 rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
 smoke                        ok     1.31     1.08     0.07     nan  /
 Sun Nov 15 04:32:06 PM KST 2026 all batches done
+Thu Dec 10 12:13:32 AM KST 2026 waiting for running job (none)
+job gone
+fetched 0 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/none
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.04     0.05     nan  /
+Thu Dec 10 12:13:33 AM KST 2026 launching v32_b1 (adrs/dtfm_placement/output/a100_N8_v32_b1.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b1
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 01:37:02 AM KST 2026 launching v32_b2 (adrs/dtfm_placement/output/a100_N8_v32_b2.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b2
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 03:00:27 AM KST 2026 all batches done
+Thu Dec 10 03:02:17 AM KST 2026 waiting for running job (none)
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/none
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.04     0.05     nan  /
+Thu Dec 10 03:02:18 AM KST 2026 launching v32_b3 (adrs/dtfm_placement/output/a100_N8_v32_b3.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b3
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 03:54:07 AM KST 2026 all batches done
+Thu Dec 10 03:54:14 AM KST 2026 waiting for running job (none)
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/none
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.04     0.05     nan  /
+Thu Dec 10 03:54:17 AM KST 2026 launching v32_b4 (adrs/dtfm_placement/output/a100_N8_v32_b4.json)
+job.batch/dev created
+job.batch/experiment created
+Thu Dec 10 04:50:37 AM KST 2026 waiting for running job (v32_b4)
+Thu Dec 10 05:01:24 AM KST 2026 waiting for running job (v32_b4)
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b4
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 05:29:01 AM KST 2026 launching v32_b11 (adrs/dtfm_placement/output/a100_N8_v32_b11.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b11
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 06:20:57 AM KST 2026 launching v32_b5 (adrs/dtfm_placement/output/a100_N8_v32_b5.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b5
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 07:53:48 AM KST 2026 launching v32_b13 (adrs/dtfm_placement/output/a100_N8_v32_b13.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b13
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 09:18:08 AM KST 2026 launching v32_b6 (adrs/dtfm_placement/output/a100_N8_v32_b6.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b6
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 10:53:30 AM KST 2026 launching v32_b7 (adrs/dtfm_placement/output/a100_N8_v32_b7.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b7
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 12:25:21 PM KST 2026 launching v32_b8 (adrs/dtfm_placement/output/a100_N8_v32_b8.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b8
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 02:02:14 PM KST 2026 launching v32_b9 (adrs/dtfm_placement/output/a100_N8_v32_b9.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: FailureTarget Failed
+fetched 2 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b9
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.04     0.05     nan  /
+Thu Dec 10 03:28:06 PM KST 2026 launching v32_b10 (adrs/dtfm_placement/output/a100_N8_v32_b10.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b10
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 03:50:19 PM KST 2026 all batches done
+Thu Dec 10 03:50:26 PM KST 2026 waiting for running job (none)
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/none
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 03:50:27 PM KST 2026 launching v32_b14 (adrs/dtfm_placement/output/a100_N8_v32_b14.json)
+job.batch/dev created
+job.batch/experiment created
+job condition: SuccessCriteriaMet Complete
+fetched 8 pod logs into /home/yeomjy/dist2026/team07_wt/simv3/A100_results/jobs/v32_b14
+split done
+p2d4_c2s305_bestrev          ok    77.84    47.90     5.80     nan  /
+p2d4_c2s305_median           ok    69.38    39.54     6.11     nan  /
+p2d4_c2s305_worst            ok    97.15    51.99     4.75     nan  /
+p2d4_c2s323_best             ok    93.62    64.51     2.80     nan  /
+p2d4_c2s323_bestrev          ok   100.72    71.07     3.06     nan  /
+p2d4_c2s323_median           ok   116.92    63.58    12.97     nan  /
+p2d4_c2s323_worst            ok   125.67    65.42    14.68     nan  /
+p2d4_notc_identity           ok    37.30    11.18     3.35     nan  notc/identity
+p4d2_c2s305_best             ok    52.17    16.41     7.51     nan  /
+p4d2_c2s305_bestrev          ok    50.56    14.65     7.45     nan  /
+p4d2_c2s305_median           ok    57.06    15.01     8.23     nan  /
+p4d2_c2s305_worst            ok    75.89    30.15     4.51     nan  /
+p4d2_c2s323_best             ok    69.23    13.29    12.73     nan  /
+p4d2_c2s323_bestrev          ok    68.29    12.83    12.98     nan  /
+p4d2_c2s323_median           ok    88.66    37.73     9.95     nan  /
+p4d2_c2s323_worst            ok   103.52    42.62    12.94     nan  /
+p8_c2s305_best               ok    66.46     0.80    14.91     nan  /
+p8_c2s305_bestrev            ok    66.55     1.30    14.66     nan  /
+p8_c2s305_median             ok    75.85     0.93    16.64     nan  /
+p8_c2s305_worst              ok    85.10     1.84    18.19     nan  /
+p8_c2s323_best               ok    65.44     2.07    13.67     nan  /
+p8_c2s323_bestrev            ok    64.17     0.91    14.46     nan  /
+p8_c2s323_median             ok    80.40     1.85    17.43     nan  /
+p8_c2s323_worst              ok   111.53     0.63    25.32     nan  /
+p8d1_T1_identity             ok    21.16     2.33     4.05     nan  T1/identity
+p8d1_T1_rev                  ok    37.77     2.03     7.99     nan  T1/zigzag
+p8d1_notc_identity           ok    13.17     2.78     1.51     nan  notc/identity
+rank_N8_s100_greedy          ok    65.37    21.87    10.25     nan  /
+rank_N8_s100_random          ok    98.25    36.82    14.48     nan  /
+rank_N8_s100_sim125          ok    56.47    13.36     9.98     nan  /
+rank_N8_s100_sim375          ok    93.40    29.72    15.05     nan  /
+rank_N8_s100_sim500          ok    73.19    12.59    14.18     nan  /
+rank_N8_s101_random          ok    97.14    37.65    14.18     nan  /
+rank_N8_s101_sim125          ok    75.05    12.68    14.60     nan  /
+rank_N8_s101_sim500          ok    89.19    40.79     4.65     nan  /
+rank_N8_s102_random          ok   103.80    42.04    12.73     nan  /
+rank_N8_s102_sim125          ok   108.73    31.98    18.24     nan  /
+rank_N8_s102_sim250          ok   108.77    35.82    16.96     nan  /
+rank_N8_s102_sim500          ok   108.47    35.82    16.83     nan  /
+smoke                        ok     1.31     1.08     0.07     nan  /
+Thu Dec 10 05:05:48 PM KST 2026 all batches done

@@ -1,0 +1,926 @@
+rank=3 hostname=experiment-3 ip=10.42.0.220
+[test.py] pod=3 host=experiment-3 runs=9
+[test.py] waiting for pods: experiment-0, experiment-1, experiment-2, experiment-4, experiment-7
+[test.py] peer ips (by pod index): ['10.42.0.222', '10.42.0.226', '10.42.0.223', '10.42.0.220', '10.42.0.224', '10.42.0.219', '10.42.0.221', '10.42.0.225']
+[test.py] $ dpkg -i /workspace/debs/iproute2_5.15.0-1ubuntu2.2_amd64.deb /workspace/debs/libatm1_1%3a2.5.1-4build2_amd64.deb /workspace/debs/libbpf0_1%3a0.5.0-1ubuntu22.04.1_amd64.deb /workspace/debs/libbsd0_0.11.5-1_amd64.deb /workspace/debs/libcap2-bin_1%3a2.44-1ubuntu0.22.04.3_amd64.deb /workspace/debs/libelf1_0.186-1ubuntu0.1_amd64.deb /workspace/debs/libmd0_1.0.4-1build1_amd64.deb /workspace/debs/libmnl0_1.0.4-3build2_amd64.deb /workspace/debs/libpam-cap_1%3a2.44-1ubuntu0.22.04.3_amd64.deb /workspace/debs/libxtables12_1.8.7-1ubuntu5.2_amd64.deb
+Selecting previously unselected package iproute2.
+(Reading database ... 6642 files and directories currently installed.)
+Preparing to unpack .../iproute2_5.15.0-1ubuntu2.2_amd64.deb ...
+Unpacking iproute2 (5.15.0-1ubuntu2.2) ...
+Selecting previously unselected package libatm1:amd64.
+Preparing to unpack .../libatm1_1%3a2.5.1-4build2_amd64.deb ...
+Unpacking libatm1:amd64 (1:2.5.1-4build2) ...
+Selecting previously unselected package libbpf0:amd64.
+Preparing to unpack .../libbpf0_1%3a0.5.0-1ubuntu22.04.1_amd64.deb ...
+Unpacking libbpf0:amd64 (1:0.5.0-1ubuntu22.04.1) ...
+Selecting previously unselected package libbsd0:amd64.
+Preparing to unpack .../libbsd0_0.11.5-1_amd64.deb ...
+Unpacking libbsd0:amd64 (0.11.5-1) ...
+Selecting previously unselected package libcap2-bin.
+Preparing to unpack .../libcap2-bin_1%3a2.44-1ubuntu0.22.04.3_amd64.deb ...
+Unpacking libcap2-bin (1:2.44-1ubuntu0.22.04.3) ...
+Selecting previously unselected package libelf1:amd64.
+Preparing to unpack .../libelf1_0.186-1ubuntu0.1_amd64.deb ...
+Unpacking libelf1:amd64 (0.186-1ubuntu0.1) ...
+Selecting previously unselected package libmd0:amd64.
+Preparing to unpack .../libmd0_1.0.4-1build1_amd64.deb ...
+Unpacking libmd0:amd64 (1.0.4-1build1) ...
+Selecting previously unselected package libmnl0:amd64.
+Preparing to unpack .../libmnl0_1.0.4-3build2_amd64.deb ...
+Unpacking libmnl0:amd64 (1.0.4-3build2) ...
+Selecting previously unselected package libpam-cap:amd64.
+Preparing to unpack .../libpam-cap_1%3a2.44-1ubuntu0.22.04.3_amd64.deb ...
+Unpacking libpam-cap:amd64 (1:2.44-1ubuntu0.22.04.3) ...
+Selecting previously unselected package libxtables12:amd64.
+Preparing to unpack .../libxtables12_1.8.7-1ubuntu5.2_amd64.deb ...
+Unpacking libxtables12:amd64 (1.8.7-1ubuntu5.2) ...
+Setting up libatm1:amd64 (1:2.5.1-4build2) ...
+Setting up libcap2-bin (1:2.44-1ubuntu0.22.04.3) ...
+Setting up libelf1:amd64 (0.186-1ubuntu0.1) ...
+Setting up libmd0:amd64 (1.0.4-1build1) ...
+Setting up libmnl0:amd64 (1.0.4-3build2) ...
+Setting up libpam-cap:amd64 (1:2.44-1ubuntu0.22.04.3) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.34.0 /usr/local/share/perl/5.34.0 /usr/lib/x86_64-linux-gnu/perl5/5.34 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.34 /usr/share/perl/5.34 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+Setting up libxtables12:amd64 (1.8.7-1ubuntu5.2) ...
+Setting up libbpf0:amd64 (1:0.5.0-1ubuntu22.04.1) ...
+Setting up libbsd0:amd64 (0.11.5-1) ...
+Setting up iproute2 (5.15.0-1ubuntu2.2) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.34.0 /usr/local/share/perl/5.34.0 /usr/lib/x86_64-linux-gnu/perl5/5.34 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.34 /usr/share/perl/5.34 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+Processing triggers for libc-bin (2.35-0ubuntu3.8) ...
+[test.py] barrier run 0: waiting for pods [0, 1, 2]
+[test.py] === run 1/9 tag=adrs_N8_s1_p_annealdirect rank=5 master=experiment-2.experiment:29500
+[test.py] $ tc qdisc del dev eth0 root
+Error: Cannot delete qdisc with handle of zero.
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 6
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 29.93ms rate 0.523Gbit limit 352201
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 1.76ms rate 2.599Gbit limit 102920
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 62.05ms rate 0.465Gbit limit 649198
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:4
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 6 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 649198 delay 62ms rate 465Mbit
+qdisc netem 40: parent 1:4 limit 352201 delay 29.9ms rate 523Mbit
+qdisc netem 50: parent 1:5 limit 102920 delay 1.76ms rate 2599Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-2.experiment:29500 --world-size 8 --rank 5 --cuda-id 0 --trace-postfix adrs_N8_s1_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv
+Initialize NCCLCommunicator: < pipeline_group_1 >; rank: 1
+Initialize NCCLCommunicator: < data_group_1 >; rank: 1
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 302149632, element size: 2, total size 576 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 302149632, element size: 2.
+Flattened parameter grad number: 302149632, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 5 node forward pass 0/2 takes 9.51s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 5 node backward pass 0/2 takes 11.94s
+Rank 5 node forward pass 1/2 takes 9.02s
+Rank 5 node backward pass 1/2 takes 12.68s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 28.01s
+Rank 5 node whole iteration takes 71.16s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 8.95s
+Rank 5 node backward pass 0/2 takes 11.00s
+Rank 5 node forward pass 1/2 takes 9.03s
+Rank 5 node backward pass 1/2 takes 12.37s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 22.82s
+Rank 5 node whole iteration takes 64.16s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 8.98s
+Rank 5 node backward pass 0/2 takes 10.99s
+Rank 5 node forward pass 1/2 takes 9.03s
+Rank 5 node backward pass 1/2 takes 12.38s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 22.83s
+Rank 5 node whole iteration takes 64.21s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 8.95s
+Rank 5 node backward pass 0/2 takes 11.00s
+Rank 5 node forward pass 1/2 takes 9.04s
+Rank 5 node backward pass 1/2 takes 12.34s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 22.83s
+Rank 5 node whole iteration takes 64.16s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 8.95s
+Rank 5 node backward pass 0/2 takes 11.00s
+Rank 5 node forward pass 1/2 takes 9.03s
+Rank 5 node backward pass 1/2 takes 12.37s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 22.83s
+Rank 5 node whole iteration takes 64.18s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 8.96s
+Rank 5 node backward pass 0/2 takes 11.00s
+Rank 5 node forward pass 1/2 takes 9.04s
+Rank 5 node backward pass 1/2 takes 12.36s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 22.82s
+Rank 5 node whole iteration takes 64.19s
+-------------------------------------------
+[test.py] run adrs_N8_s1_p_annealdirect exited with 0
+[test.py] barrier run 1: waiting for pods [2, 5, 6, 7]
+[test.py] === run 2/9 tag=adrs_N8_s100_p_annealdirect rank=5 master=experiment-5.experiment:29501
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 7
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 3.45ms rate 2.118Gbit limit 164409
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 57.95ms rate 0.492Gbit limit 641506
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 21.69ms rate 1.05Gbit limit 512426
+[test.py] $ tc qdisc add dev eth0 parent 1:7 handle 70: netem delay 40.15ms rate 0.482Gbit limit 435426
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:7
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 7 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 512426 delay 21.7ms rate 1050Mbit
+qdisc netem 40: parent 1:4 limit 164409 delay 3.45ms rate 2118Mbit
+qdisc netem 70: parent 1:7 limit 435426 delay 40.1ms rate 482Mbit
+qdisc netem 50: parent 1:5 limit 641506 delay 57.9ms rate 492Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-5.experiment:29501 --world-size 8 --rank 5 --cuda-id 0 --trace-postfix adrs_N8_s100_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv
+Initialize NCCLCommunicator: < pipeline_group_1 >; rank: 1
+Initialize NCCLCommunicator: < data_group_1 >; rank: 1
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 302149632, element size: 2, total size 576 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 302149632, element size: 2.
+Flattened parameter grad number: 302149632, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 5 node forward pass 0/2 takes 11.40s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 5 node backward pass 0/2 takes 12.53s
+Rank 5 node forward pass 1/2 takes 10.27s
+Rank 5 node backward pass 1/2 takes 11.63s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 16.44s
+Rank 5 node whole iteration takes 62.27s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 10.20s
+Rank 5 node backward pass 0/2 takes 11.14s
+Rank 5 node forward pass 1/2 takes 10.22s
+Rank 5 node backward pass 1/2 takes 11.51s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 13.14s
+Rank 5 node whole iteration takes 56.22s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 10.22s
+Rank 5 node backward pass 0/2 takes 11.14s
+Rank 5 node forward pass 1/2 takes 10.23s
+Rank 5 node backward pass 1/2 takes 11.54s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 13.16s
+Rank 5 node whole iteration takes 56.29s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 10.20s
+Rank 5 node backward pass 0/2 takes 11.19s
+Rank 5 node forward pass 1/2 takes 10.23s
+Rank 5 node backward pass 1/2 takes 11.47s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 13.13s
+Rank 5 node whole iteration takes 56.23s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 10.22s
+Rank 5 node backward pass 0/2 takes 11.16s
+Rank 5 node forward pass 1/2 takes 10.21s
+Rank 5 node backward pass 1/2 takes 11.51s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 13.14s
+Rank 5 node whole iteration takes 56.26s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 10.21s
+Rank 5 node backward pass 0/2 takes 11.15s
+Rank 5 node forward pass 1/2 takes 10.24s
+Rank 5 node backward pass 1/2 takes 11.49s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 13.16s
+Rank 5 node whole iteration takes 56.24s
+-------------------------------------------
+[test.py] run adrs_N8_s100_p_annealdirect exited with 0
+[test.py] barrier run 2: waiting for pods [0, 2, 4, 6]
+[test.py] === run 3/9 tag=adrs_N8_s101_p_annealdirect rank=6 master=experiment-6.experiment:29502
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 7
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 20.6ms rate 1.16Gbit limit 537660
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 3.25ms rate 1.09Gbit limit 79706
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 64.51ms rate 0.342Gbit limit 496404
+[test.py] $ tc qdisc add dev eth0 parent 1:7 handle 70: netem delay 3.39ms rate 3.484Gbit limit 265742
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:7
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:7
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:5
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 7 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 496404 delay 64.5ms rate 342Mbit
+qdisc netem 40: parent 1:4 limit 537660 delay 20.6ms rate 1160Mbit
+qdisc netem 70: parent 1:7 limit 265742 delay 3.39ms rate 3484Mbit
+qdisc netem 50: parent 1:5 limit 79706 delay 3.25ms rate 1090Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-6.experiment:29502 --world-size 8 --rank 6 --cuda-id 0 --trace-postfix adrs_N8_s101_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv
+Initialize NCCLCommunicator: < pipeline_group_1 >; rank: 2
+Initialize NCCLCommunicator: < data_group_2 >; rank: 1
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 302149632, element size: 2, total size 576 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 302149632, element size: 2.
+Flattened parameter grad number: 302149632, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 6 node forward pass 0/2 takes 15.55s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 6 node backward pass 0/2 takes 15.37s
+Rank 6 node forward pass 1/2 takes 14.39s
+Rank 6 node backward pass 1/2 takes 14.59s
+cpu cpu cuda:0
+Rank 6 node optimizer step takes 10.00s
+Rank 6 node whole iteration takes 69.91s
+-------------------------------------------
+Rank 6 node forward pass 0/2 takes 14.24s
+Rank 6 node backward pass 0/2 takes 14.59s
+Rank 6 node forward pass 1/2 takes 14.39s
+Rank 6 node backward pass 1/2 takes 14.62s
+cpu cpu cuda:0
+Rank 6 node optimizer step takes 9.39s
+Rank 6 node whole iteration takes 67.23s
+-------------------------------------------
+Rank 6 node forward pass 0/2 takes 14.24s
+Rank 6 node backward pass 0/2 takes 14.62s
+Rank 6 node forward pass 1/2 takes 14.39s
+Rank 6 node backward pass 1/2 takes 14.59s
+cpu cpu cuda:0
+Rank 6 node optimizer step takes 9.39s
+Rank 6 node whole iteration takes 67.23s
+-------------------------------------------
+Rank 6 node forward pass 0/2 takes 14.24s
+Rank 6 node backward pass 0/2 takes 14.62s
+Rank 6 node forward pass 1/2 takes 14.40s
+Rank 6 node backward pass 1/2 takes 14.62s
+cpu cpu cuda:0
+Rank 6 node optimizer step takes 9.39s
+Rank 6 node whole iteration takes 67.26s
+-------------------------------------------
+Rank 6 node forward pass 0/2 takes 14.26s
+Rank 6 node backward pass 0/2 takes 14.62s
+Rank 6 node forward pass 1/2 takes 14.40s
+Rank 6 node backward pass 1/2 takes 14.59s
+cpu cpu cuda:0
+Rank 6 node optimizer step takes 9.39s
+Rank 6 node whole iteration takes 67.25s
+-------------------------------------------
+Rank 6 node forward pass 0/2 takes 14.26s
+Rank 6 node backward pass 0/2 takes 14.62s
+Rank 6 node forward pass 1/2 takes 14.40s
+Rank 6 node backward pass 1/2 takes 14.59s
+cpu cpu cuda:0
+Rank 6 node optimizer step takes 9.39s
+Rank 6 node whole iteration takes 67.25s
+-------------------------------------------
+[test.py] run adrs_N8_s101_p_annealdirect exited with 0
+[test.py] barrier run 3: waiting for pods [1, 2, 4, 7]
+[test.py] === run 4/9 tag=adrs_N8_s102_p_annealdirect rank=2 master=experiment-4.experiment:29503
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 6
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 53.59ms rate 0.36Gbit limit 434079
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 8.17ms rate 1.1Gbit limit 202207
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 24.03ms rate 0.761Gbit limit 411453
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:6
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 6 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 411453 delay 24ms rate 761Mbit
+qdisc netem 40: parent 1:4 limit 434079 delay 53.6ms rate 360Mbit
+qdisc netem 50: parent 1:5 limit 202207 delay 8.17ms rate 1100Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-4.experiment:29503 --world-size 8 --rank 2 --cuda-id 0 --trace-postfix adrs_N8_s102_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv
+Initialize NCCLCommunicator: < pipeline_group_0 >; rank: 2
+Initialize NCCLCommunicator: < data_group_2 >; rank: 0
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 302149632, element size: 2, total size 576 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 302149632, element size: 2.
+Flattened parameter grad number: 302149632, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 2 node forward pass 0/2 takes 14.79s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 2 node backward pass 0/2 takes 14.65s
+Rank 2 node forward pass 1/2 takes 13.85s
+Rank 2 node backward pass 1/2 takes 13.86s
+cpu cpu cuda:0
+Rank 2 node optimizer step takes 30.15s
+Rank 2 node whole iteration takes 87.29s
+-------------------------------------------
+Rank 2 node forward pass 0/2 takes 13.67s
+Rank 2 node backward pass 0/2 takes 13.83s
+Rank 2 node forward pass 1/2 takes 13.86s
+Rank 2 node backward pass 1/2 takes 13.85s
+cpu cpu cuda:0
+Rank 2 node optimizer step takes 29.80s
+Rank 2 node whole iteration takes 85.01s
+-------------------------------------------
+Rank 2 node forward pass 0/2 takes 13.65s
+Rank 2 node backward pass 0/2 takes 13.85s
+Rank 2 node forward pass 1/2 takes 13.86s
+Rank 2 node backward pass 1/2 takes 13.86s
+cpu cpu cuda:0
+Rank 2 node optimizer step takes 29.78s
+Rank 2 node whole iteration takes 84.99s
+-------------------------------------------
+Rank 2 node forward pass 0/2 takes 13.64s
+Rank 2 node backward pass 0/2 takes 13.85s
+Rank 2 node forward pass 1/2 takes 13.85s
+Rank 2 node backward pass 1/2 takes 13.86s
+cpu cpu cuda:0
+Rank 2 node optimizer step takes 29.78s
+Rank 2 node whole iteration takes 84.98s
+-------------------------------------------
+Rank 2 node forward pass 0/2 takes 13.65s
+Rank 2 node backward pass 0/2 takes 13.85s
+Rank 2 node forward pass 1/2 takes 13.83s
+Rank 2 node backward pass 1/2 takes 13.88s
+cpu cpu cuda:0
+Rank 2 node optimizer step takes 29.78s
+Rank 2 node whole iteration takes 85.00s
+-------------------------------------------
+Rank 2 node forward pass 0/2 takes 13.64s
+Rank 2 node backward pass 0/2 takes 13.85s
+Rank 2 node forward pass 1/2 takes 13.86s
+Rank 2 node backward pass 1/2 takes 13.85s
+cpu cpu cuda:0
+Rank 2 node optimizer step takes 29.78s
+Rank 2 node whole iteration takes 84.98s
+-------------------------------------------
+[test.py] run adrs_N8_s102_p_annealdirect exited with 0
+[test.py] barrier run 4: waiting for pods [1, 2, 5, 6, 7]
+[test.py] === run 5/9 tag=adrs_N8_s5001_p_annealdirect rank=4 master=experiment-4.experiment:29504
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 6
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 2.7ms rate 3.093Gbit limit 187899
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 57.03ms rate 0.342Gbit limit 438845
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 29.71ms rate 0.46Gbit limit 307498
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:5
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 6 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 307498 delay 29.7ms rate 460Mbit
+qdisc netem 40: parent 1:4 limit 187899 delay 2.7ms rate 3093Mbit
+qdisc netem 50: parent 1:5 limit 438845 delay 57ms rate 342Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-4.experiment:29504 --world-size 8 --rank 4 --cuda-id 0 --trace-postfix adrs_N8_s5001_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv
+Initialize NCCLCommunicator: < pipeline_group_1 >; rank: 0
+Initialize NCCLCommunicator: < data_group_0 >; rank: 1
+> building BertWordPieceLowerCase tokenizer ...
+ > padded vocab (size: 28998) with 58 dummy tokens (new size: 29056)
+token vocab size: 28998
+ > building QQP dataset for training:
+  > paths: ./task_datasets/data/QQP/train_small.tsv
+ > Processing ./task_datasets/data/QQP/train_small.tsv ...
+    reading id, question1, question2, and is_duplicate columns ...
+ >> processed 2000 samples.
+  >> total number of samples: 2000
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 365731840, element size: 2, total size 697 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 365731840, element size: 2.
+Flattened parameter grad number: 365731840, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 4 node forward pass 0/2 takes 12.15s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 4 node backward pass 0/2 takes 13.52s
+Rank 4 node forward pass 1/2 takes 10.83s
+Rank 4 node backward pass 1/2 takes 12.97s
+cpu cpu cuda:0
+Rank 4 node optimizer step takes 23.40s
+Rank 4 node whole iteration takes 72.87s
+-------------------------------------------
+Rank 4 node forward pass 0/2 takes 10.84s
+Rank 4 node backward pass 0/2 takes 12.66s
+Rank 4 node forward pass 1/2 takes 10.86s
+Rank 4 node backward pass 1/2 takes 12.94s
+cpu cpu cuda:0
+Rank 4 node optimizer step takes 22.87s
+Rank 4 node whole iteration takes 70.16s
+-------------------------------------------
+Rank 4 node forward pass 0/2 takes 10.85s
+Rank 4 node backward pass 0/2 takes 12.66s
+Rank 4 node forward pass 1/2 takes 10.84s
+Rank 4 node backward pass 1/2 takes 12.96s
+cpu cpu cuda:0
+Rank 4 node optimizer step takes 22.87s
+Rank 4 node whole iteration takes 70.17s
+-------------------------------------------
+Rank 4 node forward pass 0/2 takes 10.84s
+Rank 4 node backward pass 0/2 takes 12.67s
+Rank 4 node forward pass 1/2 takes 10.86s
+Rank 4 node backward pass 1/2 takes 12.91s
+cpu cpu cuda:0
+Rank 4 node optimizer step takes 22.87s
+Rank 4 node whole iteration takes 70.14s
+-------------------------------------------
+Rank 4 node forward pass 0/2 takes 10.85s
+Rank 4 node backward pass 0/2 takes 12.66s
+Rank 4 node forward pass 1/2 takes 10.85s
+Rank 4 node backward pass 1/2 takes 12.94s
+cpu cpu cuda:0
+Rank 4 node optimizer step takes 22.86s
+Rank 4 node whole iteration takes 70.17s
+-------------------------------------------
+Rank 4 node forward pass 0/2 takes 10.85s
+Rank 4 node backward pass 0/2 takes 12.66s
+Rank 4 node forward pass 1/2 takes 10.84s
+Rank 4 node backward pass 1/2 takes 12.94s
+cpu cpu cuda:0
+Rank 4 node optimizer step takes 22.85s
+Rank 4 node whole iteration takes 70.14s
+-------------------------------------------
+Finished running  6  iterations, averaged (exclude the first iter) run time: 70.15603733062744
+[test.py] run adrs_N8_s5001_p_annealdirect exited with 0
+[test.py] barrier run 5: waiting for pods [6]
+[test.py] === run 6/9 tag=adrs_N8_s5002_p_annealdirect rank=1 master=experiment-6.experiment:29505
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 6
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 5.34ms rate 1.14Gbit limit 136971
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 3.66ms rate 2.009Gbit limit 165441
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 99.99ms rate 0.326Gbit limit 733426
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:4
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 6 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 733426 delay 100ms rate 326Mbit
+qdisc netem 40: parent 1:4 limit 136971 delay 5.34ms rate 1140Mbit
+qdisc netem 50: parent 1:5 limit 165441 delay 3.66ms rate 2009Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-6.experiment:29505 --world-size 8 --rank 1 --cuda-id 0 --trace-postfix adrs_N8_s5002_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv
+Initialize NCCLCommunicator: < pipeline_group_0 >; rank: 1
+Initialize NCCLCommunicator: < data_group_1 >; rank: 0
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 302149632, element size: 2, total size 576 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 302149632, element size: 2.
+Flattened parameter grad number: 302149632, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 1 node forward pass 0/2 takes 17.40s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 1 node backward pass 0/2 takes 19.33s
+Rank 1 node forward pass 1/2 takes 15.31s
+Rank 1 node backward pass 1/2 takes 17.57s
+cpu cpu cuda:0
+Rank 1 node optimizer step takes 9.66s
+Rank 1 node whole iteration takes 79.27s
+-------------------------------------------
+Rank 1 node forward pass 0/2 takes 15.24s
+Rank 1 node backward pass 0/2 takes 17.42s
+Rank 1 node forward pass 1/2 takes 15.37s
+Rank 1 node backward pass 1/2 takes 17.43s
+cpu cpu cuda:0
+Rank 1 node optimizer step takes 9.24s
+Rank 1 node whole iteration takes 74.70s
+-------------------------------------------
+Rank 1 node forward pass 0/2 takes 15.25s
+Rank 1 node backward pass 0/2 takes 17.43s
+Rank 1 node forward pass 1/2 takes 15.40s
+Rank 1 node backward pass 1/2 takes 17.63s
+cpu cpu cuda:0
+Rank 1 node optimizer step takes 9.24s
+Rank 1 node whole iteration takes 74.95s
+-------------------------------------------
+Rank 1 node forward pass 0/2 takes 15.26s
+Rank 1 node backward pass 0/2 takes 17.67s
+Rank 1 node forward pass 1/2 takes 15.45s
+Rank 1 node backward pass 1/2 takes 17.68s
+cpu cpu cuda:0
+Rank 1 node optimizer step takes 9.21s
+Rank 1 node whole iteration takes 75.27s
+-------------------------------------------
+Rank 1 node forward pass 0/2 takes 15.30s
+Rank 1 node backward pass 0/2 takes 17.68s
+Rank 1 node forward pass 1/2 takes 15.39s
+Rank 1 node backward pass 1/2 takes 17.42s
+cpu cpu cuda:0
+Rank 1 node optimizer step takes 9.47s
+Rank 1 node whole iteration takes 75.26s
+-------------------------------------------
+Rank 1 node forward pass 0/2 takes 15.30s
+Rank 1 node backward pass 0/2 takes 17.43s
+Rank 1 node forward pass 1/2 takes 15.36s
+Rank 1 node backward pass 1/2 takes 17.68s
+cpu cpu cuda:0
+Rank 1 node optimizer step takes 9.50s
+Rank 1 node whole iteration takes 75.26s
+-------------------------------------------
+[test.py] run adrs_N8_s5002_p_annealdirect exited with 0
+[test.py] barrier run 6: waiting for pods [4]
+[test.py] === run 7/9 tag=adrs_N8_2x4_s0_p_annealdirect rank=7 master=experiment-0.experiment:29506
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 7
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 54.21ms rate 0.465Gbit limit 567172
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 3.36ms rate 3.813Gbit limit 288262
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 3.27ms rate 1.09Gbit limit 80196
+[test.py] $ tc qdisc add dev eth0 parent 1:7 handle 70: netem delay 18.25ms rate 1.05Gbit limit 431156
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:7
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:7
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 7 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 80196 delay 3.27ms rate 1090Mbit
+qdisc netem 40: parent 1:4 limit 567172 delay 54.2ms rate 465Mbit
+qdisc netem 70: parent 1:7 limit 431156 delay 18.2ms rate 1050Mbit
+qdisc netem 50: parent 1:5 limit 288262 delay 3.36ms rate 3813Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-0.experiment:29506 --world-size 8 --rank 7 --cuda-id 0 --trace-postfix adrs_N8_2x4_s0_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv --pipeline-group-size 2 --data-group-size 4 --num-layers 12
+Initialize NCCLCommunicator: < pipeline_group_3 >; rank: 1
+Initialize NCCLCommunicator: < data_group_1 >; rank: 3
+> building BertWordPieceLowerCase tokenizer ...
+ > padded vocab (size: 28998) with 58 dummy tokens (new size: 29056)
+token vocab size: 28998
+ > building QQP dataset for training:
+  > paths: ./task_datasets/data/QQP/train_small.tsv
+ > Processing ./task_datasets/data/QQP/train_small.tsv ...
+    reading id, question1, question2, and is_duplicate columns ...
+ >> processed 2000 samples.
+  >> total number of samples: 2000
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 608499714, element size: 2, total size 1160 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 608499714, element size: 2.
+Flattened parameter grad number: 608499714, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 7 node forward pass 0/2 takes 5.76s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 7 node backward pass 0/2 takes 11.55s
+Rank 7 node forward pass 1/2 takes 5.01s
+Rank 7 node backward pass 1/2 takes 10.68s
+cpu cpu cuda:0
+Rank 7 node optimizer step takes 53.14s
+Rank 7 node whole iteration takes 86.14s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 5.23s
+Rank 7 node backward pass 0/2 takes 9.31s
+Rank 7 node forward pass 1/2 takes 4.91s
+Rank 7 node backward pass 1/2 takes 10.05s
+cpu cpu cuda:0
+Rank 7 node optimizer step takes 45.97s
+Rank 7 node whole iteration takes 75.47s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 4.68s
+Rank 7 node backward pass 0/2 takes 9.63s
+Rank 7 node forward pass 1/2 takes 4.96s
+Rank 7 node backward pass 1/2 takes 9.16s
+cpu cpu cuda:0
+Rank 7 node optimizer step takes 45.68s
+Rank 7 node whole iteration takes 74.11s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 4.92s
+Rank 7 node backward pass 0/2 takes 9.61s
+Rank 7 node forward pass 1/2 takes 4.96s
+Rank 7 node backward pass 1/2 takes 9.78s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 7 node optimizer step takes 45.64s
+Rank 7 node whole iteration takes 74.91s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 4.64s
+Rank 7 node backward pass 0/2 takes 9.98s
+Rank 7 node forward pass 1/2 takes 5.07s
+Rank 7 node backward pass 1/2 takes 9.59s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 7 node optimizer step takes 45.96s
+Rank 7 node whole iteration takes 75.24s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 4.67s
+Rank 7 node backward pass 0/2 takes 9.07s
+Rank 7 node forward pass 1/2 takes 4.96s
+Rank 7 node backward pass 1/2 takes 8.81s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 7 node optimizer step takes 45.66s
+Rank 7 node whole iteration takes 73.18s
+-------------------------------------------
+[test.py] run adrs_N8_2x4_s0_p_annealdirect exited with 0
+[test.py] barrier run 7: waiting for pods [2]
+[test.py] === run 8/9 tag=adrs_N8_2x4_s5000_p_annealdirect rank=5 master=experiment-6.experiment:29507
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 7
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 105.21ms rate 0.326Gbit limit 771715
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 4.37ms rate 2.307Gbit limit 226835
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 79.11ms rate 0.383Gbit limit 681730
+[test.py] $ tc qdisc add dev eth0 parent 1:7 handle 70: netem delay 40.16ms rate 0.761Gbit limit 687639
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:7
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:5
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 7 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 681730 delay 79.1ms rate 383Mbit
+qdisc netem 40: parent 1:4 limit 771715 delay 105ms rate 326Mbit
+qdisc netem 70: parent 1:7 limit 687639 delay 40.2ms rate 761Mbit
+qdisc netem 50: parent 1:5 limit 226835 delay 4.37ms rate 2307Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-6.experiment:29507 --world-size 8 --rank 5 --cuda-id 0 --trace-postfix adrs_N8_2x4_s5000_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv --pipeline-group-size 2 --data-group-size 4 --num-layers 12
+Initialize NCCLCommunicator: < pipeline_group_2 >; rank: 1
+Initialize NCCLCommunicator: < data_group_1 >; rank: 2
+> building BertWordPieceLowerCase tokenizer ...
+ > padded vocab (size: 28998) with 58 dummy tokens (new size: 29056)
+token vocab size: 28998
+ > building QQP dataset for training:
+  > paths: ./task_datasets/data/QQP/train_small.tsv
+ > Processing ./task_datasets/data/QQP/train_small.tsv ...
+    reading id, question1, question2, and is_duplicate columns ...
+ >> processed 2000 samples.
+  >> total number of samples: 2000
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 608499714, element size: 2, total size 1160 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 608499714, element size: 2.
+Flattened parameter grad number: 608499714, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 5 node forward pass 0/2 takes 3.70s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 5 node backward pass 0/2 takes 17.32s
+Rank 5 node forward pass 1/2 takes 4.44s
+Rank 5 node backward pass 1/2 takes 19.34s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 66.68s
+Rank 5 node whole iteration takes 111.48s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 3.51s
+Rank 5 node backward pass 0/2 takes 15.73s
+Rank 5 node forward pass 1/2 takes 4.00s
+Rank 5 node backward pass 1/2 takes 17.21s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 63.09s
+Rank 5 node whole iteration takes 103.54s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 3.24s
+Rank 5 node backward pass 0/2 takes 15.61s
+Rank 5 node forward pass 1/2 takes 4.31s
+Rank 5 node backward pass 1/2 takes 16.88s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 63.35s
+Rank 5 node whole iteration takes 103.38s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 3.27s
+Rank 5 node backward pass 0/2 takes 15.34s
+Rank 5 node forward pass 1/2 takes 4.41s
+Rank 5 node backward pass 1/2 takes 16.41s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 5 node optimizer step takes 63.43s
+Rank 5 node whole iteration takes 102.87s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 3.23s
+Rank 5 node backward pass 0/2 takes 15.75s
+Rank 5 node forward pass 1/2 takes 4.01s
+Rank 5 node backward pass 1/2 takes 16.93s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 5 node optimizer step takes 63.04s
+Rank 5 node whole iteration takes 102.95s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 2.95s
+Rank 5 node backward pass 0/2 takes 15.52s
+Rank 5 node forward pass 1/2 takes 4.13s
+Rank 5 node backward pass 1/2 takes 15.93s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 5 node optimizer step takes 63.63s
+Rank 5 node whole iteration takes 102.16s
+-------------------------------------------
+[test.py] run adrs_N8_2x4_s5000_p_annealdirect exited with 0
+[test.py] barrier run 8: waiting for pods [4, 5, 6, 7]
+[test.py] === run 9/9 tag=adrs_N8_2x4_s5001_p_annealdirect rank=7 master=experiment-7.experiment:29508
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] $ tc qdisc add dev eth0 root handle 1: prio bands 6
+[test.py] $ tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 2.7ms rate 3.093Gbit limit 187899
+[test.py] $ tc qdisc add dev eth0 parent 1:5 handle 50: netem delay 57.03ms rate 0.342Gbit limit 438845
+[test.py] $ tc qdisc add dev eth0 parent 1:6 handle 60: netem delay 29.71ms rate 0.46Gbit limit 307498
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.222/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.226/32 flowid 1:5
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.223/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.224/32 flowid 1:4
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.219/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.221/32 flowid 1:6
+[test.py] $ tc filter add dev eth0 parent 1:0 protocol ip prio 1 u32 match ip dst 10.42.0.225/32 flowid 1:5
+[test.py] $ tc qdisc show dev eth0
+qdisc prio 1: root refcnt 129 bands 6 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 60: parent 1:6 limit 307498 delay 29.7ms rate 460Mbit
+qdisc netem 40: parent 1:4 limit 187899 delay 2.7ms rate 3093Mbit
+qdisc netem 50: parent 1:5 limit 438845 delay 57ms rate 342Mbit
+[test.py] $ /workspace/venv/bin/python -u dist_runner.py --dist-url tcp://experiment-7.experiment:29508 --world-size 8 --rank 7 --cuda-id 0 --trace-postfix adrs_N8_2x4_s5001_p_annealdirect --pp-mode gpipe --dp-mode central_ps --pipeline-group-size 4 --data-group-size 2 --embedding-dim 2048 --num-heads 16 --fp16 --num-layers 6 --batch-size 64 --micro-batch-size 1 --gradient-accumulate-step 2 --num-iters 6 --train-data ./task_datasets/data/QQP/train_small.tsv --pipeline-group-size 2 --data-group-size 4 --num-layers 12
+Initialize NCCLCommunicator: < pipeline_group_3 >; rank: 1
+Initialize NCCLCommunicator: < data_group_1 >; rank: 3
+> building BertWordPieceLowerCase tokenizer ...
+ > padded vocab (size: 28998) with 58 dummy tokens (new size: 29056)
+token vocab size: 28998
+ > building QQP dataset for training:
+  > paths: ./task_datasets/data/QQP/train_small.tsv
+ > Processing ./task_datasets/data/QQP/train_small.tsv ...
+    reading id, question1, question2, and is_duplicate columns ...
+ >> processed 2000 samples.
+  >> total number of samples: 2000
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 608499714, element size: 2, total size 1160 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 608499714, element size: 2.
+Flattened parameter grad number: 608499714, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 7 node forward pass 0/2 takes 11.47s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 7 node backward pass 0/2 takes 11.18s
+Rank 7 node forward pass 1/2 takes 10.50s
+Rank 7 node backward pass 1/2 takes 10.83s
+cpu cpu cuda:0
+Rank 7 node optimizer step takes 62.99s
+Rank 7 node whole iteration takes 106.98s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 10.24s
+Rank 7 node backward pass 0/2 takes 10.23s
+Rank 7 node forward pass 1/2 takes 10.49s
+Rank 7 node backward pass 1/2 takes 10.22s
+cpu cpu cuda:0
+Rank 7 node optimizer step takes 55.50s
+Rank 7 node whole iteration takes 96.68s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 10.25s
+Rank 7 node backward pass 0/2 takes 10.23s
+Rank 7 node forward pass 1/2 takes 10.50s
+Rank 7 node backward pass 1/2 takes 10.22s
+cpu cpu cuda:0
+Rank 7 node optimizer step takes 55.49s
+Rank 7 node whole iteration takes 96.69s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 10.25s
+Rank 7 node backward pass 0/2 takes 10.23s
+Rank 7 node forward pass 1/2 takes 10.47s
+Rank 7 node backward pass 1/2 takes 10.22s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 7 node optimizer step takes 55.49s
+Rank 7 node whole iteration takes 96.65s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 10.25s
+Rank 7 node backward pass 0/2 takes 10.23s
+Rank 7 node forward pass 1/2 takes 10.49s
+Rank 7 node backward pass 1/2 takes 10.22s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 7 node optimizer step takes 55.49s
+Rank 7 node whole iteration takes 96.68s
+-------------------------------------------
+Rank 7 node forward pass 0/2 takes 10.25s
+Rank 7 node backward pass 0/2 takes 10.22s
+Rank 7 node forward pass 1/2 takes 10.44s
+Rank 7 node backward pass 1/2 takes 10.22s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 7 node optimizer step takes 55.49s
+Rank 7 node whole iteration takes 96.62s
+-------------------------------------------
+[test.py] run adrs_N8_2x4_s5001_p_annealdirect exited with 0
+[test.py] $ tc qdisc del dev eth0 root
+[test.py] batch done: adrs_N8_s1_p_annealdirect=0, adrs_N8_s100_p_annealdirect=0, adrs_N8_s101_p_annealdirect=0, adrs_N8_s102_p_annealdirect=0, adrs_N8_s5001_p_annealdirect=0, adrs_N8_s5002_p_annealdirect=0, adrs_N8_2x4_s0_p_annealdirect=0, adrs_N8_2x4_s5000_p_annealdirect=0, adrs_N8_2x4_s5001_p_annealdirect=0

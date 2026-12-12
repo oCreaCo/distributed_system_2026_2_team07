@@ -1,0 +1,82 @@
+Initialize NCCLCommunicator: < pipeline_group_2 >; rank: 1
+Initialize NCCLCommunicator: < data_group_1 >; rank: 2
+> building BertWordPieceLowerCase tokenizer ...
+ > padded vocab (size: 28998) with 58 dummy tokens (new size: 29056)
+token vocab size: 28998
+ > building QQP dataset for training:
+  > paths: ./task_datasets/data/QQP/train_small.tsv
+ > Processing ./task_datasets/data/QQP/train_small.tsv ...
+    reading id, question1, question2, and is_duplicate columns ...
+ >> processed 2000 samples.
+  >> total number of samples: 2000
+Running  gpipe  with data parallel.
+=======Initialize Gpipe.
+=======Gpipe use FP16
+=======Gradient accumulate step:  2
+=======Current micro-batch send/recv size: 8 MB (fp16)
+=======Number of micro-batches: 64.
+fp16 uses ConstantGradScaler.
+/workspace/DT-FM/optimizer/grad_scalar.py:11: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at ../torch/csrc/tensor/python_tensor.cpp:78.)
+  self._scale = torch.cuda.FloatTensor([initial_scale]) if not offload else torch.FloatTensor([initial_scale])
+Data parallel implementation:  central_ps
+Total number of parameters: 608499714, element size: 2, total size 1160 MB.
+/workspace/DT-FM/data_parallel/flatten_utils.py:23: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  flatten_weights_storage = flatten_weights_tensor.storage()
+Flattened parameter number: 608499714, element size: 2.
+Flattened parameter grad number: 608499714, element size: 2.
+/opt/conda/lib/python3.11/site-packages/torch/_dynamo/eval_frame.py:600: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+Rank 5 node forward pass 0/2 takes 3.58s
+/opt/conda/lib/python3.11/site-packages/torch/utils/checkpoint.py:295: FutureWarning: `torch.cpu.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cpu', args...)` instead.
+  with torch.enable_grad(), device_autocast_ctx, torch.cpu.amp.autocast(**ctx.cpu_autocast_kwargs):  # type: ignore[attr-defined]
+Rank 5 node backward pass 0/2 takes 13.79s
+Rank 5 node forward pass 1/2 takes 4.16s
+Rank 5 node backward pass 1/2 takes 12.67s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 58.53s
+Rank 5 node whole iteration takes 92.72s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 2.97s
+Rank 5 node backward pass 0/2 takes 11.73s
+Rank 5 node forward pass 1/2 takes 3.74s
+Rank 5 node backward pass 1/2 takes 12.04s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 51.09s
+Rank 5 node whole iteration takes 81.56s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 2.92s
+Rank 5 node backward pass 0/2 takes 11.54s
+Rank 5 node forward pass 1/2 takes 3.82s
+Rank 5 node backward pass 1/2 takes 11.37s
+cpu cpu cuda:0
+Rank 5 node optimizer step takes 51.27s
+Rank 5 node whole iteration takes 80.93s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 2.84s
+Rank 5 node backward pass 0/2 takes 11.37s
+Rank 5 node forward pass 1/2 takes 3.48s
+Rank 5 node backward pass 1/2 takes 11.05s
+cpu cpu cuda:0
+!!! Warning: find inf in fp16 optimizer-step() !!!
+Rank 5 node optimizer step takes 51.21s
+Rank 5 node whole iteration takes 79.94s
+-------------------------------------------
+Rank 5 node forward pass 0/2 takes 2.88s
+[rank5]: Traceback (most recent call last):
+[rank5]:   File "/workspace/DT-FM/dist_runner.py", line 78, in <module>
+[rank5]:     main()
+[rank5]:   File "/workspace/DT-FM/dist_runner.py", line 65, in main
+[rank5]:     distributed_train_foo_iter(args, pipe, device, train_data_loader)
+[rank5]:   File "/workspace/DT-FM/utils/dist_train_utils.py", line 26, in distributed_train_foo_iter
+[rank5]:     pipeline.sgd_iter(None, labels)
+[rank5]:   File "/workspace/DT-FM/pipeline_parallel/dist_gpipe_pipeline_async.py", line 397, in sgd_iter
+[rank5]:     self.comm.barrier()  # This is an educated guess that such barrier would make it fair TC (probably required)
+[rank5]:     ^^^^^^^^^^^^^^^^^^^
+[rank5]:   File "/workspace/DT-FM/comm/nccl_backend.py", line 45, in barrier
+[rank5]:     dist.barrier()
+[rank5]:   File "/opt/conda/lib/python3.11/site-packages/torch/distributed/c10d_logger.py", line 79, in wrapper
+[rank5]:     return func(*args, **kwargs)
+[rank5]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank5]:   File "/opt/conda/lib/python3.11/site-packages/torch/distributed/distributed_c10d.py", line 3943, in barrier
+[rank5]:     work.wait()
+[rank5]: RuntimeError: [../third_party/gloo/gloo/transport/tcp/pair.cc:534] Connection closed by peer [10.42.0.207]:32435
